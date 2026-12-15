@@ -1,5 +1,5 @@
-// NovaQuiz v4.2.1 - Service Worker (Network-First for Fresh Updates & Offline PWA)
-const CACHE_NAME = "novaquiz-cache-v4.2.1";
+// NovaQuiz v4.3.0 - Service Worker (Network-First for Fresh Updates & Offline PWA)
+const CACHE_NAME = "novaquiz-cache-v4.3.0";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",

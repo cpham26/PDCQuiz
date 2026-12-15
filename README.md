@@ -1,10 +1,10 @@
-# NovaQuiz v4.2 - Nền Tảng Ôn Thi & Thi Thử Trắc Nghiệm Thông Minh
+# NovaQuiz v4.3 - Nền Tảng Ôn Thi & Thi Thử Trắc Nghiệm Thông Minh
 
-Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm học tập và thi cử với giao diện **Crystal Liquid Glass & 3D Optics v4.2** cao cấp, được xây dựng hoàn chỉnh bằng HTML5, CSS3 hiện đại và JavaScript thuần (Vanilla JS), không cần backend server phức tạp, chạy trực tiếp trên mọi trình duyệt (Chrome, Cốc Cốc, Edge, Safari, Mobile).
+Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm học tập và thi cử với giao diện **Crystal Liquid Glass & 3D Optics** cao cấp, được xây dựng hoàn chỉnh bằng HTML5, CSS3 hiện đại và JavaScript thuần (Vanilla JS), không cần backend server phức tạp, chạy trực tiếp trên mọi trình duyệt (Chrome, Cốc Cốc, Edge, Safari, Mobile).
 
 ---
 
-## 🚀 Các Tính Năng Đột Phá Bản v4.2
+## 🚀 Các Tính Năng Đột Phá Bản v4.3
 
 ### 1. 📄 Engine Đọc File Word (.docx) & PDF (.pdf) Siêu Chuẩn Xác
 - **Trích xuất thông minh từ Word (.docx)**:
@@ -51,7 +51,7 @@ Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm 
   - Tự động phát hiện khi câu hỏi bị Word gán nhãn thành phương án (như `E. Cơ sở dữ liệu...`), tự tách ra thành câu hỏi độc lập.
   - Chuyển đổi các chữ cái bị nhảy (E, F, G, H...) về chuẩn A, B, C, D và bảo toàn đáp án đúng.
   - **Mục riêng các câu hỏi AI vừa sửa**: Giao diện so sánh đối chiếu trực quan từng câu, cho phép duyệt toàn bộ hoặc hoàn tác từng câu theo ý muốn.
-  - Hỗ trợ cả **AI Offline** (chạy ngay trên trình duyệt) và **AI Gemini Trực Tuyến** (với nút kiểm tra API Key thông minh).
+  - Hỗ trợ cả **AI Offline** (chạy ngay trên trình duyệt) và **AI Trực Tuyến (Google Gemini hoặc DeepSeek)** với nút kiểm tra API Key thông minh.
 
 - **Dán văn bản thông minh (Smart Paste)**:
   - Tự động nhận diện định dạng trắc nghiệm từ **Word**, **PDF**, **EduQuiz** copy vào.
@@ -123,7 +123,7 @@ Sau đó truy cập: [http://localhost:3000](http://localhost:3000)
 
 ## 🛠️ Công Nghệ Sử Dụng
 - **Ngôn ngữ**: HTML5 Semantic, CSS3 Custom Properties (Vanilla CSS), Modern JavaScript (ES6+).
-- **AI Gemini**: tích hợp Gemini API `v1` với các mô hình hiện hành (mặc định **Gemini 4 Hydrogen**, cùng Gemini 4 Neon/Carbon, Gemini 3.8 Flash...), điều khiển mức suy nghĩ (`thinkingLevel`), xác thực bằng header `x-goog-api-key`, tự động khám phá danh sách mô hình theo API Key và tự chuyển các mã mô hình đã ngừng sang mô hình thay thế.
+- **AI đa nhà cung cấp**: tích hợp **Google Gemini API `v1`** (mặc định **Gemini 4 Hydrogen**, cùng Gemini 4 Neon/Carbon, Gemini 3.8 Flash...) và **DeepSeek API** (mặc định **deepseek-flash**, cùng **deepseek-v4-pro**). Có thể chọn nhà cung cấp trong ứng dụng, điều khiển mức suy nghĩ (`thinkingLevel` / `reasoning_effort`), lưu API Key riêng cho từng nhà cung cấp, tự động khám phá danh sách mô hình và tự chuyển các mã mô hình đã ngừng sang mô hình thay thế.
 - **Thư viện tích hợp**:
   - `jszip.min.js`: Xử lý giải nén file Word docx, trích xuất hình ảnh và xuất file Word kèm ma trận đáp án chuẩn OpenXML.
   - `pdf.min.js` & `pdf.worker.min.js`: Đọc và phân tích file PDF.

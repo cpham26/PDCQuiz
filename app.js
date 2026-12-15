@@ -1,5 +1,5 @@
 /**
- * NOVAQUIZ PRO - MAIN APPLICATION ENGINE v4.2
+ * NOVAQUIZ PRO - MAIN APPLICATION ENGINE v4.3
  * Modern Exam & Practice Web App (Client-Side Smart Docx/PDF Engine, Crystal Liquid Glass, Pure Vanilla JS)
  */
 
@@ -25,7 +25,12 @@ const STORAGE_KEYS = {
   GEMINI_MODEL_LEGACY: "eduquiz_active_gemini_model",
   GEMINI_CUSTOM_MODEL: "novaquiz_custom_gemini_model",
   GEMINI_CUSTOM_MODEL_LEGACY: "eduquiz_custom_gemini_model",
-  GEMINI_THINKING_LEVEL: "novaquiz_gemini_thinking_level"
+  GEMINI_THINKING_LEVEL: "novaquiz_gemini_thinking_level",
+  AI_PROVIDER: "novaquiz_ai_provider",
+  DEEPSEEK_KEY: "novaquiz_deepseek_api_key",
+  DEEPSEEK_MODEL: "novaquiz_deepseek_model",
+  DEEPSEEK_CUSTOM_MODEL: "novaquiz_deepseek_custom_model",
+  DEEPSEEK_THINKING_LEVEL: "novaquiz_deepseek_thinking_level"
 };
 
 // =============================================================================
@@ -42,6 +47,26 @@ const GEMINI_DEFAULT_MODEL = "gemini-4-hydrogen";
 const GEMINI_DEFAULT_THINKING_LEVEL = "low";
 const GEMINI_DEFAULT_MAX_OUTPUT_TOKENS = 65536;
 const GEMINI_THINKING_LEVEL_VALUES = ["minimal", "low", "medium", "high", "xhigh"];
+
+// =============================================================================
+// DEEPSEEK API CONFIG (cập nhật theo tài liệu DeepSeek API tháng 12/2026)
+// - Endpoint OpenAI-compatible: https://api.deepseek.com/chat/completions
+// - Model hiện hành: deepseek-flash (V4.1 Flash, hỗ trợ ảnh) và deepseek-v4-pro.
+// - deepseek-chat/deepseek-reasoner đã ngừng từ 24/07/2026 -> chuyển sang deepseek-flash.
+// - Thinking bật mặc định; điều khiển bằng thinking.type và reasoning_effort (low/high/max).
+// =============================================================================
+const DEEPSEEK_API_BASE = "https://api.deepseek.com";
+const DEEPSEEK_DEFAULT_MODEL = "deepseek-flash";
+const DEEPSEEK_FALLBACK_MODELS = ["deepseek-flash", "deepseek-v4-pro"];
+const DEEPSEEK_DEFAULT_THINKING_LEVEL = "low";
+const DEEPSEEK_THINKING_LEVEL_VALUES = ["auto", "none", "low", "high", "max"];
+const DEEPSEEK_LEGACY_MODEL_REPLACEMENTS = {
+  "deepseek-chat": "deepseek-flash",
+  "deepseek-reasoner": "deepseek-flash",
+  "deepseek-v4-flash": "deepseek-flash",
+  "deepseek-v4-flash-vision-exp": "deepseek-flash"
+};
+const AI_PROVIDER_VALUES = ["gemini", "deepseek"];
 
 // Các mã model đã ngừng hoặc không còn khả dụng -> tự chuyển sang model thay thế hiện hành.
 // Lưu ý: chỉ những model đã bị shutdown/route tự động hoặc mã cũ không hề tồn tại trong
@@ -115,6 +140,119 @@ function setSavedGeminiThinkingLevel(val) {
     : GEMINI_DEFAULT_THINKING_LEVEL;
   localStorage.setItem(STORAGE_KEYS.GEMINI_THINKING_LEVEL, safe);
   return safe;
+}
+
+// --- Nhà cung cấp AI đang hoạt động (Google Gemini / DeepSeek) ---
+function getActiveAiProvider() {
+  const saved = (localStorage.getItem(STORAGE_KEYS.AI_PROVIDER) || "").trim().toLowerCase();
+  return saved === "deepseek" ? "deepseek" : "gemini";
+}
+
+function setActiveAiProvider(provider) {
+  const safe = provider === "deepseek" ? "deepseek" : "gemini";
+  localStorage.setItem(STORAGE_KEYS.AI_PROVIDER, safe);
+  return safe;
+}
+
+function getAiProviderLabel(provider = getActiveAiProvider()) {
+  return provider === "deepseek" ? "DeepSeek" : "Google Gemini";
+}
+
+// --- Lưu trữ DeepSeek ---
+function getSavedDeepSeekKey() {
+  return localStorage.getItem(STORAGE_KEYS.DEEPSEEK_KEY) || "";
+}
+
+function setSavedDeepSeekKey(val) {
+  localStorage.setItem(STORAGE_KEYS.DEEPSEEK_KEY, (val || "").trim());
+}
+
+function normalizeDeepSeekModelId(modelId) {
+  const raw = String(modelId || "").trim();
+  if (!raw || raw === "auto" || raw === "custom") return DEEPSEEK_DEFAULT_MODEL;
+  return DEEPSEEK_LEGACY_MODEL_REPLACEMENTS[raw] || raw;
+}
+
+function getSavedDeepSeekModel() {
+  const m = localStorage.getItem(STORAGE_KEYS.DEEPSEEK_MODEL);
+  if (!m || m.trim() === "" || m === "auto") return DEEPSEEK_DEFAULT_MODEL;
+  return normalizeDeepSeekModelId(m);
+}
+
+function setSavedDeepSeekModel(val) {
+  const modelVal = normalizeDeepSeekModelId(val || DEEPSEEK_DEFAULT_MODEL);
+  localStorage.setItem(STORAGE_KEYS.DEEPSEEK_MODEL, modelVal);
+}
+
+function getSavedDeepSeekCustomModel() {
+  return localStorage.getItem(STORAGE_KEYS.DEEPSEEK_CUSTOM_MODEL) || "";
+}
+
+function setSavedDeepSeekCustomModel(val) {
+  localStorage.setItem(STORAGE_KEYS.DEEPSEEK_CUSTOM_MODEL, (val || "").trim());
+}
+
+function getSavedDeepSeekThinkingLevel() {
+  const raw = (localStorage.getItem(STORAGE_KEYS.DEEPSEEK_THINKING_LEVEL) || "").trim().toLowerCase();
+  const mapped = ({ minimal: "low", medium: "high", xhigh: "high", ultra: "max", default: "auto" })[raw] || raw;
+  if (DEEPSEEK_THINKING_LEVEL_VALUES.includes(mapped)) return mapped;
+  return DEEPSEEK_DEFAULT_THINKING_LEVEL;
+}
+
+function setSavedDeepSeekThinkingLevel(val) {
+  const raw = String(val || "").trim().toLowerCase();
+  const mapped = ({ minimal: "low", medium: "high", xhigh: "high", ultra: "max", default: "auto" })[raw] || raw;
+  const safe = DEEPSEEK_THINKING_LEVEL_VALUES.includes(mapped) ? mapped : DEEPSEEK_DEFAULT_THINKING_LEVEL;
+  localStorage.setItem(STORAGE_KEYS.DEEPSEEK_THINKING_LEVEL, safe);
+  return safe;
+}
+
+// --- Getters/Setters dùng chung theo nhà cung cấp ---
+function getSavedAiKey(provider = getActiveAiProvider()) {
+  return provider === "deepseek" ? getSavedDeepSeekKey() : getSavedGeminiKey();
+}
+
+function setSavedAiKey(val, provider = getActiveAiProvider()) {
+  if (provider === "deepseek") setSavedDeepSeekKey(val);
+  else setSavedGeminiKey(val);
+}
+
+function getSavedAiModel(provider = getActiveAiProvider()) {
+  return provider === "deepseek" ? getSavedDeepSeekModel() : getSavedGeminiModel();
+}
+
+function setSavedAiModel(val, provider = getActiveAiProvider()) {
+  if (provider === "deepseek") setSavedDeepSeekModel(val);
+  else setSavedGeminiModel(val);
+}
+
+function getSavedAiCustomModel(provider = getActiveAiProvider()) {
+  return provider === "deepseek" ? getSavedDeepSeekCustomModel() : getSavedGeminiCustomModel();
+}
+
+function setSavedAiCustomModel(val, provider = getActiveAiProvider()) {
+  if (provider === "deepseek") setSavedDeepSeekCustomModel(val);
+  else setSavedGeminiCustomModel(val);
+}
+
+function getSavedAiThinkingLevel(provider = getActiveAiProvider()) {
+  return provider === "deepseek" ? getSavedDeepSeekThinkingLevel() : getSavedGeminiThinkingLevel();
+}
+
+function setSavedAiThinkingLevel(val, provider = getActiveAiProvider()) {
+  return provider === "deepseek" ? setSavedDeepSeekThinkingLevel(val) : setSavedGeminiThinkingLevel(val);
+}
+
+function getProviderDefaultModel(provider = getActiveAiProvider()) {
+  return provider === "deepseek" ? DEEPSEEK_DEFAULT_MODEL : GEMINI_DEFAULT_MODEL;
+}
+
+function getProviderFallbackModels(provider = getActiveAiProvider()) {
+  return provider === "deepseek" ? [...DEEPSEEK_FALLBACK_MODELS] : [...GEMINI_FALLBACK_MODELS];
+}
+
+function normalizeProviderModelId(provider, val) {
+  return provider === "deepseek" ? normalizeDeepSeekModelId(val) : normalizeGeminiModelId(val);
 }
 
 // Di trú một lần (v4.2.1): người dùng cũ đang dùng model mặc định cũ Gemini 3.8 Flash
@@ -2395,6 +2533,9 @@ const GEMINI_NEWEST_PRIORITY = [...GEMINI_FALLBACK_MODELS];
 const GEMINI_NON_CHAT_MODEL_PATTERN = /(live|tts|transcribe|embedding|imagen|veo|lyria|whisper|aqa|sound|robotics|computer-use|deep-research|antigravity|learnlm|medlm|nano-banana|omni|-audio|audio-|-image|decision)/i;
 
 let activeGeminiModel = getSavedGeminiModel();
+let activeDeepSeekModel = getSavedDeepSeekModel();
+let discoveredGeminiModelsCache = [];
+let discoveredDeepSeekModelsCache = [];
 
 // Helper gọi fetch có Timeout để không bao giờ bị treo hoặc đứng yên giao diện
 async function fetchWithTimeout(url, options = {}, timeoutMs = 28000) {
@@ -2582,6 +2723,7 @@ function buildGeminiApiError(status, errJson, model, apiVer) {
     rawMessage: raw,
     retryDelay: info.retryDelay
   };
+  err.ai = err.gemini;
   return err;
 }
 
@@ -2646,6 +2788,7 @@ async function executeGeminiGenerateRequest(parts, cleanKey, options = {}) {
         }
         const emptyErr = new Error(`Mô hình "${modelToUse}" không trả về nội dung: ${describeGeminiEmptyResponse(data)}.`);
         emptyErr.gemini = { status: resp.status, apiVersion: apiVer, model: modelToUse, reasonCode: "EMPTY_RESPONSE" };
+        emptyErr.ai = emptyErr.gemini;
         throw emptyErr;
       }
 
@@ -2738,6 +2881,7 @@ async function discoverGeminiModels(apiKey) {
         return a.id.localeCompare(b.id);
       });
 
+      discoveredGeminiModelsCache = uniqueModels;
       return uniqueModels;
     } catch (e) {
       lastError = e;
@@ -2753,30 +2897,280 @@ async function discoverGeminiModels(apiKey) {
   throw lastError || new Error("Không thể lấy danh sách mô hình Gemini.");
 }
 
-// Cập nhật danh sách các mô hình trong dropdown
-function populateGeminiModelDropdown(modelsList, preferredModel) {
-  const select = document.getElementById("select-gemini-model");
+// =============================================================================
+// DEEPSEEK API INTEGRATION (OpenAI-compatible Chat Completions)
+// =============================================================================
+
+function getDeepSeekModelLabel(id, displayName) {
+  const labels = {
+    "deepseek-flash": "⚡ DeepSeek Flash (Mặc định · V4.1 Flash · Hỗ trợ ảnh · Nhanh & tiết kiệm)",
+    "deepseek-v4-pro": "🧠 DeepSeek V4 Pro (Suy luận mạnh · Không hỗ trợ ảnh)"
+  };
+  if (labels[id]) return labels[id];
+  return `⚡ ${displayName || id}`;
+}
+
+function deepSeekModelSupportsVision(modelId) {
+  const id = normalizeDeepSeekModelId(modelId);
+  // Theo tài liệu DeepSeek 12/2026: deepseek-flash hỗ trợ ảnh; deepseek-v4-pro không hỗ trợ.
+  // Model tùy chọn khác: để API tự quyết định.
+  if (id === "deepseek-v4-pro") return false;
+  return true;
+}
+
+// Chuyển các part theo định dạng Gemini (text / inlineData) sang content của DeepSeek (OpenAI)
+function convertGeminiPartsToDeepSeekContent(parts) {
+  const content = [];
+  (parts || []).forEach(part => {
+    if (!part) return;
+    if (typeof part.text === "string" && part.text.length > 0) {
+      content.push({ type: "text", text: part.text });
+      return;
+    }
+    const inline = part.inlineData || part.inline_data;
+    if (inline && inline.data) {
+      const mimeType = inline.mimeType || inline.mime_type || "image/jpeg";
+      content.push({
+        type: "image_url",
+        image_url: { url: `data:${mimeType};base64,${inline.data}` }
+      });
+    }
+  });
+  if (content.length === 0) return "";
+  if (content.length === 1 && content[0].type === "text") return content[0].text;
+  return content;
+}
+
+// Quy đổi mức suy nghĩ chung -> tham số thinking/reasoning_effort của DeepSeek.
+// DeepSeek chấp nhận: none (tắt), low, high, max. Các giá trị minimal/medium/xhigh được
+// DeepSeek tự quy đổi; ở đây ta chuẩn hóa luôn cho rõ ràng.
+function buildDeepSeekThinkingParams(level) {
+  const raw = String(level || "").trim().toLowerCase();
+  const mapped = ({ minimal: "low", medium: "high", xhigh: "high", ultra: "max", default: "auto" })[raw] || raw;
+  if (!mapped || mapped === "auto") return {};
+  if (mapped === "none") return { thinking: { type: "disabled" } };
+  if (mapped === "low" || mapped === "high" || mapped === "max") {
+    return { thinking: { type: "enabled" }, reasoning_effort: mapped };
+  }
+  return {};
+}
+
+function buildDeepSeekPayload(modelId, parts, options = {}) {
+  const payload = {
+    model: normalizeDeepSeekModelId(modelId),
+    messages: [{ role: "user", content: convertGeminiPartsToDeepSeekContent(parts) }],
+    stream: false,
+    max_tokens: options.maxOutputTokens || GEMINI_DEFAULT_MAX_OUTPUT_TOKENS
+  };
+  const thinkingParams = buildDeepSeekThinkingParams(options.thinkingLevel || getSavedDeepSeekThinkingLevel());
+  Object.assign(payload, thinkingParams);
+  // DeepSeek bỏ qua temperature khi bật thinking => chỉ gửi khi đã tắt thinking
+  const thinkingDisabled = !!(thinkingParams.thinking && thinkingParams.thinking.type === "disabled");
+  if (thinkingDisabled && typeof options.temperature === "number") {
+    payload.temperature = options.temperature;
+  }
+  return payload;
+}
+
+function buildDeepSeekApiError(status, errJson, model) {
+  const error = (errJson && errJson.error) || {};
+  const raw = (typeof error === "string" ? error : (error.message || (errJson && errJson.message))) || `HTTP ${status}`;
+  const lower = raw.toLowerCase();
+  let reasonCode = "UNKNOWN";
+  let friendly = raw;
+  let retryDelay = "";
+  if (Array.isArray(error.details)) {
+    const retryInfo = error.details.find(d => d && typeof d["@type"] === "string" && d["@type"].includes("RetryInfo"));
+    if (retryInfo && retryInfo.retryDelay) retryDelay = String(retryInfo.retryDelay);
+  }
+
+  if (status === 401 || status === 403) {
+    reasonCode = "INVALID_KEY";
+    friendly = `API Key DeepSeek không hợp lệ hoặc đã bị thu hồi! Vui lòng kiểm tra lại Key tại platform.deepseek.com (${raw}).`;
+  } else if (status === 402) {
+    reasonCode = "NO_BALANCE";
+    friendly = `Tài khoản DeepSeek không đủ số dư để gọi mô hình "${model}". Vui lòng nạp thêm tại platform.deepseek.com (${raw}).`;
+  } else if (status === 429) {
+    reasonCode = "RATE_LIMIT";
+    friendly = `DeepSeek tạm thời chạm giới hạn tốc độ/yêu cầu (HTTP 429).${retryDelay ? ` Vui lòng thử lại sau ${retryDelay}.` : " Vui lòng đợi ít phút rồi thử lại!"} (${raw})`;
+  } else if (status === 404 || lower.includes("model not found") || lower.includes("model not exist") ||
+             (lower.includes("model") && (lower.includes("not exist") || lower.includes("not found")))) {
+    reasonCode = "MODEL_NOT_FOUND";
+    friendly = `Không tìm thấy mô hình DeepSeek "${model}". Hãy chọn lại mô hình trong danh sách. (${raw})`;
+  } else if (status === 408 || status === 504 || lower.includes("timeout")) {
+    reasonCode = "TIMEOUT";
+    friendly = `Yêu cầu tới DeepSeek bị quá thời gian (HTTP ${status}). Vui lòng thử lại hoặc giảm lượng nội dung. (${raw})`;
+  } else if (status === 503 || status >= 500) {
+    reasonCode = "SERVER";
+    friendly = `Máy chủ DeepSeek đang quá tải hoặc gặp sự cố (HTTP ${status}). Vui lòng thử lại sau ít phút. (${raw})`;
+  } else if (status === 400 || status === 422) {
+    reasonCode = "INVALID_REQUEST";
+  }
+
+  const err = new Error(friendly);
+  const info = { status, provider: "deepseek", model, reasonCode, rawMessage: raw, retryDelay };
+  err.deepseek = info;
+  err.ai = info;
+  return err;
+}
+
+function extractTextFromDeepSeekResponse(data) {
+  if (!data || data.error) return "";
+  const choice = Array.isArray(data.choices) ? data.choices[0] : null;
+  const content = choice && choice.message && typeof choice.message.content === "string"
+    ? choice.message.content
+    : "";
+  return content.trim();
+}
+
+function describeDeepSeekEmptyResponse(data) {
+  if (data && data.error && data.error.message) return data.error.message;
+  const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
+  const finish = choice && choice.finish_reason;
+  if (finish === "length") return "phản hồi bị cắt do đạt giới hạn max_tokens (finish_reason: length)";
+  if (finish === "insufficient_system_resource") {
+    return "máy chủ DeepSeek tạm thời không đủ tài nguyên (finish_reason: insufficient_system_resource)";
+  }
+  if (finish === "content_filter") return "nội dung bị bộ lọc an toàn chặn (finish_reason: content_filter)";
+  if (finish) return `mô hình kết thúc không có nội dung (finish_reason: ${finish})`;
+  return "phản hồi rỗng";
+}
+
+// Hàm dùng chung: gửi chat completions tới DeepSeek API.
+async function executeDeepSeekChat(parts, cleanKey, options = {}) {
+  const key = (cleanKey || "").trim();
+  if (!key) throw new Error("Vui lòng nhập DeepSeek API Key!");
+
+  const modelToUse = normalizeDeepSeekModelId(
+    options.model || activeDeepSeekModel || getSavedDeepSeekModel() || DEEPSEEK_DEFAULT_MODEL
+  );
+  const payload = buildDeepSeekPayload(modelToUse, parts, {
+    temperature: options.temperature,
+    maxOutputTokens: options.maxOutputTokens || GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
+    thinkingLevel: options.thinkingLevel || getSavedDeepSeekThinkingLevel()
+  });
+  const timeoutMs = options.timeoutMs || 60000;
+
+  let resp;
+  try {
+    resp = await fetchWithTimeout(`${DEEPSEEK_API_BASE}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`
+      },
+      body: JSON.stringify(payload)
+    }, timeoutMs);
+  } catch (netErr) {
+    throw netErr instanceof Error ? netErr : new Error(String(netErr));
+  }
+
+  const data = await resp.json().catch(() => null);
+  if (!resp.ok) {
+    throw buildDeepSeekApiError(resp.status, data, modelToUse);
+  }
+
+  const textOutput = extractTextFromDeepSeekResponse(data);
+  if (textOutput || options.allowEmpty) {
+    activeDeepSeekModel = modelToUse;
+    setSavedDeepSeekModel(modelToUse);
+    return textOutput;
+  }
+
+  const reason = describeDeepSeekEmptyResponse(data);
+  const emptyErr = new Error(`Mô hình DeepSeek "${modelToUse}" không trả về nội dung: ${reason}.`);
+  const info = { status: resp.status, provider: "deepseek", model: modelToUse, reasonCode: "EMPTY_RESPONSE", rawMessage: reason };
+  emptyErr.deepseek = info;
+  emptyErr.ai = info;
+  throw emptyErr;
+}
+
+// Khám phá danh sách model DeepSeek qua GET /models (có metadata modality/context)
+async function discoverDeepSeekModels(apiKey) {
+  const key = (apiKey || "").trim();
+  if (!key) return [];
+
+  const resp = await fetchWithTimeout(`${DEEPSEEK_API_BASE}/models`, {
+    method: "GET",
+    headers: { "Authorization": `Bearer ${key}` }
+  }, 12000);
+  const data = await resp.json().catch(() => null);
+  if (!resp.ok) throw buildDeepSeekApiError(resp.status, data, "(danh sách mô hình)");
+
+  const raw = Array.isArray(data && data.data) ? data.data : [];
+  const seenIds = new Set();
+  const models = raw
+    .filter(m => m && typeof m.id === "string")
+    .filter(m => {
+      if (Array.isArray(m.output_modalities) && m.output_modalities.length > 0) {
+        return m.output_modalities.map(x => String(x).toLowerCase()).includes("text");
+      }
+      return true;
+    })
+    .map(m => ({
+      id: m.id,
+      displayName: m.name || m.id,
+      inputModalities: Array.isArray(m.input_modalities) ? m.input_modalities : [],
+      contextWindow: m.context_window || null,
+      maxOutputTokens: m.max_output_tokens || null
+    }))
+    .filter(m => {
+      if (seenIds.has(m.id)) return false;
+      seenIds.add(m.id);
+      return true;
+    });
+
+  models.sort((a, b) => {
+    const ia = DEEPSEEK_FALLBACK_MODELS.indexOf(a.id);
+    const ib = DEEPSEEK_FALLBACK_MODELS.indexOf(b.id);
+    if (ia !== -1 || ib !== -1) {
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    }
+    return a.id.localeCompare(b.id);
+  });
+
+  discoveredDeepSeekModelsCache = models;
+  return models;
+}
+
+// Cập nhật danh sách model trong dropdown theo nhà cung cấp đang chọn
+function getProviderModelCache(provider) {
+  return provider === "deepseek" ? discoveredDeepSeekModelsCache : discoveredGeminiModelsCache;
+}
+
+function populateProviderModelDropdown(provider, selectId, customInputId, customContainerId, modelsList, preferredModel) {
+  const select = document.getElementById(selectId);
   if (!select) return;
 
-  const currentVal = normalizeGeminiModelId(preferredModel || select.value || getSavedGeminiModel());
+  const p = provider === "deepseek" ? "deepseek" : "gemini";
+  const defaultModel = getProviderDefaultModel(p);
+  const normalise = (val) => normalizeProviderModelId(p, val);
+  const currentVal = normalise(preferredModel || getSavedAiModel(p) || select.value);
 
   select.innerHTML = "";
 
   const defaultOpt = document.createElement("option");
-  defaultOpt.value = GEMINI_DEFAULT_MODEL;
-  defaultOpt.textContent = getGeminiModelLabel(GEMINI_DEFAULT_MODEL, "Gemini 4 Hydrogen");
+  defaultOpt.value = defaultModel;
+  defaultOpt.textContent = p === "deepseek"
+    ? getDeepSeekModelLabel(defaultModel, defaultModel)
+    : getGeminiModelLabel(defaultModel, "Gemini 4 Hydrogen");
   select.appendChild(defaultOpt);
 
+  const cache = getProviderModelCache(p);
   const list = (modelsList && modelsList.length > 0)
     ? modelsList
-    : GEMINI_FALLBACK_MODELS.map(id => ({ id, name: `models/${id}`, displayName: id }));
+    : (cache.length > 0 ? cache : getProviderFallbackModels(p).map(id => ({ id, displayName: id })));
 
   list.forEach(m => {
     if (!m || !m.id) return;
-    if (m.id === GEMINI_DEFAULT_MODEL || m.id === "custom") return;
+    if (m.id === defaultModel || m.id === "custom") return;
     const opt = document.createElement("option");
     opt.value = m.id;
-    opt.textContent = getGeminiModelLabel(m.id, m.displayName);
+    opt.textContent = p === "deepseek"
+      ? getDeepSeekModelLabel(m.id, m.displayName)
+      : getGeminiModelLabel(m.id, m.displayName);
     select.appendChild(opt);
   });
 
@@ -2785,8 +3179,8 @@ function populateGeminiModelDropdown(modelsList, preferredModel) {
   customOpt.textContent = "✏️ Nhập mã mô hình tùy chọn khác...";
   select.appendChild(customOpt);
 
-  const customInput = document.getElementById("input-custom-gemini-model");
-  const customContainer = document.getElementById("container-custom-gemini-model");
+  const customInput = document.getElementById(customInputId);
+  const customContainer = document.getElementById(customContainerId);
   if (Array.from(select.options).some(o => o.value === currentVal)) {
     select.value = currentVal;
     if (customContainer) customContainer.style.display = "none";
@@ -2797,123 +3191,260 @@ function populateGeminiModelDropdown(modelsList, preferredModel) {
   }
 }
 
+function populateGeminiModelDropdown(modelsList, preferredModel) {
+  populateProviderModelDropdown("gemini", "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", modelsList, preferredModel);
+}
+
+function populateDeepSeekModelDropdown(modelsList, preferredModel) {
+  populateProviderModelDropdown("deepseek", "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", modelsList, preferredModel);
+}
+
+function populateAiModelDropdown(modelsList, preferredModel) {
+  populateProviderModelDropdown(getActiveAiProvider(), "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", modelsList, preferredModel);
+}
+
+function populateGeneratorModelDropdown(provider, modelsList, preferredModel) {
+  populateProviderModelDropdown(provider, "ai-gen-model-select", "ai-gen-custom-model-input", "ai-gen-custom-model-box", modelsList, preferredModel);
+}
+
+// Các lựa chọn thinkingLevel hiển thị theo từng nhà cung cấp
+const AI_THINKING_OPTIONS = {
+  gemini: [
+    { value: "low", label: "⚡ Thấp (low) — Nhanh, tiết kiệm token (khuyến nghị cho trắc nghiệm)" },
+    { value: "medium", label: "⚖️ Trung bình (medium)" },
+    { value: "high", label: "🧠 Cao (high) — Suy luận sâu hơn" },
+    { value: "xhigh", label: "🔬 Tối đa (xhigh) — Chỉ Gemini 4 Hydrogen / Neon" },
+    { value: "minimal", label: "🚀 Tối thiểu (minimal) — Dòng Flash/Lite 3.x" },
+    { value: "auto", label: "🤖 Mặc định của mô hình" }
+  ],
+  deepseek: [
+    { value: "low", label: "⚡ Thấp (low) — Suy nghĩ nhẹ, nhanh & tiết kiệm (khuyến nghị)" },
+    { value: "high", label: "🧠 Cao (high) — Suy luận sâu (mặc định DeepSeek)" },
+    { value: "max", label: "🔬 Tối đa (max) — Suy luận sâu nhất" },
+    { value: "none", label: "🚫 Tắt suy nghĩ — Nhanh nhất & rẻ nhất" },
+    { value: "auto", label: "🤖 Mặc định của mô hình" }
+  ]
+};
+
+function refreshThinkingSelect(selectEl, provider) {
+  if (!selectEl) return;
+  const p = provider === "deepseek" ? "deepseek" : "gemini";
+  const options = AI_THINKING_OPTIONS[p];
+  selectEl.innerHTML = "";
+  options.forEach(o => {
+    const opt = document.createElement("option");
+    opt.value = o.value;
+    opt.textContent = o.label;
+    selectEl.appendChild(opt);
+  });
+  const saved = getSavedAiThinkingLevel(p);
+  selectEl.value = options.some(o => o.value === saved) ? saved : options[0].value;
+}
+
+function refreshThinkingSelectors(provider) {
+  refreshThinkingSelect(document.getElementById("select-gemini-thinking"), provider);
+  refreshThinkingSelect(document.getElementById("ai-gen-thinking-level"), provider);
+}
+
+// Đồng bộ toàn bộ giao diện AI theo nhà cung cấp (provider select, model, thinking, key, nhãn)
+function refreshAiProviderUi(provider) {
+  const p = provider === "deepseek" ? "deepseek" : "gemini";
+  const providerLabel = getAiProviderLabel(p);
+
+  ["select-ai-provider", "ai-gen-provider-select"].forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel && Array.from(sel.options || []).some(o => o.value === p)) sel.value = p;
+  });
+
+  populateProviderModelDropdown(p, "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", null, getSavedAiModel(p));
+  populateGeneratorModelDropdown(p, null, getSavedAiModel(p));
+  refreshThinkingSelectors(p);
+
+  ["input-gemini-api-key", "ai-gen-key-input"].forEach(id => {
+    const input = document.getElementById(id);
+    if (input) input.value = getSavedAiKey(p);
+  });
+
+  const genKeyContainer = document.getElementById("ai-gen-key-container");
+  if (genKeyContainer) genKeyContainer.style.display = getSavedAiKey(p) ? "none" : "block";
+
+  const mainBadge = document.getElementById("gemini-model-badge-info");
+  if (mainBadge) mainBadge.textContent = `${providerLabel} · ${getSavedAiModel(p)}`;
+
+  const genBadge = document.getElementById("ai-gen-model-badge");
+  if (genBadge) genBadge.textContent = `${providerLabel} · ${getSavedAiModel(p)}`;
+
+  const keyLabel = document.getElementById("ai-key-label-text");
+  if (keyLabel) keyLabel.textContent = p === "deepseek" ? "DeepSeek API Key:" : "Google Gemini API Key:";
+}
+
 // Hàm kiểm tra API Key trực tiếp với Google AI, kiểm tra đúng mô hình người dùng đã chọn
-async function testGeminiApiKey(apiKey) {
+async function testAiApiKey(apiKey) {
   const resultDiv = document.getElementById("gemini-key-test-result");
   const modelBadge = document.getElementById("gemini-model-badge-info");
   const selectModel = document.getElementById("select-gemini-model");
   if (!resultDiv) return;
+
+  const provider = getActiveAiProvider();
+  const providerLabel = getAiProviderLabel(provider);
+  const isDeepSeek = provider === "deepseek";
+  const normaliseModel = (val) => normalizeProviderModelId(provider, val);
+  const fallbackList = getProviderFallbackModels(provider);
+  const defaultModel = getProviderDefaultModel(provider);
+  const keyPageName = isDeepSeek ? "DeepSeek Platform" : "Google AI Studio";
+  const keyPageUrl = isDeepSeek ? "https://platform.deepseek.com/api_keys" : "https://aistudio.google.com/app/apikey";
 
   const cleanKey = (apiKey || "").trim();
   if (!cleanKey) {
     resultDiv.style.display = "block";
     resultDiv.style.background = "var(--danger-light)";
     resultDiv.style.color = "var(--danger)";
-    resultDiv.innerHTML = "❌ Vui lòng dán mã API Key vào ô trước khi kiểm tra!";
+    resultDiv.innerHTML = `❌ Vui lòng dán ${providerLabel} API Key vào ô trước khi kiểm tra!`;
     return;
   }
 
   resultDiv.style.display = "block";
   resultDiv.style.background = "var(--bg-accent)";
   resultDiv.style.color = "var(--text-main)";
-  resultDiv.innerHTML = "⏳ Đang kết nối Gemini API (v1) để xác thực mã API Key & khám phá mô hình...";
+  resultDiv.innerHTML = `⏳ Đang kết nối ${providerLabel} để xác thực API Key & khám phá mô hình...`;
 
   try {
     let availableModels = [];
     try {
-      availableModels = await discoverGeminiModels(cleanKey);
+      availableModels = isDeepSeek
+        ? await discoverDeepSeekModels(cleanKey)
+        : await discoverGeminiModels(cleanKey);
     } catch (listErr) {
-      const reason = listErr && listErr.gemini && listErr.gemini.reasonCode;
-      const errMsg = (listErr && listErr.gemini && listErr.gemini.rawMessage) || (listErr && listErr.message) || "";
+      const info = (listErr && (listErr.ai || listErr.deepseek || listErr.gemini)) || {};
+      const reason = info.reasonCode;
+      const errMsg = info.rawMessage || (listErr && listErr.message) || "";
+
       if (reason === "INVALID_KEY") {
         resultDiv.style.background = "var(--danger-light)";
         resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = `❌ <strong>API Key không hợp lệ!</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Vui lòng tạo hoặc copy lại Key mới tại <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="text-decoration: underline; font-weight: 600;">Google AI Studio</a>.`;
+        resultDiv.innerHTML = `❌ <strong>${providerLabel} API Key không hợp lệ!</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Vui lòng tạo hoặc copy lại Key mới tại <a href="${keyPageUrl}" target="_blank" rel="noopener" style="text-decoration: underline; font-weight: 600;">${keyPageName}</a>.`;
         return;
       }
       if (reason === "PERMISSION") {
         resultDiv.style.background = "var(--danger-light)";
         resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = `❌ <strong>API Key bị hạn chế quyền (403):</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Hãy kiểm tra cài đặt của Key trên Google Cloud Console (đảm bảo đã bật Generative Language API).`;
+        resultDiv.innerHTML = `❌ <strong>API Key bị hạn chế quyền (HTTP ${info.status || 403}):</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Hãy kiểm tra quyền/cài đặt của Key (đảm bảo đã bật Generative Language API với Gemini).`;
+        return;
+      }
+      if (reason === "NO_BALANCE") {
+        resultDiv.style.background = "var(--danger-light)";
+        resultDiv.style.color = "var(--danger)";
+        resultDiv.innerHTML = `❌ <strong>Tài khoản DeepSeek không đủ số dư!</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Nạp thêm tại <a href="https://platform.deepseek.com/top_up" target="_blank" rel="noopener" style="text-decoration: underline; font-weight: 600;">DeepSeek Platform</a>.`;
         return;
       }
       if (reason === "RATE_LIMIT") {
         resultDiv.style.background = "rgba(239, 68, 68, 0.12)";
         resultDiv.style.color = "#dc2626";
-        resultDiv.innerHTML = `⚠️ <strong>Danh sách mô hình tạm chạm giới hạn (HTTP 429):</strong><br><small>${escapeHtml(listErr.message)}</small>`;
+        resultDiv.innerHTML = `⚠️ <strong>Danh sách mô hình của ${providerLabel} tạm chạm giới hạn (HTTP 429):</strong><br><small>${escapeHtml(listErr.message)}</small>`;
         return;
       }
-      availableModels = GEMINI_FALLBACK_MODELS.map(id => ({ id, name: `models/${id}`, displayName: id }));
+      if (reason === "SERVER" || reason === "TIMEOUT") {
+        resultDiv.style.background = "rgba(239, 68, 68, 0.12)";
+        resultDiv.style.color = "#dc2626";
+        resultDiv.innerHTML = `⚠️ <strong>Máy chủ ${providerLabel} tạm thời gặp sự cố:</strong><br><small>${escapeHtml(listErr.message)}</small>`;
+        return;
+      }
+      availableModels = fallbackList.map(id => ({ id, displayName: id }));
     }
 
     if (!availableModels || availableModels.length === 0) {
-      availableModels = GEMINI_FALLBACK_MODELS.map(id => ({ id, name: `models/${id}`, displayName: id }));
+      availableModels = fallbackList.map(id => ({ id, displayName: id }));
     }
 
-    // Cập nhật dropdown mô hình
-    populateGeminiModelDropdown(availableModels);
+    // Cập nhật dropdown mô hình cho cả modal chính & modal sinh đề
+    if (isDeepSeek) populateDeepSeekModelDropdown(availableModels, getSavedAiModel(provider));
+    else populateGeminiModelDropdown(availableModels, getSavedAiModel(provider));
+    populateGeneratorModelDropdown(provider, availableModels);
 
     // Xác định mô hình người dùng đang chọn để kiểm tra (không tự ý đổi)
-    let targetModel = selectModel ? selectModel.value : GEMINI_DEFAULT_MODEL;
+    let targetModel = selectModel ? selectModel.value : defaultModel;
     const customInput = document.getElementById("input-custom-gemini-model");
     if (targetModel === "custom" && customInput && customInput.value.trim()) {
       targetModel = customInput.value.trim();
     } else if (!targetModel || targetModel === "auto") {
-      targetModel = activeGeminiModel || getSavedGeminiModel() || GEMINI_DEFAULT_MODEL;
+      targetModel = getSavedAiModel(provider) || defaultModel;
     }
-    targetModel = normalizeGeminiModelId(targetModel);
+    targetModel = normaliseModel(targetModel);
 
     try {
-      // Kiểm tra duy nhất mô hình targetModel (tự động v1 -> v1beta, không tự ý đổi mô hình)
-      await executeGeminiGenerateRequest([{ text: "Xin chào" }], cleanKey, {
-        model: targetModel,
-        maxOutputTokens: 2048,
-        temperature: 0,
-        thinkingLevel: getSavedGeminiThinkingLevel(),
-        allowEmpty: true,
-        timeoutMs: 15000
-      });
-
-      setSavedGeminiKey(cleanKey);
-      activeGeminiModel = targetModel;
-
-      if (modelBadge) {
-        modelBadge.textContent = `Đang kết nối: ${targetModel}`;
+      if (isDeepSeek) {
+        await executeDeepSeekChat([{ text: "Xin chào" }], cleanKey, {
+          model: targetModel,
+          maxOutputTokens: 512,
+          temperature: 0,
+          thinkingLevel: getSavedDeepSeekThinkingLevel(),
+          allowEmpty: true,
+          timeoutMs: 30000
+        });
+        setSavedDeepSeekKey(cleanKey);
+        activeDeepSeekModel = targetModel;
+      } else {
+        await executeGeminiGenerateRequest([{ text: "Xin chào" }], cleanKey, {
+          model: targetModel,
+          maxOutputTokens: 2048,
+          temperature: 0,
+          thinkingLevel: getSavedGeminiThinkingLevel(),
+          allowEmpty: true,
+          timeoutMs: 15000
+        });
+        setSavedGeminiKey(cleanKey);
+        activeGeminiModel = targetModel;
       }
 
-      const savedThinking = getSavedGeminiThinkingLevel();
+      if (modelBadge) modelBadge.textContent = `Đang kết nối: ${targetModel}`;
+      const genKeyContainer = document.getElementById("ai-gen-key-container");
+      if (genKeyContainer) genKeyContainer.style.display = "none";
+      const savedThinking = getSavedAiThinkingLevel(provider);
       resultDiv.style.background = "var(--success-light)";
       resultDiv.style.color = "var(--success)";
-      resultDiv.innerHTML = `✅ <strong>API Key & mô hình hoạt động xuất sắc!</strong><br>Đã kết nối thành công mô hình: <code style="font-weight: 700; font-size: 0.95rem;">${escapeHtml(targetModel)}</code>.<br><small>Mức suy nghĩ đang đặt: <strong>${savedThinking === "auto" ? "mặc định của mô hình" : escapeHtml(savedThinking)}</strong>. Hệ thống giữ cố định mô hình đã chọn, sẵn sàng giải đề, rà soát và sinh đề thi!</small>`;
-      showToast(`Đã kết nối thành công mô hình: ${targetModel}!`, "success");
+      resultDiv.innerHTML = `✅ <strong>API Key & mô hình hoạt động xuất sắc!</strong><br>Đã kết nối thành công nhà cung cấp <strong>${providerLabel}</strong> với mô hình: <code style="font-weight: 700; font-size: 0.95rem;">${escapeHtml(targetModel)}</code>.<br><small>Mức suy nghĩ đang đặt: <strong>${savedThinking === "auto" ? "mặc định của mô hình" : escapeHtml(savedThinking)}</strong>. Hệ thống giữ cố định mô hình đã chọn, sẵn sàng giải đề, rà soát và sinh đề thi!</small>`;
+      showToast(`Đã kết nối thành công ${providerLabel} — mô hình: ${targetModel}!`, "success");
       return;
     } catch (testErr) {
-      const g = testErr && testErr.gemini ? testErr.gemini : {};
+      const g = (testErr && (testErr.ai || testErr.deepseek || testErr.gemini)) || {};
       const errMsg = g.rawMessage || (testErr && testErr.message) || "Lỗi không xác định";
 
       if (g.reasonCode === "INVALID_KEY") {
         resultDiv.style.background = "var(--danger-light)";
         resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = `❌ <strong>API Key không hợp lệ!</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Vui lòng tạo hoặc copy lại Key mới tại Google AI Studio.`;
+        resultDiv.innerHTML = `❌ <strong>${providerLabel} API Key không hợp lệ!</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Vui lòng tạo hoặc copy lại Key mới tại ${keyPageName}.`;
+        return;
+      }
+      if (g.reasonCode === "NO_BALANCE") {
+        resultDiv.style.background = "var(--danger-light)";
+        resultDiv.style.color = "var(--danger)";
+        resultDiv.innerHTML = `❌ <strong>Tài khoản DeepSeek không đủ số dư!</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Nạp thêm tại <a href="https://platform.deepseek.com/top_up" target="_blank" rel="noopener" style="text-decoration: underline; font-weight: 600;">DeepSeek Platform</a>.`;
         return;
       }
       if (g.reasonCode === "PERMISSION") {
         resultDiv.style.background = "var(--danger-light)";
         resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = `❌ <strong>API Key bị hạn chế quyền (${g.status || 403}):</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Hãy kiểm tra cài đặt của Key trên Google Cloud Console (đảm bảo đã bật Generative Language API).`;
+        resultDiv.innerHTML = `❌ <strong>API Key bị hạn chế quyền (${g.status || 403}):</strong><br><small>${escapeHtml(errMsg)}</small><br>👉 Hãy kiểm tra quyền/cài đặt của Key (đảm bảo đã bật Generative Language API với Gemini).`;
         return;
       }
       if (g.reasonCode === "RATE_LIMIT") {
         resultDiv.style.background = "rgba(239, 68, 68, 0.12)";
         resultDiv.style.color = "#dc2626";
-        resultDiv.innerHTML = `⚠️ <strong>Mô hình <code>${escapeHtml(targetModel)}</code> đã chạm giới hạn (HTTP 429 Quota Exceeded / Rate Limit)!</strong><br><small>${escapeHtml(errMsg)}<br>Tài khoản Google AI của bạn đã tạm thời hết hạn mức cho mô hình này. Hệ thống <strong>giữ nguyên</strong> mô hình bạn chọn (không tự ý đổi). Bạn có thể đợi một chút rồi thử lại hoặc tự chọn mô hình khác trong danh sách.</small>`;
-        showToast(`Mô hình ${targetModel} đã chạm giới hạn (HTTP 429 Quota Exceeded)!`, "warning");
+        resultDiv.innerHTML = `⚠️ <strong>Mô hình <code>${escapeHtml(targetModel)}</code> (${providerLabel}) đã chạm giới hạn (HTTP 429 Rate Limit / Quota Exceeded)!</strong><br><small>${escapeHtml(errMsg)}<br>Hệ thống <strong>giữ nguyên</strong> mô hình bạn chọn (không tự ý đổi). Bạn có thể đợi một chút rồi thử lại hoặc tự chọn mô hình khác trong danh sách.</small>`;
+        showToast(`Mô hình ${targetModel} đã chạm giới hạn (HTTP 429)!`, "warning");
+        return;
+      }
+      if (g.reasonCode === "SERVER") {
+        resultDiv.style.background = "rgba(239, 68, 68, 0.12)";
+        resultDiv.style.color = "#dc2626";
+        resultDiv.innerHTML = `⚠️ <strong>Máy chủ ${providerLabel} tạm thời quá tải hoặc gặp sự cố (HTTP ${g.status || 503}).</strong><br><small>${escapeHtml(errMsg)}<br>Đây là lỗi tạm thời phía nhà cung cấp, không phải do API Key. Hãy thử lại sau ít phút hoặc chọn mô hình/nhà cung cấp khác trong danh sách.</small>`;
+        showToast(`Máy chủ ${providerLabel} đang quá tải — vui lòng thử lại sau!`, "warning");
         return;
       }
 
       resultDiv.style.background = "var(--danger-light)";
       resultDiv.style.color = "var(--danger)";
-      resultDiv.innerHTML = `❌ <strong>Lỗi kết nối mô hình <code>${escapeHtml(targetModel)}</code>:</strong> ${escapeHtml(errMsg)}.<br><small>${g.reasonCode === "MODEL_NOT_FOUND" ? "Mô hình không khả dụng với API Key này — hãy chọn mô hình khác trong danh sách." : "Hệ thống không tự ý đổi mô hình. Vui lòng kiểm tra lại quyền truy cập hoặc đổi mô hình khác trong danh sách."}</small>`;
+      resultDiv.innerHTML = `❌ <strong>Lỗi kết nối mô hình <code>${escapeHtml(targetModel)}</code> (${providerLabel}):</strong> ${escapeHtml(errMsg)}.<br><small>${g.reasonCode === "MODEL_NOT_FOUND" ? "Mô hình không khả dụng với API Key này — hãy chọn mô hình khác trong danh sách." : "Hệ thống không tự ý đổi mô hình. Vui lòng kiểm tra lại quyền truy cập hoặc đổi mô hình khác trong danh sách."}</small>`;
       showToast(`Lỗi mô hình ${targetModel}: ${errMsg}`, "danger");
     }
   } catch (netErr) {
@@ -2923,8 +3454,26 @@ async function testGeminiApiKey(apiKey) {
   }
 }
 
-// Thực hiện một lệnh gọi sinh nội dung đơn lẻ tới Google Gemini (giữ cố định mô hình đã chọn, không tự ý đổi mô hình)
+// Giữ tên cũ để tương thích với các nơi đang gọi testGeminiApiKey
+function testGeminiApiKey(apiKey) {
+  return testAiApiKey(apiKey);
+}
+
+// Thực hiện một lệnh gọi sinh nội dung đơn lẻ tới AI đang chọn (Google Gemini hoặc DeepSeek),
+// giữ cố định mô hình đã chọn, không tự ý đổi mô hình.
 async function executeSingleGeminiRequest(promptText, cleanKey, onProgress = null) {
+  if (getActiveAiProvider() === "deepseek") {
+    const modelToUse = normalizeDeepSeekModelId(activeDeepSeekModel || getSavedDeepSeekModel() || DEEPSEEK_DEFAULT_MODEL);
+    if (onProgress) onProgress(`Đang gửi yêu cầu tới DeepSeek (${modelToUse})...`);
+    return await executeDeepSeekChat([{ text: promptText }], cleanKey, {
+      model: modelToUse,
+      temperature: 0.25,
+      maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
+      thinkingLevel: getSavedDeepSeekThinkingLevel(),
+      timeoutMs: 90000
+    });
+  }
+
   const modelToUse = normalizeGeminiModelId(activeGeminiModel || getSavedGeminiModel() || GEMINI_DEFAULT_MODEL);
   if (onProgress) onProgress(`Đang gửi yêu cầu tới mô hình Google AI (${modelToUse})...`);
 
@@ -2937,8 +3486,23 @@ async function executeSingleGeminiRequest(promptText, cleanKey, onProgress = nul
   });
 }
 
-// Thực hiện một lệnh gọi đa phương tiện Multimodal (văn bản + nhiều hình ảnh) tới Google Gemini Vision
+// Thực hiện một lệnh gọi đa phương tiện Multimodal (văn bản + nhiều hình ảnh) tới AI đang chọn
 async function executeGeminiMultimodalRequest(parts, cleanKey, onProgress = null) {
+  if (getActiveAiProvider() === "deepseek") {
+    const modelToUse = normalizeDeepSeekModelId(activeDeepSeekModel || getSavedDeepSeekModel() || DEEPSEEK_DEFAULT_MODEL);
+    if (!deepSeekModelSupportsVision(modelToUse)) {
+      throw new Error(`Mô hình DeepSeek "${modelToUse}" không hỗ trợ đọc ảnh. Vui lòng chọn model "deepseek-flash" để dùng tính năng OCR/Vision.`);
+    }
+    if (onProgress) onProgress(`DeepSeek Vision (${modelToUse}) đang đọc & xử lý ảnh...`);
+    return await executeDeepSeekChat(parts, cleanKey, {
+      model: modelToUse,
+      temperature: 0.1,
+      maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
+      thinkingLevel: getSavedDeepSeekThinkingLevel(),
+      timeoutMs: 120000
+    });
+  }
+
   const modelToUse = normalizeGeminiModelId(activeGeminiModel || getSavedGeminiModel() || GEMINI_DEFAULT_MODEL);
   if (onProgress) onProgress(`AI Vision đang đọc & xử lý ảnh qua mô hình ${modelToUse}...`);
 
@@ -3019,7 +3583,9 @@ function formatBytes(bytes) {
 function openGeminiKeyModal() {
   const modal = document.getElementById("modal-ai-gemini");
   const input = document.getElementById("input-gemini-api-key");
-  if (input) input.value = getSavedGeminiKey();
+  const provider = getActiveAiProvider();
+  if (input) input.value = getSavedAiKey(provider);
+  refreshAiProviderUi(provider);
   if (modal) modal.classList.add("open");
 }
 
@@ -3171,9 +3737,9 @@ function removeOcrImage(index) {
 }
 
 async function runAiImageOcr() {
-  const apiKey = getSavedGeminiKey();
+  const apiKey = getSavedAiKey();
   if (!apiKey) {
-    showToast("Vui lòng nhập Google Gemini API Key để sử dụng tính năng nhận diện ảnh!", "warning");
+    showToast(`Vui lòng nhập API Key ${getAiProviderLabel()} (hoặc đổi nhà cung cấp AI) để sử dụng tính năng nhận diện ảnh!`, "warning");
     openGeminiKeyModal();
     return;
   }
@@ -3303,7 +3869,7 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
 // Hàm xử lý văn bản đề thi với Google Gemini, hỗ trợ soát lỗi, giải đề, và xử lý chia đợt thông minh cho đề dài
 async function callGeminiAiEnhancer(rawText, apiKey, taskType = "audit-correct") {
   if (!apiKey || !apiKey.trim()) {
-    throw new Error("Vui lòng nhập Google Gemini API Key!");
+    throw new Error("Vui lòng nhập API Key của nhà cung cấp AI đang chọn!");
   }
 
   const cleanKey = apiKey.trim();
@@ -3424,7 +3990,7 @@ Giải thích: [Lời giải chi tiết]
       const chunkText = chunkBlocks.join("\n\n");
       const progressMsg = `Đang xử lý đợt ${b + 1}/${totalBatches} (Câu ${b * batchSize + 1} - ${Math.min((b + 1) * batchSize, blocks.length)})...`;
 
-      if (loadingTitle) loadingTitle.textContent = "AI Gemini đang rà soát & giải đề thi...";
+      if (loadingTitle) loadingTitle.textContent = "AI đang rà soát & giải đề thi...";
       if (loadingSub) loadingSub.textContent = progressMsg;
 
       const chunkPrompt = `${promptInstruction}\n\nNỘI DUNG ĐỀ THI (ĐỢT ${b + 1}/${totalBatches}):\n${chunkText}`;
@@ -7632,37 +8198,44 @@ Giải thích: HDMI (High-Definition Multimedia Interface) truyền tải cả v
     btnFixSpellingManualAll.addEventListener("click", fixSpellingManualQuestionsAll);
   }
 
-  // Cấu hình mô hình AI Gemini
+  // Cấu hình mô hình AI (Google Gemini / DeepSeek)
+  const providerSelect = document.getElementById("select-ai-provider");
   const selectModel = document.getElementById("select-gemini-model");
   const modelBadge = document.getElementById("gemini-model-badge-info");
   const containerCustomModel = document.getElementById("container-custom-gemini-model");
   const inputCustomModel = document.getElementById("input-custom-gemini-model");
 
+  const setActiveModelForProvider = (provider, modelVal) => {
+    if (provider === "deepseek") {
+      activeDeepSeekModel = normalizeDeepSeekModelId(modelVal);
+      setSavedDeepSeekModel(activeDeepSeekModel);
+      return activeDeepSeekModel;
+    }
+    activeGeminiModel = normalizeGeminiModelId(modelVal);
+    setSavedGeminiModel(activeGeminiModel);
+    return activeGeminiModel;
+  };
+
   if (selectModel) {
     selectModel.addEventListener("change", () => {
+      const provider = getActiveAiProvider();
+      const defaultModel = getProviderDefaultModel(provider);
       const val = selectModel.value;
       if (val === "custom") {
         if (containerCustomModel) containerCustomModel.style.display = "block";
         if (inputCustomModel) {
-          const customVal = inputCustomModel.value.trim() || getSavedGeminiCustomModel() || GEMINI_DEFAULT_MODEL;
+          const customVal = inputCustomModel.value.trim() || getSavedAiCustomModel(provider) || defaultModel;
           inputCustomModel.value = customVal;
           inputCustomModel.focus();
-          activeGeminiModel = customVal;
-          setSavedGeminiModel(customVal);
-          if (modelBadge) modelBadge.textContent = `Đang chọn: ${customVal}`;
+          const active = setActiveModelForProvider(provider, customVal);
+          if (modelBadge) modelBadge.textContent = `Đang chọn: ${active}`;
         }
       } else {
         if (containerCustomModel) containerCustomModel.style.display = "none";
-        if (val && val !== "auto") {
-          activeGeminiModel = val;
-          setSavedGeminiModel(val);
-          if (modelBadge) modelBadge.textContent = `Đang chọn: ${val}`;
-          showToast(`Đã chuyển sang mô hình: ${val}`, "info");
-        } else {
-          activeGeminiModel = GEMINI_DEFAULT_MODEL;
-          setSavedGeminiModel(GEMINI_DEFAULT_MODEL);
-          if (modelBadge) modelBadge.textContent = `Mặc định: ${GEMINI_DEFAULT_MODEL}`;
-        }
+        const isExplicit = !!(val && val !== "auto");
+        const active = setActiveModelForProvider(provider, isExplicit ? val : defaultModel);
+        if (modelBadge) modelBadge.textContent = isExplicit ? `Đang chọn: ${active}` : `Mặc định: ${active}`;
+        if (isExplicit) showToast(`Đã chuyển sang mô hình ${getAiProviderLabel(provider)}: ${active}`, "info");
       }
     });
   }
@@ -7670,18 +8243,18 @@ Giải thích: HDMI (High-Definition Multimedia Interface) truyền tải cả v
   if (inputCustomModel) {
     inputCustomModel.addEventListener("input", () => {
       const customVal = inputCustomModel.value.trim();
-      if (customVal) {
-        activeGeminiModel = customVal;
-        setSavedGeminiModel(customVal);
-        setSavedGeminiCustomModel(customVal);
-        if (modelBadge) modelBadge.textContent = `Đang chọn: ${customVal}`;
-      }
+      if (!customVal) return;
+      const provider = getActiveAiProvider();
+      const active = setActiveModelForProvider(provider, customVal);
+      setSavedAiCustomModel(customVal, provider);
+      if (modelBadge) modelBadge.textContent = `Đang chọn: ${active}`;
     });
   }
 
-  // Điều khiển mức suy nghĩ (thinkingLevel) cho cả 2 modal AI
+  // Điều khiển mức suy nghĩ (thinkingLevel) cho cả 2 modal AI, theo nhà cung cấp đang chọn
   const selectThinking = document.getElementById("select-gemini-thinking");
   const genThinkingSelect = document.getElementById("ai-gen-thinking-level");
+  refreshAiProviderUi(getActiveAiProvider());
   const syncThinkingSelectors = (value, except) => {
     [selectThinking, genThinkingSelect].forEach(sel => {
       if (sel && sel !== except && Array.from(sel.options).some(o => o.value === value)) {
@@ -7689,53 +8262,65 @@ Giải thích: HDMI (High-Definition Multimedia Interface) truyền tải cả v
       }
     });
   };
-  const bindThinkingSelect = (sel) => {
+  const handleThinkingChange = (sel) => {
     if (!sel) return;
-    const savedThinking = getSavedGeminiThinkingLevel();
-    if (Array.from(sel.options).some(o => o.value === savedThinking)) {
-      sel.value = savedThinking;
-    }
     sel.addEventListener("change", () => {
-      const saved = setSavedGeminiThinkingLevel(sel.value);
+      const provider = getActiveAiProvider();
+      const saved = setSavedAiThinkingLevel(sel.value, provider);
       syncThinkingSelectors(saved, sel);
-      showToast(`Đã đặt mức suy nghĩ AI: ${saved === "auto" ? "mặc định của mô hình" : saved}`, "info");
+      showToast(`Đã đặt mức suy nghĩ AI (${getAiProviderLabel(provider)}): ${saved === "auto" ? "mặc định của mô hình" : saved}`, "info");
     });
   };
-  bindThinkingSelect(selectThinking);
-  bindThinkingSelect(genThinkingSelect);
+  handleThinkingChange(selectThinking);
+  handleThinkingChange(genThinkingSelect);
 
-  // AI Gemini Modal & Handler
+  // Modal AI & Handler
   const btnOpenGemini = document.getElementById("btn-open-gemini-modal");
   const modalGemini = document.getElementById("modal-ai-gemini");
   const inputGeminiKey = document.getElementById("input-gemini-api-key");
+  const testResultDiv = document.getElementById("gemini-key-test-result");
+
+  const resetKeyTestResult = () => {
+    if (testResultDiv) {
+      testResultDiv.style.display = "none";
+      testResultDiv.innerHTML = "";
+    }
+  };
+
+  const switchAiProvider = (newProvider, sourceKeyInput) => {
+    const previousProvider = getActiveAiProvider();
+    const targetProvider = newProvider === "deepseek" ? "deepseek" : "gemini";
+    if (targetProvider === previousProvider) {
+      refreshAiProviderUi(targetProvider);
+      return;
+    }
+    const typedKey = sourceKeyInput ? sourceKeyInput.value.trim() : "";
+    if (typedKey) setSavedAiKey(typedKey, previousProvider);
+    const provider = setActiveAiProvider(targetProvider);
+    refreshAiProviderUi(provider);
+    resetKeyTestResult();
+    showToast(`Đã chuyển nhà cung cấp AI: ${getAiProviderLabel(provider)}`, "info");
+  };
+
+  if (providerSelect) {
+    providerSelect.value = getActiveAiProvider();
+    providerSelect.addEventListener("change", () => {
+      switchAiProvider(providerSelect.value, inputGeminiKey);
+    });
+  }
+
+  const genProviderSelect = document.getElementById("ai-gen-provider-select");
+  if (genProviderSelect) {
+    genProviderSelect.value = getActiveAiProvider();
+    genProviderSelect.addEventListener("change", () => {
+      switchAiProvider(genProviderSelect.value, document.getElementById("ai-gen-key-input"));
+    });
+  }
+
   if (btnOpenGemini && modalGemini) {
     btnOpenGemini.addEventListener("click", () => {
-      const savedKey = getSavedGeminiKey();
-      if (inputGeminiKey) inputGeminiKey.value = savedKey;
-
-      let savedModel = getSavedGeminiModel();
-      if (selectModel) {
-        if (Array.from(selectModel.options).some(o => o.value === savedModel)) {
-          selectModel.value = savedModel;
-          if (containerCustomModel) containerCustomModel.style.display = "none";
-        } else if (savedModel === "auto") {
-          selectModel.value = "auto";
-          if (containerCustomModel) containerCustomModel.style.display = "none";
-        } else {
-          selectModel.value = "custom";
-          if (containerCustomModel) containerCustomModel.style.display = "block";
-          if (inputCustomModel) inputCustomModel.value = savedModel;
-        }
-        if (modelBadge) modelBadge.textContent = `Đang chọn: ${savedModel}`;
-      }
-
-      if (selectThinking) {
-        const savedThinking = getSavedGeminiThinkingLevel();
-        if (Array.from(selectThinking.options).some(o => o.value === savedThinking)) {
-          selectThinking.value = savedThinking;
-        }
-      }
-
+      refreshAiProviderUi(getActiveAiProvider());
+      resetKeyTestResult();
       modalGemini.classList.add("open");
     });
   }
@@ -7749,7 +8334,7 @@ Giải thích: HDMI (High-Definition Multimedia Interface) truyền tải cả v
   const btnTestKey = document.getElementById("btn-test-gemini-key");
   if (btnTestKey) {
     btnTestKey.addEventListener("click", () => {
-      testGeminiApiKey(inputGeminiKey ? inputGeminiKey.value : "");
+      testAiApiKey(inputGeminiKey ? inputGeminiKey.value : "");
     });
   }
 
@@ -7795,7 +8380,7 @@ Giải thích: HDMI (High-Definition Multimedia Interface) truyền tải cả v
 
       if (!key) {
         if (selectedTask === "fix-spelling-only") {
-          showToast("Chưa có Gemini Key! Hệ thống chuyển sang Sửa chính tả & OCR Offline siêu tốc...", "info");
+          showToast("Chưa có API Key! Hệ thống chuyển sang Sửa chính tả & OCR Offline siêu tốc...", "info");
           const cleaned = fixSpellingAndFormattingKeepAnswers(textarea.value);
           textarea.value = cleaned;
           updateSmartParsePreview();
@@ -7803,7 +8388,7 @@ Giải thích: HDMI (High-Definition Multimedia Interface) truyền tải cả v
           showToast("✓ Đã sửa sạch toàn bộ lỗi chính tả & định dạng OCR mà không thay đổi bất kỳ đáp án nào!", "success");
           return;
         } else {
-          showToast("Bạn chưa nhập Gemini Key! Hệ thống kích hoạt bộ lọc & rà soát AI Offline...", "warning");
+          showToast("Bạn chưa nhập API Key! Hệ thống kích hoạt bộ lọc & rà soát AI Offline...", "warning");
           const auditResult = offlineAuditAndFixExam(textarea.value);
           textarea.value = auditResult.cleanedText;
           updateSmartParsePreview();
@@ -7812,21 +8397,21 @@ Giải thích: HDMI (High-Definition Multimedia Interface) truyền tải cả v
           return;
         }
       }
-      setSavedGeminiKey(key);
+      const provider = getActiveAiProvider();
+      setSavedAiKey(key, provider);
 
-      if (selectThinking) setSavedGeminiThinkingLevel(selectThinking.value);
+      if (selectThinking) setSavedAiThinkingLevel(selectThinking.value, provider);
 
-      let modelChoice = selectModel ? selectModel.value : GEMINI_DEFAULT_MODEL;
+      let modelChoice = selectModel ? selectModel.value : getProviderDefaultModel(provider);
       if (modelChoice === "custom") {
-        modelChoice = (inputCustomModel ? inputCustomModel.value.trim() : "") || GEMINI_DEFAULT_MODEL;
+        modelChoice = (inputCustomModel ? inputCustomModel.value.trim() : "") || getProviderDefaultModel(provider);
       } else if (modelChoice === "auto") {
-        modelChoice = GEMINI_DEFAULT_MODEL;
+        modelChoice = getProviderDefaultModel(provider);
       }
-      modelChoice = normalizeGeminiModelId(modelChoice);
+      modelChoice = normalizeProviderModelId(provider, modelChoice);
 
-      activeGeminiModel = modelChoice;
-      setSavedGeminiModel(modelChoice);
-      if (modelBadge) modelBadge.textContent = `Đang chọn: ${modelChoice}`;
+      const activeModel = setActiveModelForProvider(provider, modelChoice);
+      if (modelBadge) modelBadge.textContent = `Đang chọn: ${activeModel}`;
 
       const loadingEl = document.getElementById("ai-loading-indicator");
       if (loadingEl) loadingEl.style.display = "block";
@@ -7840,13 +8425,13 @@ Giải thích: HDMI (High-Definition Multimedia Interface) truyền tải cả v
         if (selectedTask === "audit-correct" || selectedTask === "full-solve") {
           processAndShowAiAuditDiff(beforeText, enhancedText);
         } else if (selectedTask === "fix-spelling-only") {
-          showToast("✓ AI Gemini đã sửa sạch lỗi chính tả & làm đẹp đề thi mà vẫn giữ nguyên 100% đáp án!", "success");
+          showToast("✓ AI đã sửa sạch lỗi chính tả & làm đẹp đề thi mà vẫn giữ nguyên 100% đáp án!", "success");
         } else {
-          showToast("AI Gemini đã hoàn tất xử lý đề thi!", "success");
+          showToast("AI đã hoàn tất xử lý đề thi!", "success");
         }
       } catch (err) {
-        console.error("Gemini Error:", err);
-        showToast(`Lỗi AI Gemini: ${err.message}`, "danger");
+        console.error("AI Error:", err);
+        showToast(`Lỗi AI: ${err.message}`, "danger");
       } finally {
         if (loadingEl) loadingEl.style.display = "none";
         btnExecuteGemini.disabled = false;
@@ -8251,9 +8836,10 @@ async function openAiTutorForWrongQuestions() {
   }
 
   modal.classList.add("open");
-  const savedKey = getSavedGeminiKey();
-  const modelName = getSavedGeminiModel();
-  if (modelBadge) modelBadge.textContent = savedKey ? `${modelName}` : "AI Gia Sư (Sư phạm)";
+  const activeProvider = getActiveAiProvider();
+  const savedKey = getSavedAiKey(activeProvider);
+  const modelName = getSavedAiModel(activeProvider);
+  if (modelBadge) modelBadge.textContent = savedKey ? `${getAiProviderLabel(activeProvider)} · ${modelName}` : "AI Gia Sư (Sư phạm)";
 
   modalBody.innerHTML = `
     <div style="text-align: center; padding: 2.5rem 1rem;">
@@ -8333,7 +8919,7 @@ function renderAiTutorAnalysis(wrongItems, aiText) {
         </div>
         <div style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.08), rgba(139, 92, 246, 0.08)); border-left: 3px solid #ec4899; padding: 0.85rem 1rem; border-radius: var(--radius-md); font-size: 0.875rem; line-height: 1.5;">
           <div style="font-weight: 700; color: #ec4899; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.4rem;">
-            ✨ Phân Tích Chuyên Sâu Của AI Gemini:
+✨ Phân Tích Chuyên Sâu Của AI:
           </div>
           <div style="white-space: pre-line; color: var(--text-main);">${escapeHtml(explanationText)}</div>
         </div>
@@ -8348,7 +8934,7 @@ function renderAiTutorLocalAnalysis(wrongItems) {
 
   modalBody.innerHTML = `
     <div style="background: var(--primary-light); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
-      <span>💡 Đang hiển thị lời giải và kiến thức trọng tâm cho các câu làm sai. Để có phân tích tâm lý bẫy sai của AI, hãy nhập Gemini Key!</span>
+<span>💡 Đang hiển thị lời giải và kiến thức trọng tâm cho các câu làm sai. Để có phân tích tâm lý bẫy sai của AI, hãy nhập API Key của nhà cung cấp AI!</span>
       <button class="btn btn-ai btn-sm" onclick="document.getElementById('modal-ai-tutor').classList.remove('open'); document.getElementById('modal-ai-gemini').classList.add('open');">Nhập Key</button>
     </div>
   ` + wrongItems.map(item => {
@@ -8381,7 +8967,7 @@ function renderAiTutorLocalAnalysis(wrongItems) {
           </div>
         ` : `
           <div style="background: var(--bg-muted); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; color: var(--text-muted);">
-            <em>Chưa có sẵn lời giải thích cho câu hỏi này. Hãy bấm "Nhập Key" để AI Gemini phân tích chi tiết.</em>
+<em>Chưa có sẵn lời giải thích cho câu hỏi này. Hãy bấm "Nhập Key" để AI phân tích chi tiết.</em>
           </div>
         `}
       </div>
@@ -8413,6 +8999,7 @@ window.saveCurrentQuiz = saveCurrentQuiz;
 window.deleteAllQuizzes = deleteAllQuizzes;
 window.clearSmartTextInput = clearSmartTextInput;
 window.testGeminiApiKey = testGeminiApiKey;
+window.testAiApiKey = testAiApiKey;
 window.openAiTutorForWrongQuestions = openAiTutorForWrongQuestions;
 
 // =============================================================================
@@ -8991,23 +9578,29 @@ document.addEventListener("DOMContentLoaded", () => {
   const genCustomInput = document.getElementById("ai-gen-custom-model-input");
   if (genModelSelect) {
     genModelSelect.addEventListener("change", () => {
+      const provider = getActiveAiProvider();
+      const defaultModel = getProviderDefaultModel(provider);
       const val = genModelSelect.value;
       if (val === "custom") {
         if (genCustomBox) genCustomBox.style.display = "block";
         if (genCustomInput) {
           genCustomInput.focus();
-          const customVal = genCustomInput.value.trim() || getSavedGeminiCustomModel() || GEMINI_DEFAULT_MODEL;
+          const customVal = genCustomInput.value.trim() || getSavedAiCustomModel(provider) || defaultModel;
           genCustomInput.value = customVal;
-          activeGeminiModel = customVal;
-          setSavedGeminiModel(customVal);
+          const active = setActiveModelForProvider(provider, customVal);
+          const genBadge = document.getElementById("ai-gen-model-badge");
+          if (genBadge) genBadge.textContent = `${getAiProviderLabel(provider)} · ${active}`;
         }
       } else {
         if (genCustomBox) genCustomBox.style.display = "none";
-        activeGeminiModel = val;
-        setSavedGeminiModel(val);
+        const active = setActiveModelForProvider(provider, val || defaultModel);
+        const genBadge = document.getElementById("ai-gen-model-badge");
+        if (genBadge) genBadge.textContent = `${getAiProviderLabel(provider)} · ${active}`;
         const selectMainModel = document.getElementById("select-gemini-model");
-        if (selectMainModel && Array.from(selectMainModel.options).some(o => o.value === val)) {
-          selectMainModel.value = val;
+        if (selectMainModel && Array.from(selectMainModel.options).some(o => o.value === active)) {
+          selectMainModel.value = active;
+          const mainBadge = document.getElementById("gemini-model-badge-info");
+          if (mainBadge) mainBadge.textContent = `Đang chọn: ${active}`;
         }
       }
     });
@@ -9016,9 +9609,11 @@ document.addEventListener("DOMContentLoaded", () => {
     genCustomInput.addEventListener("input", () => {
       const customVal = genCustomInput.value.trim();
       if (customVal) {
-        activeGeminiModel = customVal;
-        setSavedGeminiModel(customVal);
-        setSavedGeminiCustomModel(customVal);
+        const provider = getActiveAiProvider();
+        const active = setActiveModelForProvider(provider, customVal);
+        setSavedAiCustomModel(customVal, provider);
+        const genBadge = document.getElementById("ai-gen-model-badge");
+        if (genBadge) genBadge.textContent = `${getAiProviderLabel(provider)} · ${active}`;
       }
     });
   }
@@ -9144,39 +9739,19 @@ function openAiGeneratorModal() {
   const modal = document.getElementById("modal-ai-generator");
   if (!modal) return;
   modal.classList.add("open");
-  
-  const savedKey = getSavedGeminiKey();
+
+  const provider = getActiveAiProvider();
+  refreshAiProviderUi(provider);
+
+  const savedKey = getSavedAiKey(provider);
   const keyContainer = document.getElementById("ai-gen-key-container");
   const keyInput = document.getElementById("ai-gen-key-input");
   if (!savedKey) {
     if (keyContainer) keyContainer.style.display = "block";
+    if (keyInput) keyInput.value = "";
   } else {
     if (keyContainer) keyContainer.style.display = "none";
     if (keyInput) keyInput.value = savedKey;
-  }
-
-  // Đồng bộ mô hình đang chọn với dropdown trong Modal AI Sinh Đề
-  const genModelSelect = document.getElementById("ai-gen-model-select");
-  const genCustomBox = document.getElementById("ai-gen-custom-model-box");
-  const genCustomInput = document.getElementById("ai-gen-custom-model-input");
-  if (genModelSelect) {
-    const curModel = getSavedGeminiModel();
-    if (Array.from(genModelSelect.options).some(o => o.value === curModel)) {
-      genModelSelect.value = curModel;
-      if (genCustomBox) genCustomBox.style.display = "none";
-    } else {
-      genModelSelect.value = "custom";
-      if (genCustomBox) genCustomBox.style.display = "block";
-      if (genCustomInput) genCustomInput.value = curModel;
-    }
-  }
-
-  const genThinkingSelect = document.getElementById("ai-gen-thinking-level");
-  if (genThinkingSelect) {
-    const savedThinking = getSavedGeminiThinkingLevel();
-    if (Array.from(genThinkingSelect.options).some(o => o.value === savedThinking)) {
-      genThinkingSelect.value = savedThinking;
-    }
   }
 
   const progressBox = document.getElementById("ai-gen-progress-box");
@@ -9187,7 +9762,7 @@ function openAiGeneratorModal() {
     btnSubmit.disabled = false;
     btnSubmit.innerHTML = `
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-      🚀 Bắt đầu Tạo Đề Bằng AI Gemini
+      🚀 Bắt đầu Tạo Đề Bằng AI
     `;
   }
 
@@ -9283,7 +9858,7 @@ function applyGeneratedQuizToCreator(topic, rawOutput, count, isAi = true) {
   closeAiGeneratorModal();
   triggerCelebrationConfetti();
 
-  const prefix = isAi ? "🎉 AI Gemini" : "⚡ Hệ thống";
+    const prefix = isAi ? "🎉 AI" : "⚡ Hệ thống";
   showToast(`${prefix} đã tạo thành công bộ đề thi với ${count} câu hỏi về "${topic}"!`, "success");
 }
 
@@ -9642,11 +10217,10 @@ async function handleGenerateExamWithAi() {
     return;
   }
 
-  let apiKey = getSavedGeminiKey();
-  if (!apiKey && keyInput && keyInput.value.trim()) {
-    apiKey = keyInput.value.trim();
-    setSavedGeminiKey(apiKey);
-  }
+  const provider = getActiveAiProvider();
+  const providerLabel = getAiProviderLabel(provider);
+  let apiKey = (keyInput && keyInput.value.trim()) || getSavedAiKey(provider);
+  if (apiKey) setSavedAiKey(apiKey, provider);
 
   if (!apiKey) {
     const keyContainer = document.getElementById("ai-gen-key-container");
@@ -9654,7 +10228,7 @@ async function handleGenerateExamWithAi() {
       keyContainer.style.display = "block";
       keyContainer.scrollIntoView({ behavior: "smooth", block: "center" });
     }
-    showToast("⚠️ Vui lòng nhập Google Gemini API Key hoặc bấm nút '⚡ Sinh Đề Mẫu Offline' bên dưới để tạo ngay không cần Key!", "warning", 5000);
+    showToast(`⚠️ Vui lòng nhập ${providerLabel} API Key hoặc bấm nút '⚡ Sinh Đề Mẫu Offline' bên dưới để tạo ngay không cần Key!`, "warning", 5000);
     if (keyInput) keyInput.focus();
     return;
   }
@@ -9666,28 +10240,36 @@ async function handleGenerateExamWithAi() {
   // Cập nhật model từ lựa chọn trong Modal AI Sinh Đề
   const genModelSelect = document.getElementById("ai-gen-model-select");
   const genCustomInput = document.getElementById("ai-gen-custom-model-input");
+  let chosenModel = getSavedAiModel(provider);
   if (genModelSelect) {
     let chosen = genModelSelect.value;
     if (chosen === "custom" && genCustomInput && genCustomInput.value.trim()) {
       chosen = genCustomInput.value.trim();
     }
-    if (chosen && chosen !== "custom") {
-      activeGeminiModel = normalizeGeminiModelId(chosen);
-      setSavedGeminiModel(activeGeminiModel);
-    }
+    if (chosen && chosen !== "custom") chosenModel = normalizeProviderModelId(provider, chosen);
+  }
+  chosenModel = normalizeProviderModelId(provider, chosenModel);
+  if (provider === "deepseek") {
+    activeDeepSeekModel = chosenModel;
+    setSavedDeepSeekModel(chosenModel);
+  } else {
+    activeGeminiModel = chosenModel;
+    setSavedGeminiModel(chosenModel);
   }
 
   const genThinking = document.getElementById("ai-gen-thinking-level");
-  if (genThinking) setSavedGeminiThinkingLevel(genThinking.value);
+  if (genThinking) setSavedAiThinkingLevel(genThinking.value, provider);
 
-  const modelName = activeGeminiModel || getSavedGeminiModel();
+  const modelName = provider === "deepseek"
+    ? (activeDeepSeekModel || getSavedDeepSeekModel())
+    : (activeGeminiModel || getSavedGeminiModel());
 
   if (progressBox) progressBox.style.display = "block";
   if (btnSubmit) {
     btnSubmit.disabled = true;
     btnSubmit.innerHTML = `<span>⏳ Đang sinh đề thi (${modelName})...</span>`;
   }
-  if (statusText) statusText.textContent = `Google AI (${modelName}) đang tư duy và biên soạn ${count} câu hỏi trắc nghiệm...`;
+  if (statusText) statusText.textContent = `${providerLabel} (${modelName}) đang tư duy và biên soạn ${count} câu hỏi trắc nghiệm...`;
 
   const promptText = `Bạn là một chuyên gia sư phạm và chuyên gia biên soạn đề thi trắc nghiệm học đường & kỳ thi chuẩn hóa.
 Nhiệm vụ của bạn là: TẠO BỘ ĐỀ THI TRẮC NGHIỆM GỒM ĐÚNG ${count} CÂU HỎI CHẤT LƯỢNG CAO về chủ đề: "${topic}".
@@ -9717,19 +10299,25 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
       if (statusText) statusText.textContent = statusMsg;
     });
     if (!rawAiOutput || !rawAiOutput.trim()) {
-      throw new Error("Không nhận được phản hồi hợp lệ từ AI Gemini.");
+      throw new Error("Không nhận được phản hồi hợp lệ từ AI.");
     }
 
     applyGeneratedQuizToCreator(topic, rawAiOutput, count, true);
   } catch (err) {
     console.error("AI Exam Generator error:", err);
+    const info = (err && (err.ai || err.deepseek || err.gemini)) || {};
     let userMsg = err.message || String(err);
-    if (userMsg.toLowerCase().includes("api key") || userMsg.includes("API_KEY_INVALID")) {
-      userMsg = "Mã Google Gemini API Key không hợp lệ hoặc đã bị thu hồi! Vui lòng kiểm tra lại Key tại aistudio.google.com";
+    if (info.reasonCode === "INVALID_KEY" || userMsg.toLowerCase().includes("api key")) {
+      const keyPage = provider === "deepseek" ? "platform.deepseek.com" : "aistudio.google.com";
+      userMsg = `Mã ${providerLabel} API Key không hợp lệ hoặc đã bị thu hồi! Vui lòng kiểm tra lại Key tại ${keyPage}`;
       const keyContainer = document.getElementById("ai-gen-key-container");
       if (keyContainer) keyContainer.style.display = "block";
-    } else if (userMsg.includes("429") || userMsg.toLowerCase().includes("quota") || userMsg.toLowerCase().includes("rate limit")) {
-      userMsg = "Tài khoản Gemini API của bạn tạm hết hạn mức (Quota). Bạn có thể bấm nút '⚡ Sinh Đề Mẫu Offline' để tạo ngay không cần chờ!";
+    } else if (info.reasonCode === "NO_BALANCE") {
+      userMsg = "Tài khoản DeepSeek không đủ số dư. Vui lòng nạp thêm hoặc chọn nhà cung cấp AI khác.";
+    } else if (info.reasonCode === "RATE_LIMIT" || userMsg.includes("429") || userMsg.toLowerCase().includes("quota") || userMsg.toLowerCase().includes("rate limit")) {
+      userMsg = `${providerLabel} tạm hết hạn mức/rate limit. Bạn có thể bấm nút '⚡ Sinh Đề Mẫu Offline' để tạo ngay không cần chờ!`;
+    } else if (info.reasonCode === "SERVER") {
+      userMsg = `Máy chủ ${providerLabel} đang tạm quá tải. Vui lòng thử lại sau ít phút hoặc chọn nhà cung cấp AI khác.`;
     }
     showToast(`❌ ${userMsg}`, "danger", 6000);
   } finally {
@@ -9738,7 +10326,7 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
       btnSubmit.disabled = false;
       btnSubmit.innerHTML = `
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-        🚀 Bắt đầu Tạo Đề Bằng AI Gemini
+        🚀 Bắt đầu Tạo Đề Bằng AI
       `;
     }
   }

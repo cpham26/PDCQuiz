@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NovaQuiz v4.2 - Nền Tảng Ôn Thi &amp; Thi Thử Trắc Nghiệm Thông Minh</title>
+  <title>NovaQuiz v4.3 - Nền Tảng Ôn Thi &amp; Thi Thử Trắc Nghiệm Thông Minh</title>
   <meta name="description" content="Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, AI sinh đề theo yêu cầu, thẻ Flashcard vuốt cảm ứng, âm thanh tập trung Zen Mode 2.0 và ngoại tuyến PWA.">
   <meta name="theme-color" content="#d97706">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,7 +20,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=4.2">
+  <link rel="stylesheet" href="style.css?v=4.3">
 </head>
 <body>
 
@@ -53,7 +53,7 @@
         </div>
         <div class="brand-name">
           NovaQuiz
-          <span class="brand-badge brand-badge-v3">v4.2</span>
+    <span class="brand-badge brand-badge-v3">v4.3</span>
         </div>
       </div>
 
@@ -433,11 +433,11 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
                 <div style="flex: 1;">
                   <h4 style="font-weight: 800; font-size: 1.05rem; margin-bottom: 0.35rem; color: #db2777; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                     Quét Đề Thi Bằng AI Từ Hình Ảnh
-                    <span class="badge badge-primary" style="background: linear-gradient(135deg, #ec4899, #8b5cf6); color: white; border: none;">Gemini Vision Pro</span>
+          <span class="badge badge-primary" style="background: linear-gradient(135deg, #ec4899, #8b5cf6); color: white; border: none;">AI Vision Pro</span>
                     <span class="badge badge-success">Hỗ trợ nhiều ảnh</span>
                   </h4>
                   <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;">
-                    Chụp hoặc tải ảnh các trang đề thi (sách, tài liệu in, đề thi viết tay, ảnh chụp màn hình). AI Gemini sẽ đọc văn bản tiếng Việt cực chuẩn, nhận diện khoanh tròn đáp án và tự động xuất ra bộ câu hỏi đầy đủ!
+          Chụp hoặc tải ảnh các trang đề thi (sách, tài liệu in, đề thi viết tay, ảnh chụp màn hình). AI (Gemini hoặc DeepSeek) sẽ đọc văn bản tiếng Việt cực chuẩn, nhận diện khoanh tròn đáp án và tự động xuất ra bộ câu hỏi đầy đủ!
                   </p>
                 </div>
               </div>
@@ -477,7 +477,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
                   📸 Chọn ảnh / Chụp đề thi (Nhiều ảnh)
                 </button>
                 <button type="button" class="btn btn-secondary" id="btn-ocr-config-key">
-                  🔑 Cài đặt Gemini API Key
+            🔑 Cài đặt API Key AI
                 </button>
               </div>
             </div>
@@ -519,7 +519,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
                 Đang xử lý hình ảnh...
               </h4>
               <p id="ocr-progress-sub" style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
-                AI Gemini đang phân tích nội dung, chữ viết và các đáp án được khoanh...
+          AI đang phân tích nội dung, chữ viết và các đáp án được khoanh...
               </p>
             </div>
           </div>
@@ -1082,7 +1082,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
             Chỉ làm lại các câu SAI
           </button>
-          <button class="btn btn-ai" id="btn-ai-tutor-wrongs" style="display: none; align-items: center; gap: 0.5rem;" title="Nhờ AI Gemini phân tích cặn kẽ vì sao các câu trên bạn làm sai và cách khắc phục">
+        <button class="btn btn-ai" id="btn-ai-tutor-wrongs" style="display: none; align-items: center; gap: 0.5rem;" title="Nhờ AI phân tích cặn kẽ vì sao các câu trên bạn làm sai và cách khắc phục">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             🤖 AI Chữa & Giải Thích Các Câu Sai
           </button>
@@ -1335,7 +1335,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem;">Trợ Lý AI Phân Tích & Giải Đề</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Sử dụng mô hình Google Gemini AI để nhận diện, giải đề & phân loại</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Sử dụng Google Gemini hoặc DeepSeek AI để nhận diện, giải đề &amp; phân loại</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" id="btn-close-gemini-modal" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1344,29 +1344,46 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
       </div>
       <div class="modal-body" style="padding: 1.2rem 1.75rem; display: flex; flex-direction: column; gap: 0.95rem; overflow-y: auto; flex: 1;">
         <div style="background: var(--primary-light); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.825rem; line-height: 1.5; color: var(--text-main); border: 1px solid var(--border-subtle);">
-          💡 <strong>Khả năng của AI Gemini:</strong> Tự động nhận diện cấu trúc đề thi, bổ sung 4 phương án A/B/C/D, rà soát phát hiện câu sai đáp án và viết lời giải thích chi tiết!
+          💡 <strong>Khả năng của AI:</strong> Tự động nhận diện cấu trúc đề thi, bổ sung 4 phương án A/B/C/D, rà soát phát hiện câu sai đáp án và viết lời giải thích chi tiết!
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="select-ai-provider">
+            <span>Nhà cung cấp AI:</span>
+          </label>
+          <select class="form-select" id="select-ai-provider" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
+            <option value="gemini" selected>Google Gemini (AI Studio)</option>
+            <option value="deepseek">DeepSeek API</option>
+          </select>
+          <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
+            Mỗi nhà cung cấp có API Key và mô hình riêng; ứng dụng lưu riêng từng khóa trong trình duyệt.
+          </span>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="input-gemini-api-key">
-            <span>Google Gemini API Key:</span>
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Lấy API Key miễn phí</a>
+            <span id="ai-key-label-text">Google Gemini API Key:</span>
+            <span>
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Lấy Gemini Key</a>
+              ·
+              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Lấy DeepSeek Key</a>
+            </span>
           </label>
           <div style="display: flex; gap: 0.5rem;">
-            <input type="password" class="form-input" id="input-gemini-api-key" placeholder="Dán Gemini API Key (AIzaSy...) tại đây..." style="flex: 1;">
+            <input type="password" class="form-input" id="input-gemini-api-key" placeholder="Dán API Key (Google Gemini hoặc DeepSeek) tại đây..." style="flex: 1;">
             <button type="button" class="btn btn-secondary" id="btn-test-gemini-key" title="Kiểm tra xem API Key có hoạt động không">
               🔍 Kiểm tra Key
             </button>
           </div>
           <div id="gemini-key-test-result" style="display: none; font-size: 0.825rem; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); margin-top: 0.4rem;"></div>
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
-            Khóa được lưu cục bộ trên trình duyệt. Hỗ trợ dòng mô hình mới nhất (12/2026): <strong>gemini-4-hydrogen</strong> (mặc định, có bậc miễn phí), <strong>gemini-4-neon</strong>, <strong>gemini-4-carbon</strong>, cùng <strong>gemini-3.8-flash</strong>.
+            Khóa được lưu cục bộ trên trình duyệt. Gemini: <strong>gemini-4-hydrogen</strong> (mặc định), <strong>gemini-4-neon</strong>, <strong>gemini-4-carbon</strong>... DeepSeek: <strong>deepseek-flash</strong> (mặc định, hỗ trợ ảnh), <strong>deepseek-v4-pro</strong>.
           </span>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="select-gemini-model" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>Mô hình AI (Google Gemini):</span>
+            <span>Mô hình AI:</span>
             <span id="gemini-model-badge-info" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Mặc định: Gemini 4 Hydrogen</span>
           </label>
           <select class="form-select" id="select-gemini-model" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
@@ -1381,9 +1398,9 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
           </select>
           
           <div id="container-custom-gemini-model" style="display: none; margin-top: 0.5rem;">
-            <input type="text" class="form-input" id="input-custom-gemini-model" placeholder="Nhập mã mô hình Google AI, VD: gemini-4-hydrogen, gemini-4-neon..." style="font-size: 0.85rem; padding: 0.5rem 0.75rem;">
+            <input type="text" class="form-input" id="input-custom-gemini-model" placeholder="Nhập mã mô hình, VD: gemini-4-hydrogen, deepseek-flash..." style="font-size: 0.85rem; padding: 0.5rem 0.75rem;">
             <span style="font-size: 0.725rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
-              💡 Nhập trực tiếp tên mã model bất kỳ từ Google AI Studio (hỗ trợ cả các bản preview mới ra mắt).
+              💡 Nhập trực tiếp tên mã model bất kỳ của nhà cung cấp đang chọn (hỗ trợ cả các bản preview mới ra mắt).
             </span>
           </div>
 
@@ -1399,7 +1416,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
             <option value="auto">🤖 Mặc định của mô hình (không gửi tham số)</option>
           </select>
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.35rem; line-height: 1.4;">
-            💡 Hệ thống tự động hạ về mức gần nhất mà mô hình hỗ trợ. Gemini 4 Hydrogen/Neon hỗ trợ tới <strong>xhigh</strong>; Carbon và 3.8 Flash tối đa <strong>high</strong>.
+            💡 Gemini: hệ thống tự hạ về mức gần nhất mà mô hình hỗ trợ (Hydrogen/Neon tới <strong>xhigh</strong>; Carbon và 3.8 Flash tối đa <strong>high</strong>). DeepSeek: chọn <strong>none</strong> để tắt suy nghĩ, hoặc low/high/max.
           </span>
 
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.35rem; line-height: 1.4;">
@@ -1454,7 +1471,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
 
         <div id="ai-loading-indicator" style="display: none; text-align: center; padding: 1rem;">
           <div style="font-size: 1.5rem; margin-bottom: 0.5rem; animation: pulse 1s infinite;">🤖 ✨</div>
-          <div style="font-weight: 600; color: var(--primary);" id="ai-loading-title">AI Gemini đang đọc và phân tích đề thi...</div>
+          <div style="font-weight: 600; color: var(--primary);" id="ai-loading-title">AI đang đọc và phân tích đề thi...</div>
           <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" id="ai-loading-sub">Hệ thống đang thẩm định kiến thức, sửa câu sai và tạo lời giải chi tiết.</div>
         </div>
       </div>
@@ -1466,7 +1483,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
           <button class="btn btn-secondary" id="btn-cancel-gemini">Đóng</button>
           <button class="btn btn-ai" id="btn-execute-gemini">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            Bắt Đầu Xử Lý Với AI Gemini
+            Bắt Đầu Xử Lý Với AI
           </button>
         </div>
       </div>
@@ -1494,7 +1511,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
         <!-- Dynamic content rendered by app.js -->
       </div>
       <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-        <span style="font-size: 0.8rem; color: var(--text-muted);">Trợ lý: <strong id="ai-tutor-model-badge" style="color: var(--primary);">Google Gemini AI</strong></span>
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Trợ lý: <strong id="ai-tutor-model-badge" style="color: var(--primary);">AI</strong></span>
         <button class="btn btn-secondary" id="btn-close-ai-tutor-footer">Đóng</button>
       </div>
     </div>
@@ -1510,7 +1527,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem; font-weight: 800;">AI Sinh Đề Thi Trắc Nghiệm Thông Minh</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Nhập chủ đề hoặc nội dung cần ôn, Gemini AI sẽ tự động tạo đề thi chuẩn</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Nhập chủ đề hoặc nội dung cần ôn, AI (Gemini/DeepSeek) sẽ tự động tạo đề thi chuẩn</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" id="btn-close-ai-generator" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1558,13 +1575,22 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
           </div>
         </div>
 
+        <!-- Provider Selection -->
+        <div class="form-group" style="margin-top: -0.25rem;">
+          <label class="form-label" for="ai-gen-provider-select" style="font-weight: 700;">🤖 Nhà cung cấp AI:</label>
+          <select class="form-input" id="ai-gen-provider-select" style="font-size: 0.875rem; padding: 0.45rem 0.65rem;">
+            <option value="gemini" selected>Google Gemini (AI Studio)</option>
+            <option value="deepseek">DeepSeek API</option>
+          </select>
+        </div>
+
         <!-- Model Selection inside AI Exam Generator -->
         <div class="form-group" style="margin-top: -0.25rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
             <label class="form-label" for="ai-gen-model-select" style="font-weight: 700; margin: 0; font-size: 0.85rem;">
-              🤖 Mô hình Google AI (Gemini 4):
+              🤖 Mô hình AI:
             </label>
-            <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600;" id="ai-gen-model-badge">Thế hệ Gemini 4 mới nhất</span>
+            <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600;" id="ai-gen-model-badge">Google Gemini · gemini-4-hydrogen</span>
           </div>
           <select class="form-input" id="ai-gen-model-select" style="font-size: 0.875rem; padding: 0.45rem 0.65rem;">
             <option value="gemini-4-hydrogen" selected>🔥 Gemini 4 Hydrogen (Mặc định · Miễn phí · Nhanh &amp; đa năng)</option>
@@ -1577,7 +1603,7 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
             <option value="custom">✏️ Nhập mã mô hình tùy chọn khác...</option>
           </select>
           <div id="ai-gen-custom-model-box" style="display: none; margin-top: 0.4rem;">
-            <input type="text" class="form-input" id="ai-gen-custom-model-input" placeholder="Nhập tên mã mô hình Google AI, VD: gemini-4-hydrogen, gemini-4-neon..." style="font-size: 0.85rem; padding: 0.45rem 0.65rem;">
+            <input type="text" class="form-input" id="ai-gen-custom-model-input" placeholder="Nhập tên mã mô hình, VD: gemini-4-hydrogen, deepseek-flash..." style="font-size: 0.85rem; padding: 0.45rem 0.65rem;">
           </div>
           <div style="margin-top: 0.5rem;">
             <label class="form-label" for="ai-gen-thinking-level" style="font-weight: 600; font-size: 0.82rem; margin-bottom: 0.2rem;">Mức suy nghĩ (Thinking Level):</label>
@@ -1604,13 +1630,15 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
         <div id="ai-gen-key-container" style="display: none; background: rgba(217, 119, 6, 0.08); padding: 0.85rem 1rem; border-radius: var(--radius-md); border: 1px solid rgba(217, 119, 6, 0.25);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
             <label class="form-label" for="ai-gen-key-input" style="color: var(--primary); font-weight: 700; margin: 0;">
-              🔑 Nhập Google Gemini API Key để tạo đề:
+              🔑 Nhập API Key (Gemini/DeepSeek) để tạo đề:
             </label>
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline; font-size: 0.78rem; font-weight: 600;">
-              Lấy Key miễn phí tại AI Studio ↗
-            </a>
+            <span style="font-size: 0.78rem; font-weight: 600;">
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Lấy Gemini Key ↗</a>
+              ·
+              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Lấy DeepSeek Key ↗</a>
+            </span>
           </div>
-          <input type="password" class="form-input" id="ai-gen-key-input" placeholder="Dán API Key (AIzaSy...) tại đây...">
+          <input type="password" class="form-input" id="ai-gen-key-input" placeholder="Dán API Key (Google Gemini hoặc DeepSeek) tại đây...">
           <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.35rem;">
             Khóa API được lưu an toàn trong trình duyệt của bạn. Hoặc bạn có thể dùng nút <strong>"⚡ Sinh Đề Mẫu Offline"</strong> bên dưới để tạo đề thi ngay mà không cần Key!
           </small>
@@ -1626,12 +1654,12 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
 
       <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
         <button type="button" class="btn btn-secondary" id="btn-cancel-ai-generator">Hủy bỏ</button>
-        <button type="button" class="btn btn-secondary" id="btn-submit-ai-offline" style="background: rgba(217, 119, 6, 0.12); color: #d97706; border: 1px solid rgba(217, 119, 6, 0.35); font-weight: 700;" title="Tạo bộ đề thi thông minh ngay tức thì hoàn toàn Offline không cần Google API Key">
+        <button type="button" class="btn btn-secondary" id="btn-submit-ai-offline" style="background: rgba(217, 119, 6, 0.12); color: #d97706; border: 1px solid rgba(217, 119, 6, 0.35); font-weight: 700;" title="Tạo bộ đề thi thông minh ngay tức thì hoàn toàn Offline không cần API Key">
           ⚡ Sinh Đề Mẫu Offline (Không cần Key)
         </button>
         <button type="button" class="btn btn-primary" id="btn-submit-ai-generator" style="background: linear-gradient(135deg, #d97706, #ea580c); border: none; font-weight: 700;">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-          🚀 Bắt đầu Tạo Đề Bằng AI Gemini
+          🚀 Bắt đầu Tạo Đề Bằng AI
         </button>
       </div>
     </div>
@@ -2097,6 +2125,6 @@ Giải thích: Số 2 là số nguyên tố chẵn duy nhất trong tập hợp 
   <script src="jszip.min.js"></script>
   <script src="pdf.min.js"></script>
   <script src="sample-data.js"></script>
-  <script src="app.js?v=4.2.1"></script>
+  <script src="app.js?v=4.3.0"></script>
 </body>
 </html>
