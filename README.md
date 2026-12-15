@@ -123,6 +123,7 @@ Sau đó truy cập: [http://localhost:3000](http://localhost:3000)
 
 ## 🛠️ Công Nghệ Sử Dụng
 - **Ngôn ngữ**: HTML5 Semantic, CSS3 Custom Properties (Vanilla CSS), Modern JavaScript (ES6+).
+- **AI Gemini**: tích hợp Gemini API `v1` với các mô hình hiện hành (mặc định **Gemini 4 Hydrogen**, cùng Gemini 4 Neon/Carbon, Gemini 3.8 Flash...), điều khiển mức suy nghĩ (`thinkingLevel`), xác thực bằng header `x-goog-api-key`, tự động khám phá danh sách mô hình theo API Key và tự chuyển các mã mô hình đã ngừng sang mô hình thay thế.
 - **Thư viện tích hợp**:
   - `jszip.min.js`: Xử lý giải nén file Word docx, trích xuất hình ảnh và xuất file Word kèm ma trận đáp án chuẩn OpenXML.
   - `pdf.min.js` & `pdf.worker.min.js`: Đọc và phân tích file PDF.
