@@ -1,16 +1,25 @@
-# NovaQuiz v4.3 - Nền Tảng Ôn Thi & Thi Thử Trắc Nghiệm Thông Minh
+# NovaQuiz v4.4.1 - Nền Tảng Ôn Thi & Thi Thử Trắc Nghiệm Thông Minh
 
 Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm học tập và thi cử với giao diện **Crystal Liquid Glass & 3D Optics** cao cấp, được xây dựng hoàn chỉnh bằng HTML5, CSS3 hiện đại và JavaScript thuần (Vanilla JS), không cần backend server phức tạp, chạy trực tiếp trên mọi trình duyệt (Chrome, Cốc Cốc, Edge, Safari, Mobile).
 
 ---
 
-## 🚀 Các Tính Năng Đột Phá Bản v4.3
+## Lưu ý khi dùng bản 4.4.1
+
+- Mỗi câu cần có nội dung, ít nhất hai phương án và đúng một đáp án. Nếu thiếu đáp án hoặc có nhiều dấu chọn, hãy kiểm tra lại trong bảng duyệt hoặc tab soạn thủ công. Bạn vẫn có thể nhập bản sao lưu JSON cũ để chỉnh sửa.
+- Trong màn hình chỉnh sửa, cả hai tab đều cho phép lưu trực tiếp. Nếu trình duyệt không đủ dung lượng, bản nháp vẫn ở trên màn hình.
+- Câu bỏ trống được thống kê riêng. Sổ tay và nút làm lại câu sai chỉ lấy câu đã trả lời sai.
+- Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ ba đề cài sẵn còn nguyên nội dung. Các đề đã chỉnh sửa, lịch sử làm bài và ghi chú vẫn được giữ lại.
+- **Trộn từ thư viện** lấy câu hỏi hợp lệ từ những đề bạn đã lưu. Có thể để trống chủ đề để chọn từ tất cả các môn. Tính năng này hoạt động ngoại tuyến.
+- Để gửi cả ảnh nhúng, hãy xuất JSON. Liên kết chia sẻ chứa nội dung đề, đáp án và lời giải nhưng bỏ qua ảnh nhúng.
+
+## 🚀 Các tính năng chính của NovaQuiz 4.4
 
 ### 1. 📄 Engine Đọc File Word (.docx) & PDF (.pdf) Siêu Chuẩn Xác
 - **Trích xuất thông minh từ Word (.docx)**:
   - Khắc phục triệt để lỗi câu hỏi in đậm bị nhận diện nhầm thành đáp án đúng.
   - Tự động tách câu hỏi và các phương án A, B, C, D nằm cùng một dòng hoặc trong bảng biểu.
-  - Nhận diện phương án có màu sắc (đỏ, xanh, tím...), highlight nền hoặc gạch chân để gán đáp án chính xác 100%.
+  - Dùng màu chữ, màu nền và gạch chân để nhận diện đáp án. Hãy kiểm tra kết quả trong phần xem trước.
   - Giữ nguyên toàn bộ hình ảnh minh họa chất lượng cao trong đề thi.
 - **Bóc tách mạnh mẽ từ PDF (.pdf)**:
   - Tự động nhận diện cấu trúc đề thi **2 cột (Two-Column Layout)** chuẩn Bộ Giáo Dục, đọc riêng từng cột từ trên xuống dưới mà không bị xáo trộn nội dung.
@@ -18,10 +27,13 @@ Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm 
   - Nhận diện font chữ in đậm (Bold) làm căn cứ xác định đáp án đúng.
   - Tự động quét và ghép nối bảng đáp án riêng ở cuối tài liệu.
 
-### 2. 💎 Giao Diện Kính Lỏng (Crystal Liquid Glass) & Nút Bấm Đồng Nhất
-- **Ngôn ngữ thiết kế đồng bộ tuyệt đối**: Quy chuẩn toàn bộ hệ thống nút bấm theo chuẩn bo góc **12px Squircle Kính Lỏng**, xóa bỏ hoàn toàn tình trạng nút bo tròn lệch pha hoặc kích thước không cân đối.
-- **Tỉ lệ vàng kích thước**: Chiều cao nút bấm và thanh công cụ được chuẩn hóa đồng đều (Small 36px, Regular 42px, Large 48px), tạo cảm giác hài hòa, mượt mà và sang trọng bậc nhất.
-- **Tinh giản 2 chế độ Sáng ☀️ & Tối 🌙**: Tập trung vào 2 giao diện màu sắc tương phản cao, loại bỏ chế độ Sepia ít dùng.
+### 2. Giao diện kính lỏng và thư viện
+
+- Giao diện tự giãn theo màn hình. Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút âm thanh để vào hoặc thoát toàn màn hình.
+- Chọn **Tạo đề** để nhập văn bản hoặc soạn từng câu. **Tải đề lên** mở thẳng thẻ Word / PDF. **Tạo đề bằng AI** mở hộp thoại nhập chủ đề.
+- Tìm kiếm theo tên, mô tả hoặc môn học. Bộ lọc môn cập nhật theo thư viện. Nút **…** cạnh bộ lọc mở các mục sao lưu, khôi phục, phím tắt và xóa thư viện.
+- Mỗi thẻ đề có nút sửa, menu **…** để chia sẻ, trộn mã, xuất hoặc xóa đề. Hàng dưới có bốn chế độ gồm Ôn tập, Thi thử, Flashcard (hình thẻ) và Sinh tồn (tia sét).
+- Giao diện sáng và tối dùng chung kích thước nút theo nhóm. Nội dung câu hỏi dài và hình minh họa có thể giãn theo chiều cao.
 
 ### 3. 🎯 Chế Độ Ôn Tập (Practice Mode) Thông Minh
 - **Không áp lực thời gian**: Tự do ôn luyện kiến thức bao lâu tùy thích, bỏ giới hạn thời gian thi.
@@ -43,9 +55,8 @@ Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm 
   - 🎨 **Tự động nhận diện câu hỏi tô màu (Color & Highlight Recognition)**:
     - Nhận biết các đáp án được **Tô màu chữ** (Đỏ `#FF0000`, Xanh lá `#00B050`, Xanh dương, Tím...) hoặc **Màu nền Highlight** (Vàng, Xanh dạ quang...).
     - Nhận biết các đáp án có **Gạch chân (Underline)** hoặc **In đậm (Bold)**.
-    - Tự động gắn dấu đáp án đúng `*` chuẩn xác 100%, bảo toàn nội dung câu hỏi và các phương án.
+    - Dấu `*` trước phương án thể hiện đáp án được nhận diện.
   - 🔤 **Tự động thêm A, B, C, D cho câu hỏi bị thiếu**: Nếu đề thi trong Word hoặc văn bản dán vào không có chữ A, B, C, D (ví dụ chỉ có dấu gạch đầu dòng `-`, `•` hoặc các dòng văn bản trơn), hệ thống sẽ tự động thêm `A.`, `B.`, `C.`, `D.` tương ứng!
-  - Nút **"Nạp thử file Word mẫu có tô màu & hình ảnh"** ngay trong giao diện để bạn trải nghiệm thử với 1 cú click!
 
 - **🤖 Bộ Lọc AI Thông Minh (AI Smart Cleaner & Separate Audit)**:
   - Tự động phát hiện khi câu hỏi bị Word gán nhãn thành phương án (như `E. Cơ sở dữ liệu...`), tự tách ra thành câu hỏi độc lập.
@@ -93,7 +104,7 @@ Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm 
 ## 🚀 Hướng Dẫn Khởi Chạy
 
 ### Cách 1: Chạy trực tiếp (Nhanh nhất)
-Nhấp đúp chuột vào file [index.html](file:///c:/Users/chinh/OneDrive/Documents/Web_thi/index.html) để mở trên bất kỳ trình duyệt web nào (Chrome, Edge, Firefox, Cốc Cốc, Safari).
+Nhấp đúp vào [index.html](./index.html) để mở ứng dụng trên trình duyệt. Giữ nguyên thư mục `ui` bên cạnh tệp này.
 
 ### Cách 2: Chạy qua Local Web Server
 Để tận dụng tối đa tính năng Service Worker PWA, bạn có thể chạy máy chủ cục bộ:
@@ -104,7 +115,11 @@ Hoặc dùng Node.js `npx serve`:
 ```powershell
 npx serve -l 3000
 ```
-Sau đó truy cập: [http://localhost:3000](http://localhost:3000)
+Sau đó truy cập [http://localhost:3000](http://localhost:3000). Hãy dùng cùng địa chỉ khi quay lại để truy cập đúng thư viện được lưu trong trình duyệt.
+
+### Kiểm thử
+
+Từ thư mục dự án, chạy `npm test` hoặc `node --test tests/novaquiz.test.js` với Node.js 20 trở lên. Bộ kiểm thử dùng bộ nhớ tạm và tệp Word trong thư mục `tests`. Không cần API Key.
 
 ---
 

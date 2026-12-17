@@ -1,0 +1,256 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const JSZip = require("../jszip.min.js");
+
+const read = name => fs.readFileSync(path.resolve(__dirname, "..", name));
+const app = new vm.Script(read("app.js").toString(), { filename: "app.js" });
+const quizKey = "novaquiz_quizzes_v3";
+const testLibrary = Array.from({length: 3}, (_, i) => ({
+  id: "test-" + i, title: "Test " + i, category: "Toán", isCustom: true, timeLimit: 15, description: "",
+  questions: Array.from({length: 4}, (_, j) => ({
+    id: "q" + j, text: `${i} + ${j} = ?`, options: ["0", "1", "2", "3"].map(x => String(i + Number(x))),
+    correctIndex: j, explanation: String(i + j)
+  }))
+}));
+
+// Each test uses its own browser state. No real storage, timers or API calls.
+function boot(library = testLibrary) {
+  const data = new Map();
+  if (library) data.set(quizKey, JSON.stringify(library));
+  const elements = new Map();
+  function element(id) {
+    if (!elements.has(id)) {
+      elements.set(id, {
+        value: "", checked: true, style: { setProperty(key, value) { this[key] = value; } },
+        classList: { add() {}, remove() {}, contains() { return false; } }
+      });
+    }
+    return elements.get(id);
+  }
+  const ctx = vm.createContext({
+    window: {}, document: {
+      addEventListener() {}, getElementById: element, querySelectorAll: () => [],
+      querySelector: () => null
+    },
+    localStorage: {
+      getItem: k => data.get(k) ?? null,
+      setItem: (k, v) => data.set(k, String(v))
+    },
+    setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {},
+    JSZip, Blob, File: require("node:buffer").File, console: { error() {}, warn() {}, log() {} }
+  });
+  app.runInContext(ctx);
+  const run = code => vm.runInContext(code, ctx);
+  run("showToast = playSound = renderDashboard = switchView = renderReviewList = () => {}; loadQuizzes()");
+  return { ctx, data, run, element, state: run("AppState") };
+}
+
+const question = "Câu 1: 2 + 2 = ?\nA. 3\nB. 4";
+const correct = question.replace("B.", "*B.");
+
+test("First launch and unreadable storage never create example quizzes", () => {
+  const {ctx, state, data} = boot(null);
+  assert.equal(state.quizzes.length, 0);
+  data.set(quizKey, "broken");
+  ctx.loadQuizzes();
+  assert.equal(state.quizzes.length, 0);
+  assert.equal(data.get(quizKey), "broken");
+});
+
+test("Cleanup matches full content, preserves edits, and runs only once", () => {
+  const old = {...testLibrary[0], id: "quiz-tinhoc-01", isCustom: false};
+  const {ctx, state, data, run} = boot([old]);
+  assert.equal(state.quizzes.length, 1);
+  // Stand in for a removed default without shipping the old question bank.
+  run('legacySamples.set("quiz-tinhoc-01", legacyQuizFingerprint(AppState.quizzes[0]))');
+  data.delete("novaquiz_samples_removed_v1");
+  data.set(quizKey, JSON.stringify([old, {...old, title: "Edited"}, testLibrary[1]]));
+  ctx.loadQuizzes();
+  assert.deepEqual(JSON.parse(data.get(quizKey)).map(q => q.title), ["Edited", "Test 1"]);
+  ctx.saveQuizzes([old]);
+  ctx.loadQuizzes();
+  assert.equal(state.quizzes.length, 1);
+
+});
+
+test("Missing and contradictory keys cannot become A or be saved as correct", () => {
+  const { ctx, element, state } = boot();
+  const rawInputs = [question, question + "\nGiải thích: 3", correct + "\nĐáp án: A",
+    correct.replace("A.", "*A."), question + "\nĐáp án: A, B", question + "\nĐáp án: D"];
+  element("input-quiz-title").value = "Kiểm thử";
+  for (const raw of rawInputs) {
+    const { questions: [q] } = ctx.parseRawQuestions(raw);
+    assert.equal(q.correctIndex, -1);
+    assert.equal(q.hasValidAnswer, false);
+    assert.ok(ctx.validateQuizQuestions([q]));
+    assert.doesNotMatch(ctx.convertQuestionsToSmartText([q]), /\*[A-H]\./);
+    element("smart-text-input").value = raw;
+    assert.equal(ctx.saveCurrentQuiz(), null);
+  }
+  assert.equal(state.quizzes.length, 3);
+  assert.ok(ctx.validateQuizQuestions([{ text: "?", options: ["a", "b"], correctIndex: 0, hasValidAnswer: false }]));
+  assert.equal(ctx.parseRawQuestions(correct + "\nĐáp án: B").validCount, 1);
+  assert.equal(ctx.parseRawQuestions(correct + "\nCâu 2: Chưa xong\nA. 3").skippedCount, 1);
+});
+
+test("Text keys, inline options, numeric answers and separate answer tables", () => {
+  const { ctx } = boot();
+  const parse = raw => ctx.parseRawQuestions(raw).questions;
+  assert.equal(parse("Câu 1: Chọn tỉnh?\nA. Hà Nội\nB. TP. HCM\nC. Bắc Ninh\nĐáp án: Bắc Ninh")[0].correctIndex, 2);
+  assert.equal(parse("Câu 1: A bus stops here?\nA. Yes\nB. No")[0].correctIndex, -1);
+  assert.equal(parse("Câu 1: 2 + 2 = ? A. 3 *B. 4")[0].text, "2 + 2 = ?");
+  assert.deepEqual(Array.from(parse("Câu 1: Chọn số âm?\n*-3\n0\n10")[0].options), ["-3", "0", "10"]);
+  const two = question + "\nCâu 7: 1 + 1 = ?\nA. 2\nB. 3\n";
+  for (const key of ["1-B 7-A.", "1B 7A\nHẾT", "BẢNG ĐÁP ÁN\n| 1 | 7 |\n| B | A |"]) {
+    assert.deepEqual(Array.from(parse(two + key), q => q.correctIndex), [1, 0]);
+  }
+  assert.equal(parse(two.replace("A. 3", "*A. 3") + "1B 7A")[0].hasConflictingAnswers, true);
+});
+
+test("Real DOCX fixture keeps image and marked answers with and without labels", async () => {
+  const { ctx, element } = boot();
+  const file = read("tests/word-import.fixture.docx");
+  await ctx.parseDocxFile(file);
+  const { questions } = ctx.parseRawQuestions(element("smart-text-input").value);
+  assert.deepEqual(Array.from(questions, q => q.correctIndex), [1, 2, 1]);
+  assert.match(questions[0].image, /^data:image\/png;base64,/);
+  assert.equal(ctx.validateQuizQuestions(questions), "");
+});
+
+test("DOCX export and reimport preserve questions, explanations and embedded images", async () => {
+  const { ctx, state, run, element } = boot();
+  run("downloadBlob = blob => { outputDocx = blob }");
+  await ctx.parseDocxFile(read("tests/word-import.fixture.docx"));
+  const getQuestions = () => ctx.parseRawQuestions(element("smart-text-input").value).questions;
+  const fixture = { title: "Ảnh & đáp án", questions: getQuestions() };
+  const content = qs => JSON.stringify(qs.map(q =>
+    [q.text, q.options, q.correctIndex, q.explanation, ctx.getQuestionImages(q)]));
+  for (const quiz of [...state.quizzes, fixture]) {
+    await ctx.exportQuizToDocx(quiz);
+    await ctx.parseDocxFile(ctx.outputDocx);
+    assert.equal(content(getQuestions()), content(quiz.questions));
+  }
+});
+
+test("Shuffling preserves answer text and invalid starting codes are rejected", () => {
+  const { ctx, state, element } = boot();
+  const quiz = state.quizzes[0];
+  const variants = ctx.generateMultiCodeVariants(quiz, 4, 101, true, true);
+  for (const variant of variants) {
+    for (const q of variant.questions) {
+      const original = quiz.questions[q.originalIndex];
+      assert.equal(q.options[q.correctIndex], original.options[original.correctIndex]);
+    }
+  }
+  element("select-multicode-count").value = "4";
+  for (const value of ["", "-5", "1.7", "1000"]) {
+    element("input-multicode-start").value = value;
+    assert.equal(ctx.readMultiCodeSettings(), null);
+  }
+});
+
+test("Editing and copying survive reload, quota failure keeps the original", () => {
+  const { ctx, state, run, element, data } = boot();
+  const original = state.quizzes[0];
+  run("AppState.currentEditingQuizId = AppState.quizzes[0].id; editQuizQuestionsList = AppState.quizzes[0].questions");
+  element("edit-quiz-title").value = "Revised";
+  element("edit-quiz-time").value = "20";
+  ctx.saveEditedQuiz(false);
+  assert.equal(JSON.parse(data.get(quizKey))[0].title, "Revised");
+  ctx.saveEditedQuiz(true);
+  ctx.loadQuizzes();
+  assert.equal(state.quizzes.length, 4);
+  assert.notEqual(state.quizzes[0].id, original.id);
+  assert.equal(state.quizzes[1].id, original.id);
+  element("edit-quiz-title").value = "Not saved";
+  ctx.localStorage.setItem = () => { throw new Error("quota"); };
+  ctx.saveEditedQuiz(false);
+  ctx.saveEditedQuiz(true);
+  assert.equal(state.quizzes[1].title, "Revised");
+  assert.equal(state.quizzes.length, 4);
+});
+
+test("Loading old backups keeps good quizzes and resolves repeated IDs", () => {
+  const { ctx, state, data } = boot();
+  const quiz = state.quizzes[0];
+  data.set(quizKey, JSON.stringify([quiz, null, { ...quiz, title: "" }]));
+  ctx.loadQuizzes();
+  assert.equal(state.quizzes[0].title, quiz.title);
+  assert.notEqual(state.quizzes[1].id, quiz.id);
+  assert.ok(ctx.saveQuizzes());
+  assert.ok([...data.keys()].some(key => key.startsWith(quizKey + "_recovery_")));
+});
+
+test("Scoring, retry and vault distinguish wrong from unanswered", () => {
+  const { ctx, state, run } = boot();
+  const questions = state.quizzes[0].questions.slice(0, 3);
+  state.session.questions = questions;
+  state.session.userAnswers = { 0: questions[0].correctIndex, 1: (questions[1].correctIndex + 1) % 4 };
+  ctx.submitQuiz();
+  ctx.submitQuiz();
+  assert.equal(ctx.getQuizHistory().length, 1);
+  const [result] = ctx.getQuizHistory();
+  assert.deepEqual([result.correctCount, result.wrongCount, result.skippedCount, result.score10], [1, 1, 1, 3.3]);
+  assert.equal(ctx.document.getElementById("view-result").style["--score-progress"], "33%");
+  assert.equal(ctx.getMistakeVault().length, 1);
+  run("initRunnerSession = config => { AppState.session = config; }");
+  ctx.retryWrongQuestions();
+  assert.equal(state.session.questions.length, 1);
+  ctx.startPracticeMistakeVault();
+  assert.equal(state.session.mode, "PRACTICE");
+  assert.equal(state.session.questions[0].text, questions[1].text);
+});
+
+test("No default key during offline review or option deletion", () => {
+  const { ctx, run } = boot();
+  const result = ctx.offlineAuditAndFixExam(question);
+  assert.equal(ctx.parseRawQuestions(result.cleanedText).questions[0].correctIndex, -1);
+  run("renderManualQuestions = () => {}; addManualQuestion()");
+  assert.equal(run("manualQuestionsList[0].correctIndex"), -1);
+  ctx.setManualCorrect(0, 2);
+  ctx.removeManualOption(0, 0);
+  assert.equal(run("manualQuestionsList[0].correctIndex"), 1);
+  ctx.removeManualOption(0, 1);
+  assert.equal(run("manualQuestionsList[0].correctIndex"), -1);
+});
+
+test("Round trip sample questions through text without changing answer positions", () => {
+  const { ctx, state } = boot();
+  for (const { questions } of state.quizzes) {
+    const parsed = ctx.parseRawQuestions(ctx.convertQuestionsToSmartText(questions));
+    const content = qs => JSON.stringify(qs.map(q => [q.text, q.options, q.correctIndex, q.explanation]));
+    assert.equal(content(parsed.questions), content(questions));
+  }
+});
+
+test("Stopping Survival cancels both timers and does not record a mock exam", () => {
+  const { ctx, state, element } = boot();
+  const title = { style: {} };
+  element("modal-survival-gameover").querySelector = () => title;
+  Object.assign(state.session, {
+    mode: "SURVIVAL", questions: state.quizzes[0].questions,
+    survivalLives: 2, timerInterval: 1, survivalTimerInterval: 2, survivalAdvanceTimer: 3
+  });
+  ctx.submitQuiz();
+  assert.equal(title.textContent, "Đã dừng Sinh tồn");
+  assert.equal(state.session.timerInterval, null);
+  assert.equal(state.session.survivalTimerInterval, null);
+  assert.equal(state.session.survivalAdvanceTimer, null);
+  assert.equal(ctx.getQuizHistory().length, 0);
+});
+
+test("Offline mixing uses only matching questions from the user's library", () => {
+  const {ctx, state} = boot();
+  assert.equal(ctx.generateOfflineQuestions("Tin học", 5), "");
+  state.quizzes.push(state.quizzes[0]);
+  const raw = ctx.generateOfflineQuestions("Toán", 30);
+  const {questions, skippedCount} = ctx.parseRawQuestions(raw);
+  assert.equal(skippedCount, 0);
+  assert.equal(ctx.validateQuizQuestions(questions), "");
+  assert.equal(new Set(questions.map(q => q.text)).size, 12);
+  assert.equal(questions.length, 12);
+  assert.equal(boot(null).ctx.generateOfflineQuestions("", 5), "");
+});

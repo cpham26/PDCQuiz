@@ -1,28 +1,34 @@
-// NovaQuiz v4.3.0 - Service Worker (Network-First for Fresh Updates & Offline PWA)
-const CACHE_NAME = "novaquiz-cache-v4.3.0";
+// NovaQuiz v4.4.1 - Network first, with a fallback for local application files.
+const CACHE_PREFIX = "novaquiz-cache-";
+const CACHE_NAME = CACHE_PREFIX + "v4.4.1";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
-  "./style.css",
-  "./app.js",
+  "./style.css?v=4.4.1",
+  "./ui/glass.css?v=4.4.1",
+  "./ui/creator.css?v=4.4.1",
+  "./ui/runner.css?v=4.4.1",
+  "./ui/dialogs.css?v=4.4.1",
+  "./ui/mark.svg",
+  "./ui/quiz-art.svg",
+  "./ui/waves.svg",
+  "./app.js?v=4.4.1",
   "./manifest.json",
   "./jszip.min.js",
   "./pdf.min.js",
-  "./pdf.worker.min.js",
-  "./sample-data.js",
-  "./de_thi_co_anh_va_khong_abcd.docx"
+  "./pdf.worker.min.js"
 ];
+const LOCAL_PATHS = new Set(ASSETS_TO_CACHE.map(asset =>
+  new URL(asset, self.registration.scope).pathname));
 
 // Install: Cache critical assets and skip waiting immediately
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE).catch((err) => {
-        console.warn("[NovaQuiz SW] Một số tài nguyên ngoại tuyến không nạp được:", err);
-      });
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(ASSETS_TO_CACHE);
+      await self.skipWaiting();
     })
   );
-  self.skipWaiting();
 });
 
 // Activate: Delete all old caches and claim all clients immediately
@@ -31,33 +37,38 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) {
             console.log("[NovaQuiz SW] Xóa bộ nhớ cache cũ:", key);
             return caches.delete(key);
           }
         })
       );
-    })
+    }).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 // Fetch: Network-First strategy (always get latest updates from server, fallback to cache if offline)
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (event.request.method !== "GET" || url.origin !== self.location.origin ||
+      !LOCAL_PATHS.has(url.pathname)) return;
 
   event.respondWith(
     fetch(event.request)
-      .then((networkResponse) => {
+      .then(async (networkResponse) => {
         if (networkResponse && networkResponse.status === 200) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(event.request, networkResponse.clone());
+          } catch (err) {
+            console.warn("[NovaQuiz SW] Không thể cập nhật bộ nhớ đệm:", err);
+          }
         }
         return networkResponse;
       })
-      .catch(() => {
-        // When offline, fall back to cache (ignore search parameters like ?v=4.1.0)
-        return caches.match(event.request, { ignoreSearch: true });
+      .catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match(event.request, { ignoreSearch: true })) || Response.error();
       })
   );
 });
