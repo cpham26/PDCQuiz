@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="light">
+<html lang="vi" data-theme="light" data-palette="color">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="ui/mark.svg" type="image/svg+xml">
+  <script src="ui/appearance.js?v=4.4.3"></script>
 
   <!-- Google Fonts for Vietnamese Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,12 +22,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=4.4.1">
-  <link rel="stylesheet" href="ui/glass.css?v=4.4.1">
-  <link rel="stylesheet" href="ui/creator.css?v=4.4.1">
-  <link rel="stylesheet" href="ui/runner.css?v=4.4.1">
-  <link rel="stylesheet" href="ui/dialogs.css?v=4.4.1">
-  <link rel="icon" href="ui/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=4.4.3">
+  <link rel="stylesheet" href="ui/glass.css?v=4.4.3">
+  <link rel="stylesheet" href="ui/creator.css?v=4.4.3">
+  <link rel="stylesheet" href="ui/runner.css?v=4.4.3">
+  <link rel="stylesheet" href="ui/dialogs.css?v=4.4.3">
+  <link rel="stylesheet" href="ui/appearance.css?v=4.4.3">
 </head>
 <body>
 
@@ -93,11 +95,67 @@
         <button class="icon-control" id="btn-sound-toggle" title="Bật / tắt âm thanh (S)" aria-label="Âm thanh">
           <span id="sound-toggle-icon"><svg class="glyph" aria-hidden="true"><use href="#i-sound"/></svg></span>
         </button>
-        <button class="icon-control" id="btn-theme-toggle" title="Đổi giao diện sáng / tối (T)"></button>
+        <button class="icon-control" id="btn-palette-toggle" type="button" aria-label="Tùy chỉnh giao diện" aria-haspopup="dialog" aria-controls="appearance-panel" title="Tùy chỉnh giao diện">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 0 20c1.8 0 2.5-1.8 1.6-3.2-1.1-1.8.2-3.8 2.1-3.8H18a4 4 0 0 0 4-4c0-5-5-9-10-9Z"/>
+            <path d="M6.7 12h.01M9 7.6h.01M14 6.8h.01M17.7 10h.01" stroke-width="2.8"/>
+          </svg>
+        </button>
         <button class="btn btn-primary" id="btn-open-create" aria-label="Tạo đề" title="Tạo đề"><svg class="glyph" aria-hidden="true"><use href="#i-plus"/></svg>Tạo đề</button>
       </div>
     </div>
   </header>
+
+  <dialog id="appearance-panel" aria-labelledby="appearance-title">
+    <div class="appearance-heading">
+      <h2 id="appearance-title">Tùy chỉnh giao diện</h2>
+      <button class="icon-control" id="appearance-close" aria-label="Đóng" type="button">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="palette-modes" role="group" aria-label="Chế độ sáng tối">
+      <button type="button" data-mode-theme="light">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sáng
+      </button>
+      <button type="button" data-mode-theme="dark">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>Tối
+      </button>
+    </div>
+    <div class="palette-modes" role="group" aria-label="Bảng màu">
+      <button type="button" data-mode-palette="color"><span aria-hidden="true"></span>Có màu</button>
+      <button type="button" data-mode-palette="mono"><span aria-hidden="true"></span>Đen trắng</button>
+    </div>
+    <div id="color-settings">
+      <div class="appearance-row">
+        <label for="accent-picker">Màu chủ đạo</label>
+        <div class="accent-code">
+          <input type="color" id="accent-picker" title="Chọn màu tùy ý">
+          <input type="text" id="accent-code" maxlength="7" aria-label="Mã màu HEX" spellcheck="false" autocomplete="off">
+        </div>
+      </div>
+      <div id="accent-swatches" role="group" aria-label="Màu có sẵn"></div>
+    </div>
+    <div class="appearance-range">
+      <div class="appearance-row">
+        <label for="accent-intensity">Độ đậm màu</label>
+        <output for="accent-intensity"></output>
+      </div>
+      <input id="accent-intensity" type="range" min="0" max="100">
+    </div>
+    <div class="appearance-range">
+      <div class="appearance-row">
+        <label for="glass-transparency">Độ trong suốt của kính</label>
+        <output for="glass-transparency"></output>
+      </div>
+      <input id="glass-transparency" type="range" min="0" max="100">
+    </div>
+    <div class="appearance-footer">
+      <button type="button" class="btn btn-secondary" id="appearance-reset">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.5 7"/></svg>Mặc định
+      </button>
+      <button type="button" class="btn btn-primary" id="appearance-done">Xong</button>
+    </div>
+  </dialog>
 
   <div class="action-sheet" id="library-menu" hidden>
     <button id="btn-install-pwa" style="display:none"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Cài đặt NovaQuiz</button>
@@ -168,7 +226,7 @@
           <div>
             <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
               <h2 id="creator-main-title" style="font-size: 1.35rem; font-weight: 800;">Tạo đề mới</h2>
-              <span id="creator-edit-badge" class="badge" style="display: none; background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700; font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 999px;">✏️ Đang Chỉnh Sửa</span>
+              <span id="creator-edit-badge" class="badge" style="display: none; background: var(--bg-muted); color: var(--success); border: 1px solid var(--border-strong); font-weight: 700; font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 999px;">Đang Chỉnh Sửa</span>
             </div>
             <p id="creator-main-desc" style="color: var(--text-muted); font-size: 0.875rem;">Chọn cách nhập câu hỏi và điền thông tin đề thi.</p>
           </div>
@@ -273,16 +331,17 @@ B. [Đáp án đúng]
               <div class="parse-stats">
                 <div class="stat-item" style="color: var(--primary);">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-                  Đã nhận diện: <span id="parse-stat-total">0</span> câu
+                  Tổng cộng: <span id="parse-stat-total">0</span> câu
                 </div>
                 <div class="stat-item" style="color: var(--success);">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                   Hợp lệ: <span id="parse-stat-valid">0</span> câu
                 </div>
-                <div class="stat-item" style="color: var(--danger);" id="parse-stat-invalid-container">
+                <button type="button" class="stat-item" style="display: none" id="parse-stat-invalid-container" aria-controls="parse-issues" title="Xem những câu cần sửa">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
                   Cần kiểm tra: <span id="parse-stat-invalid">0</span> câu
-                </div>
+                  <svg class="glyph" aria-hidden="true"><use href="#i-down"/></svg>
+                </button>
                 <div class="stat-item" style="color: var(--warning); display: none;" id="parse-stat-audited-container" title="Xem các câu cần duyệt">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
                   Cần duyệt: <span id="parse-stat-audited-count">0</span> câu
@@ -290,7 +349,7 @@ B. [Đáp án đúng]
               </div>
               <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                 <button type="button" class="btn btn-warning btn-sm" id="btn-toggle-audited-panel" style="display: none; font-weight: 700;">
-                  ⚡ Xem câu cần duyệt (<span id="btn-toggle-audited-count">0</span>)
+                  Xem câu cần duyệt (<span id="btn-toggle-audited-count">0</span>)
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-parsed-preview">
                   Xem chi tiết các câu đã phân tích
@@ -298,15 +357,17 @@ B. [Đáp án đúng]
               </div>
             </div>
 
+            <section class="parse-issues" id="parse-issues" aria-label="Các câu cần sửa" hidden></section>
+
             <!-- ==================== MỤC RIÊNG: CÁC CÂU HỎI AI VỪA SỬA ĐÁP ÁN ==================== -->
             <div id="ai-audit-diff-panel" class="ai-audit-diff-panel" style="display: none;">
               <div class="ai-audit-diff-header">
                 <div class="ai-audit-diff-title-group">
-                  <div class="ai-audit-diff-icon">⚡</div>
+                  <div class="ai-audit-diff-icon">ϟ</div>
                   <div>
                     <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-                      <h4 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #b45309;">Kiểm tra đáp án</h4>
-                      <span class="badge badge-warning" id="ai-audit-diff-badge" style="background: rgba(245, 158, 11, 0.2); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.4); font-weight: 700;">0 câu cần duyệt</span>
+                      <h4 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--warning);">Kiểm tra đáp án</h4>
+                      <span class="badge badge-warning" id="ai-audit-diff-badge" style="background: var(--bg-muted); color: var(--warning); border: 1px solid var(--border-strong); font-weight: 700;">0 câu cần duyệt</span>
                     </div>
                     <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: var(--text-muted);">
                       Kiểm tra các câu đã đổi đáp án, còn thiếu hoặc có nhiều đáp án. Chọn một phương án đúng cho từng câu trước khi lưu.
@@ -315,7 +376,7 @@ B. [Đáp án đúng]
                 </div>
                 <div class="ai-audit-diff-header-actions">
                   <button type="button" class="btn btn-outline-danger btn-sm" id="btn-revert-all-ai-audit" title="Hoàn tác toàn bộ đề thi về trước khi AI sửa">
-                    ↩️ Hoàn tác tất cả
+                    ↩︎ Hoàn tác tất cả
                   </button>
                   <button type="button" class="btn btn-success btn-sm" id="btn-accept-all-ai-audit" title="Đồng ý và áp dụng toàn bộ đáp án AI đã sửa">
                     ✓ Đồng ý tất cả
@@ -341,11 +402,11 @@ B. [Đáp án đúng]
           <div class="tab-pane" id="tab-upload-file" style="display: none;">
             <div class="upload-workspace">
               <!-- Word & PDF Feature Highlight Banner -->
-              <div style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(16, 185, 129, 0.08)); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem;">
+              <div style="background: linear-gradient(135deg, var(--bg-muted), var(--bg-muted)); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem;">
                 <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
                   <div style="display: flex; gap: 0.35rem; flex-shrink: 0;">
-                    <div style="width: 36px; height: 36px; border-radius: var(--radius-md); background: #2b579a; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem;" title="Microsoft Word">W</div>
-                    <div style="width: 36px; height: 36px; border-radius: var(--radius-md); background: #d9381e; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem;" title="Adobe PDF">PDF</div>
+                    <div style="width: 36px; height: 36px; border-radius: var(--radius-md); background: #151515; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem;" title="Microsoft Word">W</div>
+                    <div style="width: 36px; height: 36px; border-radius: var(--radius-md); background: #555555; color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem;" title="Adobe PDF">PDF</div>
                   </div>
                   <div style="flex: 1;">
                     <h4 style="font-weight: 700; font-size: 1rem; margin-bottom: 0.3rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
@@ -402,13 +463,13 @@ B. [Đáp án đúng]
           <!-- TAB: AI IMAGE OCR (MULTI-IMAGE) -->
           <div class="tab-pane" id="tab-ai-ocr" style="display: none;">
             <div class="upload-workspace">
-              <div class="format-guide" style="border-left-color: #ec4899; background: linear-gradient(135deg, rgba(236, 72, 153, 0.08), rgba(139, 92, 246, 0.06));">
+              <div class="format-guide" style="border-left-color: var(--primary); background: var(--primary-light);">
                 <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
-                  <div style="width: 40px; height: 40px; border-radius: var(--radius-btn); background: linear-gradient(135deg, #ec4899, #8b5cf6); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0;" title="AI OCR Multimodal">
-                    📸
+                  <div style="width: 40px; height: 40px; border-radius: var(--radius-btn); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0;" title="AI OCR Multimodal">
+                    ▣
                   </div>
                   <div style="flex: 1;">
-                    <h4 style="font-weight: 800; font-size: 1.05rem; margin-bottom: 0.35rem; color: #db2777; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <h4 style="font-weight: 800; font-size: 1.05rem; margin-bottom: 0.35rem; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                       Quét đề từ ảnh
 
                       <span class="badge badge-success">Hỗ trợ nhiều ảnh</span>
@@ -420,17 +481,17 @@ B. [Đáp án đúng]
                 </div>
 
                 <!-- AI Options -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed rgba(236, 72, 153, 0.3); font-size: 0.85rem;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border-strong); font-size: 0.85rem;">
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                    <input type="checkbox" id="ocr-opt-detect-marked" checked style="accent-color: #ec4899; width: 16px; height: 16px;">
+                    <input type="checkbox" id="ocr-opt-detect-marked" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
                     <span>Nhận diện đáp án đã được <strong>khoanh tròn / tô đậm</strong></span>
                   </label>
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                    <input type="checkbox" id="ocr-opt-auto-solve" checked style="accent-color: #ec4899; width: 16px; height: 16px;">
+                    <input type="checkbox" id="ocr-opt-auto-solve" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
                     <span>Nếu đề chưa có đáp án, nhờ <strong>AI giải & chọn đáp án đúng</strong></span>
                   </label>
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                    <input type="checkbox" id="ocr-opt-fix-spelling" checked style="accent-color: #ec4899; width: 16px; height: 16px;">
+                    <input type="checkbox" id="ocr-opt-fix-spelling" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
                     <span>Tự động <strong>sửa lỗi chính tả & chuẩn hóa công thức</strong></span>
                   </label>
                 </div>
@@ -439,7 +500,7 @@ B. [Đáp án đúng]
               <!-- Image Dropzone / Picker -->
               <div class="ocr-dropzone" id="ocr-dropzone">
                 <input type="file" id="input-ai-ocr-files" accept="image/png,image/jpeg,image/jpg,image/webp,image/bmp" multiple style="display: none;">
-                <div class="upload-icon" style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.15), rgba(139, 92, 246, 0.15)); color: #ec4899;">
+                <div class="upload-icon" style="background: var(--primary-light); color: var(--primary);">
                   <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                     <circle cx="12" cy="13" r="4"></circle>
@@ -449,7 +510,7 @@ B. [Đáp án đúng]
                 <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;">Hỗ trợ tải <strong>nhiều ảnh cùng lúc</strong> (Trang 1, Trang 2, Trang 3...). Định dạng: PNG, JPG, JPEG, WEBP.</p>
 
                 <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-                  <button type="button" class="btn btn-primary" id="btn-trigger-ocr-file-select" style="background: linear-gradient(135deg, #ec4899, #8b5cf6);">
+                  <button type="button" class="btn btn-primary" id="btn-trigger-ocr-file-select" style="background: var(--primary-gradient);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                     Chọn ảnh
                   </button>
@@ -464,7 +525,7 @@ B. [Đáp án đúng]
             <div id="ocr-selected-images-container" style="display: none; margin-top: 1.5rem;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
                 <span style="font-weight: 700; font-size: 0.95rem;">
-                  Đã chọn <span id="ocr-selected-count" style="color: #ec4899; font-weight: 800;">0</span> ảnh đề thi:
+                  Đã chọn <span id="ocr-selected-count" style="color: var(--primary); font-weight: 800;">0</span> ảnh đề thi:
                 </span>
                 <div style="display: flex; gap: 0.5rem;">
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-ocr-add-more">
@@ -492,8 +553,8 @@ B. [Đáp án đúng]
 
             <!-- OCR Progress State -->
             <div id="ocr-processing-container" style="display: none; margin-top: 1.5rem; text-align: center; padding: 2rem 1.5rem; background: var(--glass-bg); border-radius: var(--radius-xl); border: 1px solid var(--border-subtle);">
-              <div class="spinner" style="width: 44px; height: 44px; border-width: 4px; border-top-color: #ec4899; margin: 0 auto 1.25rem auto;"></div>
-              <h4 id="ocr-progress-title" style="font-size: 1.15rem; font-weight: 800; color: #ec4899; margin-bottom: 0.4rem;">
+              <div class="spinner" style="width: 44px; height: 44px; border-width: 4px; border-top-color: var(--primary); margin: 0 auto 1.25rem auto;"></div>
+              <h4 id="ocr-progress-title" style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-bottom: 0.4rem;">
                 Đang xử lý hình ảnh...
               </h4>
               <p id="ocr-progress-sub" style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
@@ -509,7 +570,7 @@ B. [Đáp án đúng]
               <div style="display: flex; gap: 0.5rem; align-items: center;">
                 <button type="button" class="btn btn-spellcheck btn-sm" id="btn-fix-spelling-manual-all" title="Tự động sửa toàn bộ lỗi chính tả, dãn chữ & ngắt dòng OCR cho tất cả câu hỏi bên dưới (Tuyệt đối giữ nguyên đáp án đúng)">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                  ✍️ Sửa chính tả tất cả (Giữ đáp án)
+                  Sửa chính tả tất cả (Giữ đáp án)
                 </button>
                 <button class="btn btn-secondary btn-sm" id="btn-add-manual-q">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -622,7 +683,7 @@ B. [Đáp án đúng]
                 Danh sách các câu hỏi trong đề:
               </span>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-edit-add-question-top">
-                ➕ Thêm câu hỏi mới
+                + Thêm câu hỏi mới
               </button>
             </div>
 
@@ -634,7 +695,7 @@ B. [Đáp án đúng]
             <!-- Nút thêm câu hỏi phía dưới -->
             <div style="margin-top: 1.5rem; text-align: center;">
               <button type="button" class="btn btn-secondary" id="btn-edit-add-question-bottom" style="width: 100%; max-width: 320px;">
-                ➕ Thêm Câu Hỏi Mới
+                + Thêm Câu Hỏi Mới
               </button>
             </div>
           </div>
@@ -642,12 +703,13 @@ B. [Đáp án đúng]
           <!-- TAB 2: SỬA NHANH DẠNG VĂN BẢN (Smart Text) -->
           <div class="edit-tab-pane" id="edit-tab-text" style="display: none;">
             <div style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); background: var(--bg-muted); border: 1px solid var(--border-subtle); font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
-              💡 <em>Đặt dấu <strong>*</strong> trước phương án đúng (ví dụ <code>*A. Hà Nội</code>) hoặc ghi <code>Đáp án: A</code> ở cuối câu. Giữ nguyên các dòng <code>[HINHANH:...]</code> để giữ ảnh. Bạn có thể lưu trực tiếp hoặc chuyển sang sửa từng câu để kiểm tra.</em>
+              <em>Đặt dấu <strong>*</strong> trước phương án đúng (ví dụ <code>*A. Hà Nội</code>) hoặc ghi <code>Đáp án: A</code> ở cuối câu. Giữ nguyên các dòng <code>[HINHANH:...]</code> để giữ ảnh. Bạn có thể lưu trực tiếp hoặc chuyển sang sửa từng câu để kiểm tra.</em>
             </div>
             <textarea class="form-textarea smart-textarea" id="edit-quiz-raw-text" rows="18" placeholder="Nội dung đề thi trắc nghiệm..." style="font-family: inherit; font-size: 0.9rem; line-height: 1.6;"></textarea>
+            <section class="parse-issues" id="edit-parse-issues" aria-label="Các câu cần sửa" hidden></section>
             <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 0.75rem;">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-edit-sync-from-text">
-                🔄 Cập nhật vào danh sách câu hỏi
+                Cập nhật vào danh sách câu hỏi
               </button>
             </div>
           </div>
@@ -702,52 +764,52 @@ B. [Đáp án đúng]
           <!-- Nút Cài Đặt Tự Động Chuyển Câu Ở Thanh Tiêu Đề Trên Cùng -->
           <div class="auto-advance-dropdown-wrapper" id="auto-advance-wrapper">
             <button class="btn-auto-advance" id="btn-toggle-auto-advance" type="button" title="Cài đặt tự động chuyển câu sau khi chọn đáp án">
-              <span class="auto-advance-flash">⚡</span>
+              <span class="auto-advance-flash">ϟ</span>
               <span id="auto-advance-display-text">Tự chuyển: 1.5s</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
             <div class="auto-advance-menu" id="auto-advance-menu">
               <div class="auto-advance-header">
-                <span>⚡ Tự Động Chuyển</span>
+                <span>Tự Động Chuyển</span>
                 <span style="font-size: 0.68rem; color: var(--primary); text-transform: none; font-weight: 700;">(Sau khi chọn)</span>
               </div>
               <button type="button" class="auto-advance-opt" data-speed="off">
-                <span class="opt-bullet">❌</span>
+                <span class="opt-bullet">×</span>
                 <span class="opt-title">Tắt (Thủ công)</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="0">
-                <span class="opt-bullet">⚡</span>
+                <span class="opt-bullet">ϟ</span>
                 <span class="opt-title">Chuyển ngay (0s)</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="0.5">
-                <span class="opt-bullet">⚡</span>
+                <span class="opt-bullet">ϟ</span>
                 <span class="opt-title">Sau 0.5 giây</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="1">
-                <span class="opt-bullet">⏱️</span>
+                <span class="opt-bullet">⏱︎</span>
                 <span class="opt-title">Sau 1.0 giây</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="1.5">
-                <span class="opt-bullet">✨</span>
+                <span class="opt-bullet">✦</span>
                 <span class="opt-title">Sau 1.5s (Khuyên dùng)</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="2">
-                <span class="opt-bullet">⏱️</span>
+                <span class="opt-bullet">⏱︎</span>
                 <span class="opt-title">Sau 2.0 giây</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="3">
-                <span class="opt-bullet">⏱️</span>
+                <span class="opt-bullet">⏱︎</span>
                 <span class="opt-title">Sau 3.0 giây</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="5">
-                <span class="opt-bullet">⏱️</span>
+                <span class="opt-bullet">⏱︎</span>
                 <span class="opt-title">Sau 5.0 giây</span>
                 <span class="opt-check">✓</span>
               </button>
@@ -787,7 +849,7 @@ B. [Đáp án đúng]
             <div class="auto-advance-top-content">
               <div class="auto-advance-top-left">
                 <span class="pulse-dot"></span>
-                <span id="auto-advance-toast-text">⚡ Tự động chuyển câu sau 1.5s...</span>
+                <span id="auto-advance-toast-text">Tự động chuyển câu sau 1.5s...</span>
               </div>
               <button type="button" class="btn-cancel-advance" id="btn-cancel-auto-advance" title="Hủy chuyển câu này">✕ Dừng lại</button>
             </div>
@@ -797,19 +859,19 @@ B. [Đáp án đúng]
           <div id="survival-hud-container" class="survival-hud-bar" style="display: none;">
             <div class="survival-stat-group">
               <div class="survival-hearts" id="survival-hearts-box" title="3 Mạng sống">
-                <span class="survival-heart" id="heart-1">❤️</span>
-                <span class="survival-heart" id="heart-2">❤️</span>
-                <span class="survival-heart" id="heart-3">❤️</span>
+                <span class="survival-heart" id="heart-1">♥︎</span>
+                <span class="survival-heart" id="heart-2">♥︎</span>
+                <span class="survival-heart" id="heart-3">♥︎</span>
               </div>
               <div class="survival-combo-badge" id="survival-combo-box">
-                <span>🔥</span> <span id="survival-combo-text">Combo x1</span>
+                <span>ϟ</span> <span id="survival-combo-text">Combo x1</span>
               </div>
             </div>
             <div class="survival-stat-group">
               <div class="survival-score-badge">
-                <span>🏆 Điểm:</span> <strong id="survival-score-val">0</strong>
+                <span>Điểm:</span> <strong id="survival-score-val">0</strong>
               </div>
-              <div style="font-size: 0.9rem; font-weight: 800; color: #ef4444; min-width: 32px; text-align: right;" id="survival-time-num">15s</div>
+              <div style="font-size: 0.9rem; font-weight: 800; color: var(--danger); min-width: 32px; text-align: right;" id="survival-time-num">15s</div>
             </div>
             <div class="survival-timer-track">
               <div class="survival-timer-bar" id="survival-timer-bar-el" style="width: 100%;"></div>
@@ -828,20 +890,20 @@ B. [Đáp án đúng]
               <!-- Zen Mode 2.0 Focus Ambient Audio Dropdown -->
               <div class="zen-ambient-wrapper" style="position: relative;">
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-zen-ambient" title="Bật âm thanh tập trung Zen Mode 2.0 (Mưa, Sóng biển, Sóng não 40Hz) 100% Offline">
-                  <span id="zen-ambient-icon">🎧</span>
+                  <span id="zen-ambient-icon">♫</span>
                   <span id="zen-ambient-label">Âm thanh</span>
                 </button>
                 <div class="zen-ambient-popover" id="zen-ambient-popover" style="display: none;">
                   <div class="zen-popover-header">
-                    <strong>🎧 Âm Thanh Tập Trung (Offline)</strong>
+                    <strong>♫ Âm Thanh Tập Trung (Offline)</strong>
                     <button type="button" class="btn-close-zen-popover" id="btn-close-zen-popover">✕</button>
                   </div>
                   <div class="zen-sound-options">
-                    <button type="button" class="zen-opt-btn active" data-sound="off">🔇 Tắt âm thanh</button>
-                    <button type="button" class="zen-opt-btn" data-sound="rain">🌧️ Mưa rơi êm đềm</button>
-                    <button type="button" class="zen-opt-btn" data-sound="waves">🌊 Sóng biển dạt dào</button>
-                    <button type="button" class="zen-opt-btn" data-sound="alpha">🧠 Sóng não Alpha 40Hz</button>
-                    <button type="button" class="zen-opt-btn" data-sound="whitenoise">☕ Tiếng ồn trắng tĩnh lặng</button>
+                    <button type="button" class="zen-opt-btn active" data-sound="off">Tắt âm thanh</button>
+                    <button type="button" class="zen-opt-btn" data-sound="rain">Mưa rơi êm đềm</button>
+                    <button type="button" class="zen-opt-btn" data-sound="waves">Sóng biển dạt dào</button>
+                    <button type="button" class="zen-opt-btn" data-sound="alpha">Sóng não Alpha 40Hz</button>
+                    <button type="button" class="zen-opt-btn" data-sound="whitenoise">Tiếng ồn trắng tĩnh lặng</button>
                   </div>
                   <div class="zen-volume-control">
                     <span style="font-size: 0.8rem; color: var(--text-muted);">Âm lượng:</span>
@@ -892,11 +954,11 @@ B. [Đáp án đúng]
           <!-- FLASHCARD VIEW (Interactive Flip & Tinder Swipe Card) -->
           <div id="flashcard-view" style="display: none;">
             <div class="flashcard-swipe-guide">
-              <span>👈 Vuốt trái: <strong>Ôn lại</strong></span>
+              <span>← Vuốt trái: <strong>Ôn lại</strong></span>
               <span>&bull;</span>
               <span>Chạm / Space: <strong>Lật 3D</strong></span>
               <span>&bull;</span>
-              <span>Vuốt phải: <strong>Đã thuộc</strong> 👉</span>
+              <span>Vuốt phải: <strong>Đã thuộc</strong> →</span>
             </div>
 
             <div class="flashcard-container" id="flashcard-element" title="Chạm để lật 3D hoặc kéo vuốt sang trái/phải như Tinder">
@@ -945,15 +1007,15 @@ B. [Đáp án đúng]
           <div class="sticky-note-drawer" id="sticky-note-drawer" style="display: none;">
             <div class="sticky-note-header">
               <span style="display: flex; align-items: center; gap: 0.35rem;">
-                <span>📌</span> Ghi chú cá nhân (Tự động lưu)
+                <span>✎</span> Ghi chú cá nhân (Tự động lưu)
               </span>
               <button type="button" class="btn-ghost btn-sm" id="btn-close-note" style="padding: 0.15rem 0.45rem; font-size: 0.75rem;">✕ Đóng</button>
             </div>
             <div class="sticky-note-quick-tags">
-              <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('⚡ Nhớ công thức:')">+ Nhớ công thức</button>
-              <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('⚠️ Chú ý bẫy đề:')">+ Bẫy trắc nghiệm</button>
-              <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('📖 Đọc lại tài liệu:')">+ Đọc tài liệu</button>
-              <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('⭐ Câu trọng tâm!')">+ Trọng tâm</button>
+              <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('Nhớ công thức:')">+ Nhớ công thức</button>
+              <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('⚠︎ Chú ý bẫy đề:')">+ Bẫy trắc nghiệm</button>
+              <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('Đọc lại tài liệu:')">+ Đọc tài liệu</button>
+              <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('★ Câu trọng tâm!')">+ Trọng tâm</button>
             </div>
             <textarea class="sticky-note-textarea" id="sticky-note-input" placeholder="Viết ghi chú cá nhân, mẹo giải hoặc công thức... Tự động lưu vào thiết bị."></textarea>
           </div>
@@ -1269,7 +1331,6 @@ B. [Đáp án đúng]
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 0.6rem;">
           <div style="width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--danger-light); color: var(--danger); display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
-            🗑️
           </div>
           <div>
             <h3 class="modal-title" style="color: var(--danger);">Xóa Bộ Đề Thi</h3>
@@ -1284,8 +1345,8 @@ B. [Đáp án đúng]
         <div id="delete-quiz-warning-text" style="font-size: 0.95rem; line-height: 1.6; color: var(--text-main);">
           Bạn có chắc chắn muốn xóa bộ đề thi này không?
         </div>
-        <div style="margin-top: 0.75rem; font-size: 0.825rem; color: var(--danger); background: var(--danger-light); padding: 0.6rem 0.8rem; border-radius: var(--radius-sm); border: 1px solid rgba(239, 68, 68, 0.2);">
-          ⚠️ Dữ liệu câu hỏi của đề này sẽ bị xóa khỏi bộ nhớ và không thể khôi phục lại.
+        <div style="margin-top: 0.75rem; font-size: 0.825rem; color: var(--danger); background: var(--danger-light); padding: 0.6rem 0.8rem; border-radius: var(--radius-sm); border: 1px solid var(--bg-muted);">
+          ⚠︎ Dữ liệu câu hỏi của đề này sẽ bị xóa khỏi bộ nhớ và không thể khôi phục lại.
         </div>
       </div>
       <div class="modal-footer">
@@ -1303,8 +1364,7 @@ B. [Đáp án đúng]
     <div class="modal-dialog" style="max-width: 640px; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
         <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: linear-gradient(135deg, #ec4899, #8b5cf6); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
-            ✨
+          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem;">Trợ lý AI</h3>
@@ -1317,7 +1377,7 @@ B. [Đáp án đúng]
       </div>
       <div class="modal-body" style="padding: 1.2rem 1.75rem; display: flex; flex-direction: column; gap: 0.95rem; overflow-y: auto; flex: 1;">
         <div style="background: var(--primary-light); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.825rem; line-height: 1.5; color: var(--text-main); border: 1px solid var(--border-subtle);">
-          💡 <strong>Khả năng của AI:</strong> Tự động nhận diện cấu trúc đề thi, bổ sung 4 phương án A/B/C/D, rà soát phát hiện câu sai đáp án và viết lời giải thích chi tiết!
+          <strong>Khả năng của AI:</strong> Tự động nhận diện cấu trúc đề thi, bổ sung 4 phương án A/B/C/D, rà soát phát hiện câu sai đáp án và viết lời giải thích chi tiết!
         </div>
 
         <div class="form-group">
@@ -1345,7 +1405,7 @@ B. [Đáp án đúng]
           <div style="display: flex; gap: 0.5rem;">
             <input type="password" class="form-input" id="input-gemini-api-key" placeholder="Dán API Key (Google Gemini hoặc DeepSeek) tại đây..." style="flex: 1;">
             <button type="button" class="btn btn-secondary" id="btn-test-gemini-key" title="Kiểm tra xem API Key có hoạt động không">
-              🔍 Kiểm tra Key
+              Kiểm tra Key
             </button>
           </div>
           <div id="gemini-key-test-result" style="display: none; font-size: 0.825rem; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); margin-top: 0.4rem;"></div>
@@ -1360,20 +1420,20 @@ B. [Đáp án đúng]
             <span id="gemini-model-badge-info" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Mặc định: Gemini 4 Hydrogen</span>
           </label>
           <select class="form-select" id="select-gemini-model" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
-            <option value="gemini-4-hydrogen" selected>🔥 Gemini 4 Hydrogen (Mặc định · Miễn phí · Nhanh &amp; đa năng)</option>
-            <option value="gemini-4-neon">✨ Gemini 4 Neon (Đỉnh cao trí tuệ · Trả phí)</option>
-            <option value="gemini-4-carbon">🧠 Gemini 4 Carbon (Suy luận chuyên sâu · Trả phí)</option>
-            <option value="gemini-3.8-flash">⚡ Gemini 3.8 Flash (Ổn định · Cân bằng)</option>
-            <option value="gemini-3.6-flash">⚡ Gemini 3.6 Flash (Nhanh &amp; linh hoạt)</option>
-            <option value="gemini-3.5-flash-lite">⚡ Gemini 3.5 Flash-Lite (Siêu nhanh · Tiết kiệm)</option>
-            <option value="gemini-3.1-pro-preview">🧠 Gemini 3.1 Pro (Preview · Suy luận sâu)</option>
-            <option value="custom">✏️ Nhập mã mô hình tùy chọn khác...</option>
+            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen (Mặc định · Miễn phí · Nhanh &amp; đa năng)</option>
+            <option value="gemini-4-neon">Gemini 4 Neon (Đỉnh cao trí tuệ · Trả phí)</option>
+            <option value="gemini-4-carbon">Gemini 4 Carbon (Suy luận chuyên sâu · Trả phí)</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (Ổn định · Cân bằng)</option>
+            <option value="gemini-3.6-flash">Gemini 3.6 Flash (Nhanh &amp; linh hoạt)</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Siêu nhanh · Tiết kiệm)</option>
+            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Preview · Suy luận sâu)</option>
+            <option value="custom">Nhập mã mô hình tùy chọn khác...</option>
           </select>
 
           <div id="container-custom-gemini-model" style="display: none; margin-top: 0.5rem;">
             <input type="text" class="form-input" id="input-custom-gemini-model" placeholder="Nhập mã mô hình, VD: gemini-4-hydrogen, deepseek-flash..." style="font-size: 0.85rem; padding: 0.5rem 0.75rem;">
             <span style="font-size: 0.725rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
-              💡 Nhập trực tiếp tên mã model bất kỳ của nhà cung cấp đang chọn (hỗ trợ cả các bản preview mới ra mắt).
+              Nhập trực tiếp tên mã model bất kỳ của nhà cung cấp đang chọn (hỗ trợ cả các bản preview mới ra mắt).
             </span>
           </div>
 
@@ -1381,29 +1441,29 @@ B. [Đáp án đúng]
             <span>Mức suy nghĩ của AI (Thinking Level):</span>
           </label>
           <select class="form-select" id="select-gemini-thinking" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
-            <option value="low" selected>⚡ Thấp (low) — Nhanh, tiết kiệm token (khuyến nghị cho trắc nghiệm)</option>
-            <option value="medium">⚖️ Trung bình (medium)</option>
-            <option value="high">🧠 Cao (high) — Suy luận sâu hơn</option>
-            <option value="xhigh">🔬 Tối đa (xhigh) — Chỉ Gemini 4 Hydrogen / Neon</option>
-            <option value="minimal">🚀 Tối thiểu (minimal) — Dòng Flash/Lite 3.x</option>
-            <option value="auto">🤖 Mặc định của mô hình (không gửi tham số)</option>
+            <option value="low" selected>Thấp (low) — Nhanh, tiết kiệm token (khuyến nghị cho trắc nghiệm)</option>
+            <option value="medium">Trung bình (medium)</option>
+            <option value="high">Cao (high) — Suy luận sâu hơn</option>
+            <option value="xhigh">Tối đa (xhigh) — Chỉ Gemini 4 Hydrogen / Neon</option>
+            <option value="minimal">Tối thiểu (minimal) — Dòng Flash/Lite 3.x</option>
+            <option value="auto">Mặc định của mô hình (không gửi tham số)</option>
           </select>
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.35rem; line-height: 1.4;">
-            💡 Gemini: hệ thống tự hạ về mức gần nhất mà mô hình hỗ trợ (Hydrogen/Neon tới <strong>xhigh</strong>; Carbon và 3.8 Flash tối đa <strong>high</strong>). DeepSeek: chọn <strong>none</strong> để tắt suy nghĩ, hoặc low/high/max.
+            Gemini: hệ thống tự hạ về mức gần nhất mà mô hình hỗ trợ (Hydrogen/Neon tới <strong>xhigh</strong>; Carbon và 3.8 Flash tối đa <strong>high</strong>). DeepSeek: chọn <strong>none</strong> để tắt suy nghĩ, hoặc low/high/max.
           </span>
 
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.35rem; line-height: 1.4;">
-            💡 <em>Lưu ý: Hệ thống luôn giữ cố định mô hình bạn đã chọn. Nếu mô hình hết hạn mức (HTTP 429 Quota Exceeded) hoặc lỗi mạng, hệ thống sẽ hiện thông báo lỗi rõ ràng mà tuyệt đối không tự ý đổi mô hình!</em>
+            <em>Lưu ý: Hệ thống luôn giữ cố định mô hình bạn đã chọn. Nếu mô hình hết hạn mức (HTTP 429 Quota Exceeded) hoặc lỗi mạng, hệ thống sẽ hiện thông báo lỗi rõ ràng mà tuyệt đối không tự ý đổi mô hình!</em>
           </span>
         </div>
 
         <div class="form-group">
           <label class="form-label">Chọn nhiệm vụ AI:</label>
           <div style="display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.875rem;">
-            <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.75rem 0.95rem; border-radius: var(--radius-md); border: 2px solid #10b981; box-shadow: 0 3px 12px rgba(16, 185, 129, 0.15);">
-              <input type="radio" name="ai-task" value="fix-spelling-only" checked style="accent-color: #10b981; margin-top: 3px;">
+            <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.75rem 0.95rem; border-radius: var(--radius-md); border: 2px solid var(--success); box-shadow: 0 3px 12px var(--bg-muted);">
+              <input type="radio" name="ai-task" value="fix-spelling-only" checked style="accent-color: var(--success); margin-top: 3px;">
               <span>
-                <strong style="color: #10b981; font-size: 0.95rem;">✍️ Sửa lỗi chính tả & OCR (TUYỆT ĐỐI GIỮ NGUYÊN ĐÁP ÁN):</strong><br>
+                <strong style="color: var(--success); font-size: 0.95rem;">Sửa lỗi chính tả & OCR (TUYỆT ĐỐI GIỮ NGUYÊN ĐÁP ÁN):</strong><br>
                 <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; display: block; margin-top: 3px;">
                   Tự động sửa toàn bộ lỗi chính tả, dãn chữ tiếng Việt, lỗi ngắt dòng OCR, font, xóa watermark rác... nhưng <strong>CAM KẾT BẢO LƯU 100% ĐÁP ÁN ĐÚNG GỐC CỦA BẠN</strong> (không can thiệp hoặc thay đổi bất kỳ đáp án nào)!
                 </span>
@@ -1413,7 +1473,7 @@ B. [Đáp án đúng]
             <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.65rem 0.95rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <input type="radio" name="ai-task" value="audit-correct" style="accent-color: var(--primary); margin-top: 3px;">
               <span>
-                <strong style="font-size: 0.95rem;">🔍 Soát lỗi & Sửa đáp án sai (AI Fact-Check):</strong><br>
+                <strong style="font-size: 0.95rem;">Soát lỗi & Sửa đáp án sai (AI Fact-Check):</strong><br>
                 <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; display: block; margin-top: 2px;">
                   Rà soát tính chính xác của đề thi, tự động phát hiện câu bị đánh dấu sai đáp án và sửa lại đáp án đúng chuẩn xác, kèm giải thích chi tiết!
                 </span>
@@ -1423,7 +1483,7 @@ B. [Đáp án đúng]
             <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.65rem 0.95rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <input type="radio" name="ai-task" value="full-solve" style="accent-color: var(--primary); margin-top: 3px;">
               <span>
-                <strong style="font-size: 0.95rem;">🎯 Giải đề toàn diện & Bổ sung phương án:</strong><br>
+                <strong style="font-size: 0.95rem;">Giải đề toàn diện & Bổ sung phương án:</strong><br>
                 <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; display: block; margin-top: 2px;">
                   Tự động tạo 4 phương án A, B, C, D cho câu tự luận hoặc thiếu đáp án, xác định đáp án đúng & viết giải thích chi tiết.
                 </span>
@@ -1433,7 +1493,7 @@ B. [Đáp án đúng]
             <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.65rem 0.95rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <input type="radio" name="ai-task" value="add-explanations" style="accent-color: var(--primary); margin-top: 3px;">
               <span>
-                <strong style="font-size: 0.95rem;">💡 Viết thêm lời giải thích chi tiết:</strong><br>
+                <strong style="font-size: 0.95rem;">Viết thêm lời giải thích chi tiết:</strong><br>
                 <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; display: block; margin-top: 2px;">
                   Giữ nguyên 100% câu hỏi và các phương án hiện tại, chỉ viết thêm lời giải thích chi tiết từng bước.
                 </span>
@@ -1443,7 +1503,7 @@ B. [Đáp án đúng]
         </div>
 
         <div id="ai-loading-indicator" style="display: none; text-align: center; padding: 1rem;">
-          <div style="font-size: 1.5rem; margin-bottom: 0.5rem; animation: pulse 1s infinite;">🤖 ✨</div>
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem; animation: pulse 1s infinite;">✦</div>
           <div style="font-weight: 600; color: var(--primary);" id="ai-loading-title">AI đang đọc và phân tích đề thi...</div>
           <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" id="ai-loading-sub">Hệ thống đang thẩm định kiến thức, sửa câu sai và tạo lời giải chi tiết.</div>
         </div>
@@ -1468,8 +1528,7 @@ B. [Đáp án đúng]
     <div class="modal-dialog" style="max-width: 760px; max-height: 90vh; display: flex; flex-direction: column;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: linear-gradient(135deg, #ec4899, #8b5cf6); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
-            🤖
+          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
           </div>
           <div>
             <h3 class="modal-title" id="ai-tutor-modal-title">AI giải thích câu sai</h3>
@@ -1495,8 +1554,7 @@ B. [Đáp án đúng]
     <div class="modal-dialog modal-lg" style="max-width: 620px; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-gradient); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; box-shadow: 0 4px 12px var(--primary-glow);">
-            🤖
+          <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; box-shadow: 0 4px 12px var(--primary-glow);">
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem; font-weight: 800;">Tạo đề bằng AI</h3>
@@ -1561,19 +1619,19 @@ B. [Đáp án đúng]
         <div class="form-group" style="margin-top: -0.25rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
             <label class="form-label" for="ai-gen-model-select" style="font-weight: 700; margin: 0; font-size: 0.85rem;">
-              🤖 Mô hình AI:
+              Mô hình AI:
             </label>
             <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600;" id="ai-gen-model-badge">Google Gemini · gemini-4-hydrogen</span>
           </div>
           <select class="form-input" id="ai-gen-model-select" style="font-size: 0.875rem; padding: 0.45rem 0.65rem;">
-            <option value="gemini-4-hydrogen" selected>🔥 Gemini 4 Hydrogen (Mặc định · Miễn phí · Nhanh &amp; đa năng)</option>
-            <option value="gemini-4-neon">✨ Gemini 4 Neon (Đỉnh cao trí tuệ · Trả phí)</option>
-            <option value="gemini-4-carbon">🧠 Gemini 4 Carbon (Suy luận chuyên sâu · Trả phí)</option>
-            <option value="gemini-3.8-flash">⚡ Gemini 3.8 Flash (Ổn định · Cân bằng)</option>
-            <option value="gemini-3.6-flash">⚡ Gemini 3.6 Flash (Nhanh &amp; linh hoạt)</option>
-            <option value="gemini-3.5-flash-lite">⚡ Gemini 3.5 Flash-Lite (Siêu nhanh · Tiết kiệm)</option>
-            <option value="gemini-3.1-pro-preview">🧠 Gemini 3.1 Pro (Preview · Suy luận sâu)</option>
-            <option value="custom">✏️ Nhập mã mô hình tùy chọn khác...</option>
+            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen (Mặc định · Miễn phí · Nhanh &amp; đa năng)</option>
+            <option value="gemini-4-neon">Gemini 4 Neon (Đỉnh cao trí tuệ · Trả phí)</option>
+            <option value="gemini-4-carbon">Gemini 4 Carbon (Suy luận chuyên sâu · Trả phí)</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash (Ổn định · Cân bằng)</option>
+            <option value="gemini-3.6-flash">Gemini 3.6 Flash (Nhanh &amp; linh hoạt)</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Siêu nhanh · Tiết kiệm)</option>
+            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Preview · Suy luận sâu)</option>
+            <option value="custom">Nhập mã mô hình tùy chọn khác...</option>
           </select>
           <div id="ai-gen-custom-model-box" style="display: none; margin-top: 0.4rem;">
             <input type="text" class="form-input" id="ai-gen-custom-model-input" placeholder="Nhập tên mã mô hình, VD: gemini-4-hydrogen, deepseek-flash..." style="font-size: 0.85rem; padding: 0.45rem 0.65rem;">
@@ -1581,12 +1639,12 @@ B. [Đáp án đúng]
           <div style="margin-top: 0.5rem;">
             <label class="form-label" for="ai-gen-thinking-level" style="font-weight: 600; font-size: 0.82rem; margin-bottom: 0.2rem;">Mức suy nghĩ (Thinking Level):</label>
             <select class="form-input" id="ai-gen-thinking-level" style="font-size: 0.85rem; padding: 0.45rem 0.65rem;">
-              <option value="low" selected>⚡ Thấp (low) — Nhanh, tiết kiệm token</option>
-              <option value="medium">⚖️ Trung bình (medium)</option>
-              <option value="high">🧠 Cao (high) — Suy luận sâu hơn</option>
-              <option value="xhigh">🔬 Tối đa (xhigh) — Chỉ Gemini 4 Hydrogen / Neon</option>
-              <option value="minimal">🚀 Tối thiểu (minimal) — Dòng Flash/Lite 3.x</option>
-              <option value="auto">🤖 Mặc định của mô hình</option>
+              <option value="low" selected>Thấp (low) — Nhanh, tiết kiệm token</option>
+              <option value="medium">Trung bình (medium)</option>
+              <option value="high">Cao (high) — Suy luận sâu hơn</option>
+              <option value="xhigh">Tối đa (xhigh) — Chỉ Gemini 4 Hydrogen / Neon</option>
+              <option value="minimal">Tối thiểu (minimal) — Dòng Flash/Lite 3.x</option>
+              <option value="auto">Mặc định của mô hình</option>
             </select>
           </div>
         </div>
@@ -1643,8 +1701,7 @@ B. [Đáp án đúng]
     <div class="modal-dialog" style="max-width: 680px; max-height: 90vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
         <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: linear-gradient(135deg, #ef4444, #dc2626); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
-            📚
+          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem;">Sổ Tay Câu Hỏi Sai Tích Lũy</h3>
@@ -1658,7 +1715,7 @@ B. [Đáp án đúng]
 
       <div class="modal-body" style="padding: 1.25rem 1.75rem; overflow-y: auto; flex: 1;">
         <div id="mistake-vault-empty" style="text-align: center; padding: 2.5rem 1rem; display: none;">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎉</div>
+          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">✓</div>
           <div style="font-weight: 700; font-size: 1.1rem; color: var(--success);">Sổ tay câu sai đang trống!</div>
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">Bạn chưa có câu nào làm sai hoặc đã chinh phục thành công tất cả các câu hỏi!</p>
         </div>
@@ -1667,7 +1724,7 @@ B. [Đáp án đúng]
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
             <span style="font-weight: 700; font-size: 0.95rem;">Danh sách <span id="mistake-vault-modal-count" style="color: var(--danger);">0</span> câu hỏi cần ôn lại:</span>
             <button class="btn btn-outline-danger btn-sm" id="btn-clear-mistake-vault" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">
-              🗑️ Xóa sạch sổ tay
+              Xóa sạch sổ tay
             </button>
           </div>
           <div id="mistake-vault-list" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 48vh; overflow-y: auto; padding-right: 4px;">
@@ -1691,8 +1748,7 @@ B. [Đáp án đúng]
     <div class="modal-dialog" style="max-width: 740px; max-height: 90vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: linear-gradient(135deg, #4f46e5, #06b6d4); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
-            📊
+          <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem;">Tiến độ học tập</h3>
@@ -1708,23 +1764,23 @@ B. [Đáp án đúng]
         <!-- KPI Cards Grid -->
         <div class="analytics-kpi-grid">
           <div class="analytics-kpi-card">
-            <div class="kpi-icon">🎯</div>
+            <div class="kpi-icon" aria-hidden="true"></div>
             <div class="kpi-val" id="kpi-total-tests">0</div>
             <div class="kpi-label">Tổng bài đã làm</div>
           </div>
           <div class="analytics-kpi-card">
-            <div class="kpi-icon">📈</div>
+            <div class="kpi-icon" aria-hidden="true"></div>
             <div class="kpi-val" id="kpi-avg-score" style="color: var(--primary);">0%</div>
             <div class="kpi-label">Điểm trung bình</div>
           </div>
           <div class="analytics-kpi-card">
-            <div class="kpi-icon">🏆</div>
+            <div class="kpi-icon" aria-hidden="true"></div>
             <div class="kpi-val" id="kpi-best-score" style="color: var(--success);">0%</div>
             <div class="kpi-label">Điểm cao nhất</div>
           </div>
           <div class="analytics-kpi-card">
-            <div class="kpi-icon">⏱️</div>
-            <div class="kpi-val" id="kpi-total-time" style="color: #f59e0b;">0 phút</div>
+            <div class="kpi-icon" aria-hidden="true"></div>
+            <div class="kpi-val" id="kpi-total-time" style="color: var(--warning);">0 phút</div>
             <div class="kpi-label">Tổng thời gian ôn</div>
           </div>
         </div>
@@ -1770,8 +1826,8 @@ B. [Đáp án đúng]
     <div class="modal-dialog" style="max-width: 520px;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
         <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: linear-gradient(135deg, #10b981, #059669); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
-            ⌨️
+          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
+            ⌨︎
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.15rem;">Phím Tắt Thao Tác Nhanh (Pro)</h3>
@@ -1785,9 +1841,9 @@ B. [Đáp án đúng]
 
       <div class="modal-body" style="padding: 1.25rem 1.75rem;">
         <!-- Bật / Tắt Bàn Phím Pro Toggle Switch -->
-        <div class="setting-switch-item" style="margin-bottom: 1.25rem; background: var(--primary-light); border: 1.5px solid rgba(79, 70, 229, 0.3); border-radius: var(--radius-btn); padding: 0.85rem 1rem;">
+        <div class="setting-switch-item" style="margin-bottom: 1.25rem; background: var(--primary-light); border: 1.5px solid var(--border-strong); border-radius: var(--radius-btn); padding: 0.85rem 1rem;">
           <div class="setting-switch-info">
-            <h5 style="color: var(--primary); font-size: 0.95rem; font-weight: 800; margin: 0 0 0.2rem 0;">⚡ Chức Năng Bàn Phím Pro</h5>
+            <h5 style="color: var(--primary); font-size: 0.95rem; font-weight: 800; margin: 0 0 0.2rem 0;">Chức Năng Bàn Phím Pro</h5>
             <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Bật / Tắt toàn bộ phím tắt chọn đáp án (A, B, C, D, 1, 2, 3, 4, F, Space...)</p>
           </div>
           <label class="switch">
@@ -1843,8 +1899,7 @@ B. [Đáp án đúng]
     <div class="modal-dialog" style="max-width: 650px; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
         <div style="display: flex; align-items: center; gap: 0.65rem;">
-          <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: linear-gradient(135deg, #4f46e5, #06b6d4); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
-            🔀
+          <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem;" id="multi-code-modal-title">Trộn Đề Thi Ra Nhiều Mã Đề (101, 102...)</h3>
@@ -1858,7 +1913,7 @@ B. [Đáp án đúng]
 
       <div class="modal-body" style="padding: 1.25rem 1.75rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1rem;">
         <div style="background: var(--primary-light); padding: 0.85rem 1.1rem; border-radius: var(--radius-md); font-size: 0.85rem; line-height: 1.5; color: var(--text-main); border: 1px solid var(--border-subtle);">
-          💡 <strong>Tính năng cao cấp cho Thầy Cô &amp; Nhóm ôn:</strong> Tự động xáo trộn ngẫu nhiên câu hỏi &amp; các phương án lựa chọn, gán mã đề (101, 102, 103, 104...), đồng thời lập sẵn <strong>Ma trận đáp án đối chiếu</strong> đầy đủ giữa các mã đề để chấm thi thần tốc!
+          <strong>Tính năng cao cấp cho Thầy Cô &amp; Nhóm ôn:</strong> Tự động xáo trộn ngẫu nhiên câu hỏi &amp; các phương án lựa chọn, gán mã đề (101, 102, 103, 104...), đồng thời lập sẵn <strong>Ma trận đáp án đối chiếu</strong> đầy đủ giữa các mã đề để chấm thi thần tốc!
         </div>
 
         <div class="form-grid" style="margin-bottom: 0;">
@@ -1915,10 +1970,10 @@ B. [Đáp án đúng]
   <div class="modal-backdrop" id="modal-survival-gameover">
     <div class="modal-dialog" style="max-width: 480px; text-align: center;">
       <div class="modal-header" style="justify-content: center; padding: 1.5rem 1.75rem 0.5rem 1.75rem; border-bottom: none;">
-        <div style="font-size: 3.2rem; animation: pulseTimer 1s infinite;">⚡ 💀</div>
+        <div style="font-size: 3.2rem; animation: pulseTimer 1s infinite;">◆</div>
       </div>
       <div class="modal-body" style="padding: 0.5rem 1.75rem 1.5rem 1.75rem;">
-        <h3 style="font-size: 1.5rem; font-weight: 800; color: #ef4444; margin-bottom: 0.35rem;">HẾT MẠNG - GAME OVER!</h3>
+        <h3 style="font-size: 1.5rem; font-weight: 800; color: var(--danger); margin-bottom: 0.35rem;">HẾT MẠNG - GAME OVER!</h3>
         <p style="color: var(--text-muted); font-size: 0.875rem;">Bạn đã chiến đấu kiên cường trong chế độ Sinh Tồn!</p>
 
         <div style="margin: 1.25rem 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
@@ -1928,7 +1983,7 @@ B. [Đáp án đúng]
           </div>
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
             <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Chuỗi Combo cao nhất</div>
-            <div style="font-size: 1.6rem; font-weight: 800; color: #f59e0b;" id="survival-max-combo">0</div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: var(--warning);" id="survival-max-combo">0</div>
           </div>
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
             <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Số câu sống sót</div>
@@ -1936,14 +1991,14 @@ B. [Đáp án đúng]
           </div>
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
             <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Kỷ lục cá nhân</div>
-            <div style="font-size: 1.6rem; font-weight: 800; color: #ec4899;" id="survival-high-score">0</div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: var(--primary);" id="survival-high-score">0</div>
           </div>
         </div>
       </div>
       <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: center; gap: 0.75rem; border-top: 1px solid var(--border-subtle);">
         <button class="btn btn-secondary" id="btn-survival-quit">Về Thư Viện</button>
         <button class="btn btn-survival btn-lg" id="btn-survival-retry">
-          ⚡ Chơi Lại Ngay
+          Chơi Lại Ngay
         </button>
       </div>
     </div>
@@ -1954,7 +2009,7 @@ B. [Đáp án đúng]
     <div class="modal-dialog" style="max-width: 580px; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 42px; height: 42px; border-radius: var(--radius-md); background: var(--primary-gradient); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; box-shadow: 0 4px 12px var(--primary-glow);">
+          <div style="width: 42px; height: 42px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; box-shadow: 0 4px 12px var(--primary-glow);">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
           </div>
           <div>
@@ -1975,15 +2030,15 @@ B. [Đáp án đúng]
             <span id="share-modal-badge" class="badge badge-primary">Chung</span>
           </div>
           <div id="share-modal-quiz-stats" style="font-size: 0.825rem; color: var(--text-muted); display: flex; gap: 1rem;">
-            <span>📝 <strong id="share-modal-q-count">0</strong> câu hỏi</span>
-            <span>⏱️ <strong id="share-modal-duration">15</strong> phút</span>
+            <span><strong id="share-modal-q-count">0</strong> câu hỏi</span>
+            <span>⏱︎ <strong id="share-modal-duration">15</strong> phút</span>
           </div>
         </div>
 
         <!-- Share URL Input and Copy Button -->
         <div class="form-group" style="margin-bottom: 0;">
           <label class="form-label" style="font-weight: 700; display: flex; justify-content: space-between; align-items: center;">
-            <span>🔗 Đường link chia sẻ trực tiếp:</span>
+            <span>Đường link chia sẻ trực tiếp:</span>
             <span id="share-url-size-badge" style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">Đã nén tối ưu</span>
           </label>
           <div style="display: flex; gap: 0.5rem; align-items: center;">
@@ -1999,7 +2054,7 @@ B. [Đáp án đúng]
         <div style="display: flex; flex-direction: column; gap: 0.6rem;">
           <button type="button" class="btn btn-secondary" id="btn-native-share-quiz" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.55rem; padding: 0.75rem 1rem; font-weight: 600;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-            <span>📱 Gửi qua Zalo / Messenger / Ứng dụng khác</span>
+            <span>Gửi qua Zalo / Messenger / Ứng dụng khác</span>
           </button>
 
           <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.25rem;">
@@ -2012,7 +2067,7 @@ B. [Đáp án đúng]
         </div>
 
         <div style="background: var(--primary-light); padding: 0.85rem 1rem; border-radius: var(--radius-md); font-size: 0.825rem; line-height: 1.5; color: var(--text-main); border: 1px solid var(--border-subtle);">
-          💡 Liên kết chứa câu hỏi, đáp án và lời giải. Ảnh nhúng trong đề không đi kèm liên kết. Để gửi đủ ảnh, hãy tải và chia sẻ tệp JSON.
+          Liên kết chứa câu hỏi, đáp án và lời giải. Ảnh nhúng trong đề không đi kèm liên kết. Để gửi đủ ảnh, hãy tải và chia sẻ tệp JSON.
         </div>
       </div>
 
@@ -2027,8 +2082,7 @@ B. [Đáp án đúng]
     <div class="modal-dialog" style="max-width: 580px; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 42px; height: 42px; border-radius: var(--radius-md); background: linear-gradient(135deg, #10b981, #059669); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
-            🎁
+          <div style="width: 42px; height: 42px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; box-shadow: 0 4px 12px var(--border-strong);">
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem; font-weight: 800;">Bạn Đã Nhận Được Bộ Đề Thi!</h3>
@@ -2076,10 +2130,10 @@ B. [Đáp án đúng]
         </button>
         <div style="display: flex; gap: 0.65rem;">
           <button class="btn btn-primary" id="btn-received-start-practice" style="background: var(--bg-card); color: var(--text-main); border: 1.5px solid var(--border-subtle);">
-            🎯 Ôn Tập
+            Ôn Tập
           </button>
           <button class="btn btn-primary" id="btn-received-start-exam">
-            🚀 Thi Thử Ngay
+            Thi Thử Ngay
           </button>
         </div>
       </div>
@@ -2097,6 +2151,6 @@ B. [Đáp án đúng]
   <!-- Scripts -->
   <script src="jszip.min.js"></script>
   <script src="pdf.min.js"></script>
-  <script src="app.js?v=4.4.1"></script>
+  <script src="app.js?v=4.4.3"></script>
 </body>
 </html>

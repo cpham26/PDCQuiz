@@ -51,6 +51,62 @@ function boot(library = testLibrary) {
 const question = "Câu 1: 2 + 2 = ?\nA. 3\nB. 4";
 const correct = question.replace("B.", "*B.");
 
+// The appearance script runs in the head, before the dashboard exists.
+function loadAppearance(preferences, theme = "light") {
+  const store = new Map([["novaquiz_theme_v3", theme], ["novaquiz_appearance_v1", preferences]]);
+  const root = {
+    dataset: {},
+    style: {
+      setProperty(key, value) { this[key] = String(value); },
+      getPropertyValue(key) { return this[key]; }
+    },
+    toggleAttribute(key, value) { this[key] = value; }
+  };
+  const icon = { getAttribute() { return this.href; } };
+  const ctx = vm.createContext({
+    document: {
+      documentElement: root,
+      querySelector(selector) {
+        if (selector === 'link[rel="icon"]') return icon;
+        if (selector === 'meta[name="theme-color"]') return {};
+        return null;
+      }
+    },
+    localStorage: { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) },
+    showToast() {}
+  });
+  vm.runInContext(read("ui/appearance.js").toString(), ctx);
+  return { root, icon, store, toggle: () => vm.runInContext("Appearance.toggleTheme()", ctx) };
+}
+
+test("Switching light and dark keeps monochrome, custom color and glass settings", () => {
+  const saved = JSON.stringify({ palette: "mono", accent: "#16a263", intensity: 70, transparency: 80 });
+  const { root, icon, store, toggle } = loadAppearance(saved, "dark");
+  assert.equal(icon.href, "ui/mark-mono.svg");
+  assert.equal(root.dataset.theme, "dark");
+  toggle();
+  assert.equal(root.dataset.theme, "light");
+  assert.equal(root.dataset.palette, "mono");
+  assert.equal(root["data-custom"], false);
+  assert.equal(root.style["--glass-opacity"], "20%");
+  assert.equal(store.get("novaquiz_appearance_v1"), saved);
+});
+
+test("Custom colors and glass support both endpoints and ignore invalid saved values", () => {
+  for (const value of [0, 100]) {
+    const { root } = loadAppearance(JSON.stringify({ accent: "#16a263", intensity: value, transparency: value }));
+    assert.equal(root["data-custom"], true);
+    assert.equal(root.style["--paint"], "rgb(22 162 99)");
+    assert.equal(root.style["--glass-opacity"], (100 - value) + "%");
+  }
+  for (const bad of ["broken", '{"palette":"unknown","accent":"#oops","transparency":110}']) {
+    const { root } = loadAppearance(bad, "sepia");
+    assert.deepEqual(root.dataset, { theme: "light", palette: "color" });
+    assert.equal(root["data-custom"], false);
+    assert.equal(root.style["--glass-opacity"], "65%");
+  }
+});
+
 test("First launch and unreadable storage never create example quizzes", () => {
   const {ctx, state, data} = boot(null);
   assert.equal(state.quizzes.length, 0);
@@ -94,6 +150,45 @@ test("Missing and contradictory keys cannot become A or be saved as correct", ()
   assert.ok(ctx.validateQuizQuestions([{ text: "?", options: ["a", "b"], correctIndex: 0, hasValidAnswer: false }]));
   assert.equal(ctx.parseRawQuestions(correct + "\nĐáp án: B").validCount, 1);
   assert.equal(ctx.parseRawQuestions(correct + "\nCâu 2: Chưa xong\nA. 3").skippedCount, 1);
+});
+
+test("Review list keeps skipped blocks, source numbering and original line offsets", () => {
+  const { ctx } = boot();
+  const lines = [
+    "Đề kiểm tra", "", "Câu 3: Một cộng hai? *A. 3  B. 4",
+    "Câu 8) Chưa đủ phương án?", "A. 1", "", "[HINHANH:pdf_img_3]",
+    "Câu 10: Thiếu đáp án?", "A. 4", "B. 5",
+    "Câu 12: Thiếu hết", "Câu 17: Hai dấu sao?", "*A. 34", "*B. 77",
+    "Câu 21: Hoàn thành", "A. 6", "*B. 8"
+  ];
+  for (const newline of ["\n", "\r\n"]) {
+    const source = lines.join(newline);
+    const parsed = ctx.parseRawQuestions(source);
+    assert.deepEqual([...parsed.questionNumbers], [3, 10, 17, 21]);
+    assert.deepEqual([parsed.validCount, parsed.invalidCount, parsed.skippedCount], [2, 2, 2]);
+    assert.deepEqual(Array.from(parsed.issues, i => i.number), [8, 10, 12, 17]);
+    assert.deepEqual(Array.from(parsed.issues, i => i.lineNumber), [4, 8, 11, 12]);
+    for (const issue of parsed.issues) {
+      assert.equal(source.slice(issue.start, issue.end), lines[issue.lineNumber - 1]);
+      assert.ok(issue.reason && issue.excerpt);
+      assert.doesNotMatch(issue.excerpt, /HINHANH/);
+    }
+  }
+});
+
+test("Review links distinguish repeated headings, missing options and unmatched keys", () => {
+  const { ctx } = boot();
+  const repeated = correct + "\n" + question;
+  const [issue] = ctx.parseRawQuestions(repeated).issues;
+  assert.equal(issue.start, repeated.lastIndexOf("Câu 1:"));
+  assert.match(issue.reason, /Chưa có đáp án/);
+  assert.match(ctx.parseRawQuestions(question + "\nĐáp án: D").issues[0].reason, /không khớp/);
+  assert.match(ctx.parseRawQuestions("Câu 1: Chọn?\n*A.\nB. 2").issues[0].reason, /để trống/);
+  const unknown = ctx.parseRawQuestions("Văn bản chưa định dạng");
+  assert.equal(unknown.issues.length, 1);
+  assert.equal(unknown.issues[0].start, 0);
+  assert.equal(ctx.parseRawQuestions(correct).issues.length, 0);
+  assert.equal(ctx.parseRawQuestions("").issues.length, 0);
 });
 
 test("Text keys, inline options, numeric answers and separate answer tables", () => {

@@ -1,10 +1,10 @@
-# NovaQuiz v4.4.1 - Nền Tảng Ôn Thi & Thi Thử Trắc Nghiệm Thông Minh
+# NovaQuiz v4.4.3 - Nền Tảng Ôn Thi & Thi Thử Trắc Nghiệm Thông Minh
 
 Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm học tập và thi cử với giao diện **Crystal Liquid Glass & 3D Optics** cao cấp, được xây dựng hoàn chỉnh bằng HTML5, CSS3 hiện đại và JavaScript thuần (Vanilla JS), không cần backend server phức tạp, chạy trực tiếp trên mọi trình duyệt (Chrome, Cốc Cốc, Edge, Safari, Mobile).
 
 ---
 
-## Lưu ý khi dùng bản 4.4.1
+## Lưu ý khi dùng bản 4.4.3
 
 - Mỗi câu cần có nội dung, ít nhất hai phương án và đúng một đáp án. Nếu thiếu đáp án hoặc có nhiều dấu chọn, hãy kiểm tra lại trong bảng duyệt hoặc tab soạn thủ công. Bạn vẫn có thể nhập bản sao lưu JSON cũ để chỉnh sửa.
 - Trong màn hình chỉnh sửa, cả hai tab đều cho phép lưu trực tiếp. Nếu trình duyệt không đủ dung lượng, bản nháp vẫn ở trên màn hình.
@@ -31,13 +31,17 @@ Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm 
 
 - Giao diện tự giãn theo màn hình. Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút âm thanh để vào hoặc thoát toàn màn hình.
 - Chọn **Tạo đề** để nhập văn bản hoặc soạn từng câu. **Tải đề lên** mở thẳng thẻ Word / PDF. **Tạo đề bằng AI** mở hộp thoại nhập chủ đề.
+- Khi dán hoặc sửa văn bản, mục **Cần kiểm tra** liệt kê số câu, dòng trong ô nhập và nguyên nhân. Bấm **Sửa** để chuyển đến dòng đó. Danh sách tự cập nhật khi bạn sửa đề.
 - Tìm kiếm theo tên, mô tả hoặc môn học. Bộ lọc môn cập nhật theo thư viện. Nút **…** cạnh bộ lọc mở các mục sao lưu, khôi phục, phím tắt và xóa thư viện.
 - Mỗi thẻ đề có nút sửa, menu **…** để chia sẻ, trộn mã, xuất hoặc xóa đề. Hàng dưới có bốn chế độ gồm Ôn tập, Thi thử, Flashcard (hình thẻ) và Sinh tồn (tia sét).
-- Giao diện sáng và tối dùng chung kích thước nút theo nhóm. Nội dung câu hỏi dài và hình minh họa có thể giãn theo chiều cao.
+- Mở **Tùy chỉnh giao diện** bằng biểu tượng bảng màu cạnh nút âm thanh. Chọn **Sáng** hoặc **Tối** độc lập với **Có màu** hoặc **Đen trắng**. Phím **T** đổi nhanh sáng và tối khi bật phím tắt.
+- Ở chế độ **Có màu**, chọn một trong tám màu mẫu, bấm ô màu để mở bộ chọn hoặc nhập mã HEX như `#16A263`. Kéo **Độ đậm màu** và **Độ trong suốt của kính** để xem ngay thay đổi. Ảnh trong đề giữ nguyên màu gốc.
+- Đóng bảng để lưu trên trình duyệt hiện tại. Nút **Mặc định** khôi phục nền sáng, màu xanh lam, độ đậm 50% và độ trong suốt 35%.
+- Các nút cùng nhóm có chiều cao bằng nhau. Nội dung câu hỏi dài và hình minh họa có thể giãn theo chiều cao.
 
 ### 3. 🎯 Chế Độ Ôn Tập (Practice Mode) Thông Minh
 - **Không áp lực thời gian**: Tự do ôn luyện kiến thức bao lâu tùy thích, bỏ giới hạn thời gian thi.
-- **Bộ đếm Đúng / Sai trực tiếp**: Hiển thị ngay số câu Đúng (xanh ngọc) và số câu Sai (đỏ ruby) trên thanh trạng thái phòng thi theo thời gian thực.
+- **Bộ đếm Đúng / Sai** trên thanh trạng thái cập nhật ngay khi bạn chọn đáp án.
 - **Bỏ lật thẻ trùng lặp**: Loại bỏ nút lật thẻ trong phòng ôn tập để tập trung tối đa vào trải nghiệm làm bài trắc nghiệm (Flashcard đã có riêng ở chế độ Thẻ ghi nhớ 3D).
 
 ### 4. 🔄 Nút "Làm Lại Từ Đầu" & Tự Động Chuyển Câu Sau 0.5 Giây
@@ -75,7 +79,7 @@ Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm 
 ### 2. Các Chế Độ Làm Bài Chuyên Nghiệp
 
 #### 🎯 Chế Độ Ôn Tập (Practice Mode)
-- **Kiểm tra đáp án tức thì**: Đổi màu Xanh (Đúng) hoặc Đỏ (Sai) kèm âm thanh phản hồi sinh động ngay khi chọn.
+- **Kiểm tra đáp án tức thì** bằng dấu ✓ cho đáp án đúng và dấu × kèm viền đứt cho lựa chọn sai.
 - **Hiển thị giải thích chi tiết**: Xem ngay căn cứ và lời giải chi tiết của từng câu hỏi.
 
 #### 🗂️ Chế Độ Thẻ Ghi Nhớ 3D (Flashcard Mode)
@@ -83,7 +87,7 @@ Một ứng dụng web trắc nghiệm hiện đại, tối ưu trải nghiệm 
 - Phân loại học tập: **"Đã thuộc"** (Mastered) hoặc **"Cần ôn lại"** (Need Review).
 
 #### ⏱️ Chế Độ Thi Thử (Mock Exam Mode)
-- Đồng hồ đếm ngược chính xác, đổi màu đỏ cảnh báo khi sắp hết giờ.
+- Đồng hồ đếm ngược chính xác, tăng độ tương phản để cảnh báo khi sắp hết giờ.
 - Bảng câu hỏi 1..N với cắm cờ câu hỏi nghi vấn (Flag), tự động nộp bài khi hết giờ.
 
 #### ⚡ Chế Độ Sinh Tồn (Survival Mode)

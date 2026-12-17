@@ -1,0 +1,209 @@
+// Apply saved colors before the first paint. Bind the controls after the page loads.
+const Appearance = (() => {
+  const root = document.documentElement;
+  const themeKey = "novaquiz_theme_v3";
+  const settingsKey = "novaquiz_appearance_v1";
+  const defaults = { palette: "color", accent: "#405df5", intensity: 50, transparency: 35 };
+  const swatches = [
+    ["Xanh lam", defaults.accent], ["Tím", "#8754ed"], ["Hồng", "#ea4b9b"],
+    ["Đỏ", "#e23b4e"], ["Cam", "#f58025"], ["Vàng", "#e9af19"],
+    ["Xanh lá", "#16a263"], ["Xanh ngọc", "#069fae"]
+  ];
+  const validHex = /^#[a-f0-9]{6}$/i;
+  const settings = { ...defaults };
+  let theme = "light";
+  try {
+    const savedTheme = localStorage.getItem(themeKey) || localStorage.getItem("eduquiz_theme_v2");
+    if (savedTheme === "dark") theme = "dark";
+    const saved = JSON.parse(localStorage.getItem(settingsKey)) || {};
+    if (saved.palette === "mono") settings.palette = "mono";
+    if (typeof saved.accent === "string" && validHex.test(saved.accent)) settings.accent = saved.accent.toLowerCase();
+    for (const key of ["intensity", "transparency"]) {
+      if (Number.isInteger(saved[key]) && saved[key] >= 0 && saved[key] <= 100) settings[key] = saved[key];
+    }
+  } catch { /* Invalid or unavailable storage should not prevent rendering. */ }
+
+  function save(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      showToast("Không thể lưu giao diện trên trình duyệt này.", "warning");
+    }
+  }
+
+  function mix(rgb, target, amount) {
+    return rgb.map(value => Math.round(value + (target - value) * amount));
+  }
+
+  function luminance(rgb) {
+    const [r, g, b] = rgb.map(value => {
+      const c = value / 255;
+      return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    });
+    return .2126 * r + .7152 * g + .0722 * b;
+  }
+
+  // Constrain foreground colors independently from the freely chosen background tint.
+  function readableTone(rgb, light) {
+    let tone = rgb;
+    for (let step = 1; step <= 20; step++) {
+      if (light ? luminance(tone) >= .52 : luminance(tone) <= .14) break;
+      tone = mix(rgb, light ? 255 : 0, step / 20);
+    }
+    return "rgb(" + tone.join(" ") + ")";
+  }
+
+  function artworkFilter([r, g, b]) {
+    const max = Math.max(r, g, b);
+    const delta = max - Math.min(r, g, b);
+    if (!delta) return "grayscale(1)";
+    const hue = max === r ? (g - b) / delta : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+    return "hue-rotate(" + Math.round(hue * 60 - 230) + "deg) saturate(" + Math.min(1.2, delta / 150) + ")";
+  }
+
+  function render() {
+    const { palette, accent, intensity, transparency } = settings;
+    const mono = palette === "mono";
+    const dark = theme === "dark";
+    const custom = !mono && accent !== defaults.accent;
+    root.dataset.theme = theme;
+    root.dataset.palette = palette;
+    root.toggleAttribute("data-custom", custom);
+    const style = root.style;
+    style.setProperty("--glass-opacity", 100 - transparency + "%");
+    style.setProperty("--glass-blur", "blur(" + (30 - transparency * .22) + "px)");
+    const offset = (intensity - 50) / 50;
+    const shade = offset > 0 ? "0 0 0 / " + offset * .32 : "255 255 255 / " + -offset * .13;
+    style.setProperty("--shade", "rgb(" + shade + ")");
+    style.setProperty("--wash-contrast", 1 + offset * .32);
+    if (custom) {
+      const rgb = accent.slice(1).match(/../g).map(hex => parseInt(hex, 16));
+      const strength = intensity / 100;
+      const tone = mix(rgb, 255, (1 - strength) * .46);
+      const deep = mix(tone, 0, strength * .56);
+      style.setProperty("--paint", "rgb(" + rgb.join(" ") + ")");
+      style.setProperty("--paint-deep", readableTone(deep, false));
+      style.setProperty("--paint-light", readableTone(mix(rgb, 255, .8 - strength * .56), true));
+      style.setProperty("--wash", 4 + intensity * .31 + "%");
+      style.setProperty("--art-filter", artworkFilter(rgb));
+    }
+
+    const mark = mono ? "ui/mark-mono.svg" : "ui/mark.svg";
+    const logo = document.querySelector(".wordmark img");
+    if (logo && logo.getAttribute("src") !== mark) logo.src = mark;
+    const icon = document.querySelector('link[rel="icon"]');
+    if (icon.getAttribute("href") !== mark) icon.href = mark;
+    document.querySelector('meta[name="theme-color"]').content = custom
+      ? style.getPropertyValue(dark ? "--paint-deep" : "--paint-light")
+      : dark ? (mono ? "#151515" : "#101d40") : (mono ? "#f0f0f0" : "#e7efff");
+  }
+  render();
+
+  function toggleTheme() {
+    theme = theme === "dark" ? "light" : "dark";
+    render();
+    save(themeKey, theme);
+    if (document.querySelector("#modal-analytics.open")) drawAnalyticsChart(getQuizHistory());
+    showToast(theme === "dark" ? "Đã chuyển sang chế độ tối" : "Đã chuyển sang chế độ sáng", "info");
+  }
+
+  function init() {
+    const panel = document.getElementById("appearance-panel");
+    const open = document.getElementById("btn-palette-toggle");
+    const picker = document.getElementById("accent-picker");
+    const code = document.getElementById("accent-code");
+    const colors = document.getElementById("accent-swatches");
+    const themes = panel.querySelectorAll("[data-mode-theme]");
+    const modes = panel.querySelectorAll("[data-mode-palette]");
+    const ranges = {
+      intensity: document.getElementById("accent-intensity"),
+      transparency: document.getElementById("glass-transparency")
+    };
+    function syncControls() {
+      for (const button of themes) {
+        button.setAttribute("aria-pressed", String(button.dataset.modeTheme === theme));
+      }
+      for (const mode of modes) {
+        mode.setAttribute("aria-pressed", String(mode.dataset.modePalette === settings.palette));
+      }
+      document.getElementById("color-settings").hidden = settings.palette === "mono";
+      for (const swatch of colors.children) {
+        swatch.setAttribute("aria-pressed", String(swatch.value === settings.accent));
+      }
+      if (picker.value !== settings.accent) picker.value = settings.accent;
+      if (document.activeElement !== code) code.value = settings.accent.toUpperCase();
+      for (const [key, range] of Object.entries(ranges)) {
+        const value = settings[key] + "%";
+        range.value = settings[key];
+        range.setAttribute("aria-valuetext", value);
+        panel.querySelector('output[for="' + range.id + '"]').value = value;
+      }
+    }
+    function change(patch) {
+      Object.assign(settings, patch);
+      render();
+      syncControls();
+    }
+    for (const [name, hex] of swatches) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.title = name;
+      button.setAttribute("aria-label", name);
+      button.value = hex;
+      button.style.setProperty("--swatch", hex);
+      button.addEventListener("click", () => change({ accent: hex }));
+      colors.appendChild(button);
+    }
+    for (const button of themes) {
+      button.addEventListener("click", () => {
+        theme = button.dataset.modeTheme;
+        render();
+        syncControls();
+      });
+    }
+    for (const mode of modes) {
+      mode.addEventListener("click", () => change({ palette: mode.dataset.modePalette }));
+    }
+    for (const [key, range] of Object.entries(ranges)) {
+      range.addEventListener("input", () => change({ [key]: range.valueAsNumber }));
+    }
+    picker.addEventListener("input", () => change({ accent: picker.value }));
+    code.addEventListener("focus", () => code.select());
+    code.addEventListener("input", () => {
+      const hex = "#" + code.value.trim().replace(/^#/, "");
+      if (validHex.test(hex)) change({ accent: hex.toLowerCase() });
+      code.setAttribute("aria-invalid", String(!validHex.test(hex)));
+    });
+    code.addEventListener("blur", () => {
+      code.value = settings.accent.toUpperCase();
+      code.removeAttribute("aria-invalid");
+    });
+    code.addEventListener("keydown", event => {
+      if (event.key === "Enter") code.blur();
+    });
+    open.addEventListener("click", () => {
+      syncControls();
+      panel.showModal();
+    });
+    document.getElementById("appearance-reset").addEventListener("click", () => {
+      theme = "light";
+      change(defaults);
+    });
+    for (const id of ["appearance-close", "appearance-done"]) {
+      document.getElementById(id).addEventListener("click", () => panel.close());
+    }
+    panel.addEventListener("click", event => {
+      if (event.target !== panel) return;
+      const box = panel.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) panel.close();
+    });
+    const commit = () => {
+      save(themeKey, theme);
+      save(settingsKey, JSON.stringify(settings));
+    };
+    panel.addEventListener("close", commit);
+    window.addEventListener("pagehide", () => { if (panel.open) commit(); });
+    render();
+  }
+  return { init, toggleTheme };
+})();
