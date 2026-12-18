@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NovaQuiz – Ôn tập và thi thử trắc nghiệm</title>
+  <title>PDCQuiz – Ôn tập và thi thử trắc nghiệm</title>
+  <meta name="application-name" content="PDCQuiz">
+  <meta name="apple-mobile-web-app-title" content="PDCQuiz">
   <meta name="description" content="Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, AI sinh đề theo yêu cầu, thẻ Flashcard vuốt cảm ứng, âm thanh tập trung Zen Mode 2.0 và ngoại tuyến PWA.">
   <meta name="theme-color" content="#e7efff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="ui/mark.svg" type="image/svg+xml">
-  <script src="ui/appearance.js?v=4.4.3"></script>
+  <script src="ui/appearance.js?v=4.4.4"></script>
 
   <!-- Google Fonts for Vietnamese Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,12 +24,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=4.4.3">
-  <link rel="stylesheet" href="ui/glass.css?v=4.4.3">
-  <link rel="stylesheet" href="ui/creator.css?v=4.4.3">
-  <link rel="stylesheet" href="ui/runner.css?v=4.4.3">
-  <link rel="stylesheet" href="ui/dialogs.css?v=4.4.3">
-  <link rel="stylesheet" href="ui/appearance.css?v=4.4.3">
+  <link rel="stylesheet" href="style.css?v=4.4.4">
+  <link rel="stylesheet" href="ui/glass.css?v=4.4.4">
+  <link rel="stylesheet" href="ui/creator.css?v=4.4.4">
+  <link rel="stylesheet" href="ui/runner.css?v=4.4.4">
+  <link rel="stylesheet" href="ui/dialogs.css?v=4.4.4">
+  <link rel="stylesheet" href="ui/appearance.css?v=4.4.4">
 </head>
 <body>
 
@@ -83,7 +85,7 @@
     <div class="topbar">
       <button class="wordmark" id="btn-nav-home" title="Về thư viện">
         <img src="ui/mark.svg" width="46" height="46" alt="">
-        <span>Nova<span>Quiz</span></span>
+        <span>PDC<span>Quiz</span></span>
       </button>
       <nav class="site-nav" aria-label="Điều hướng chính">
         <button id="btn-nav-library" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-library"/></svg>Thư viện</button>
@@ -158,7 +160,7 @@
   </dialog>
 
   <div class="action-sheet" id="library-menu" hidden>
-    <button id="btn-install-pwa" style="display:none"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Cài đặt NovaQuiz</button>
+    <button id="btn-install-pwa" style="display:none"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Cài đặt PDCQuiz</button>
     <button id="btn-export-all"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Sao lưu thư viện</button>
     <button id="btn-import-all"><svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>Khôi phục từ JSON</button>
     <button id="btn-open-shortcuts"><svg class="glyph" aria-hidden="true"><use href="#i-keys"/></svg>Phím tắt</button>
@@ -2151,6 +2153,6 @@ B. [Đáp án đúng]
   <!-- Scripts -->
   <script src="jszip.min.js"></script>
   <script src="pdf.min.js"></script>
-  <script src="app.js?v=4.4.3"></script>
+  <script src="app.js?v=4.4.4"></script>
 </body>
 </html>

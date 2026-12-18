@@ -877,12 +877,6 @@ input:checked + .slider:before {
   animation: pulseTimer 1s infinite;
 }
 
-@keyframes pulseTimer {
-  0% { transform: scale(1); box-shadow: 0 0 10px var(--danger-glow); }
-  50% { transform: scale(1.05); box-shadow: 0 0 25px var(--danger-glow); }
-  100% { transform: scale(1); box-shadow: 0 0 10px var(--danger-glow); }
-}
-
 /* Layout for Exam / Practice */
 .quiz-runner-layout {
   position: relative;
@@ -891,12 +885,6 @@ input:checked + .slider:before {
   grid-template-columns: 1fr 320px;
   gap: 1.75rem;
   align-items: flex-start;
-}
-
-@media (max-width: 900px) {
-  .quiz-runner-layout {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Main Question Area - Liquid Glass 3.0 */
@@ -1280,12 +1268,6 @@ input:checked + .slider:before {
   box-shadow: 0 0 8px var(--danger-glow);
 }
 
-.legend-dot.dot-current {
-  background: transparent;
-  border: 2px solid var(--primary);
-  box-shadow: 0 0 8px var(--primary-glow);
-}
-
 .palette-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -1378,67 +1360,6 @@ input:checked + .slider:before {
   right: -6px;
   font-size: 0.75rem;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
-}
-
-/* ==========================================================================
-   FLASHCARD MODE (IN PRACTICE)
-   ========================================================================== */
-
-.flashcard-container {
-  perspective: 1000px;
-  min-height: 380px;
-  margin: 1.75rem 0;
-  cursor: pointer;
-}
-
-.flashcard-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 380px;
-  text-align: center;
-  transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1);
-  transform-style: preserve-3d;
-}
-
-.flashcard-container.flipped .flashcard-inner {
-  transform: rotateY(180deg);
-}
-
-.flashcard-front, .flashcard-back {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-  border-radius: var(--radius-2xl);
-  padding: 2.75rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  box-shadow: var(--shadow-3d-card);
-  border: 1px solid var(--glass-border-highlight);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-}
-
-.flashcard-front {
-  background: var(--glass-card);
-}
-
-.flashcard-back {
-  background: linear-gradient(135deg, var(--glass-card), rgba(160, 160, 160, 0.12));
-  transform: rotateY(180deg);
-}
-
-.flashcard-hint {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  margin-top: 1.75rem;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
 }
 
 /* ==========================================================================
@@ -1852,16 +1773,6 @@ input:checked + .slider:before {
     gap: 0.35rem !important;
   }
 
-  #btn-open-shortcuts-runner {
-    display: none !important;
-  }
-
-  #btn-runner-sound-toggle {
-    width: 32px !important;
-    height: 32px !important;
-    font-size: 0.88rem !important;
-  }
-
   .btn-note, .btn-flag {
     padding: 0.3rem 0.55rem !important;
     font-size: 0.76rem !important;
@@ -2065,11 +1976,6 @@ input:checked + .slider:before {
     padding: 0.65rem !important;
     font-size: 0.85rem !important;
     justify-content: center !important;
-  }
-
-  .review-card {
-    padding: 1rem 0.9rem !important;
-    border-radius: var(--radius-lg) !important;
   }
 
   /* 12. CREATOR / UPLOADER FORM */
@@ -2351,22 +2257,6 @@ input:checked + .slider:before {
   transform: translateY(-2px);
 }
 
-.btn-detect-answers {
-  background: linear-gradient(135deg, #909090 0%, #909090 100%);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 4px 14px rgba(96, 96, 96, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  transition: all var(--transition-fast);
-}
-
-.btn-detect-answers:hover {
-  background: linear-gradient(135deg, #707070 0%, #707070 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(96, 96, 96, 0.5);
-  color: #ffffff;
-}
-
 /* ==========================================================================
    VERSION 3.1 ENHANCEMENTS: ZEN MODE, MISTAKE VAULT & A4 PRINT ENGINE
    ========================================================================== */
@@ -2381,10 +2271,6 @@ body.zen-mode .main-header {
 
 body.zen-mode .app-container {
   padding-top: 1rem;
-}
-
-body.zen-mode .liquid-orb {
-  opacity: 0.15;
 }
 
 body.zen-mode #btn-toggle-zen-mode {
@@ -2677,7 +2563,7 @@ body.zen-mode #btn-toggle-zen-mode {
 }
 
 /* ==========================================================================
-   VERSION 3.2: FLASHCARD 3D, ANALYTICS DASHBOARD & KEYBOARD SHORTCUTS
+   FLASHCARD 3D, ANALYTICS DASHBOARD & KEYBOARD SHORTCUTS
    ========================================================================== */
 
 /* Flashcard 3D Enhancements & Action Bar */
@@ -2694,6 +2580,7 @@ body.zen-mode #btn-toggle-zen-mode {
 .flashcard-inner {
   position: relative;
   width: 100%;
+  height: 100%;
   min-height: 320px;
   text-align: center;
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2710,6 +2597,8 @@ body.zen-mode #btn-toggle-zen-mode {
   inset: 0;
   width: 100%;
   height: 100%;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border-radius: var(--radius-lg);
@@ -2741,6 +2630,9 @@ body.zen-mode #btn-toggle-zen-mode {
 }
 
 .flashcard-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   margin-top: auto;
   padding-top: 1rem;
   font-size: 0.8rem;
@@ -2979,7 +2871,7 @@ kbd {
 }
 
 /* ==========================================================================
-   NOVAQUIZ v3.3 - NEW FEATURE MODULES
+   SURVIVAL, NOTES & EXAM TOOLS
    ========================================================================== */
 
 /* 1. BUTTON SURVIVAL & ARCADE STYLES */
@@ -3291,27 +3183,6 @@ kbd {
   font-size: 0.8rem;
   margin: 0.2rem;
   border: 1px solid var(--border-subtle);
-}
-
-.matrix-table-preview {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.825rem;
-  margin-top: 0.75rem;
-  background: var(--bg-surface);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-.matrix-table-preview th,
-.matrix-table-preview td {
-  border: 1px solid var(--border-subtle);
-  padding: 0.45rem 0.65rem;
-  text-align: center;
-}
-.matrix-table-preview th {
-  background: var(--bg-muted);
-  font-weight: 700;
-  color: var(--text-main);
 }
 
 /* 6. PWA INSTALL BUTTON */
@@ -3643,17 +3514,6 @@ kbd {
   overflow: hidden;
 }
 
-.ocr-thumb-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.2s ease;
-}
-
-.ocr-thumb-card:hover .ocr-thumb-img {
-  transform: scale(1.05);
-}
-
 .ocr-thumb-badge {
   position: absolute;
   top: 6px;
@@ -3688,16 +3548,6 @@ kbd {
 .ocr-thumb-btn-remove:hover {
   transform: scale(1.15);
   background: #505050;
-}
-
-.ocr-thumb-info {
-  padding: 0.45rem 0.6rem;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
 }
 
 /* =============================================================================
@@ -4086,19 +3936,6 @@ kbd {
   border-color: var(--border-subtle);
 }
 
-.edit-explanation-box {
-  margin-top: 0.85rem;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-md);
-  background: rgba(128, 128, 128, 0.05);
-  border: 1px dashed rgba(128, 128, 128, 0.3);
-}
-
-[data-theme="dark"] .edit-explanation-box {
-  background: rgba(128, 128, 128, 0.1);
-  border-color: rgba(128, 128, 128, 0.25);
-}
-
 /* =============================================================================
    20. ĐỒNG BỘ NÚT VÀ CÂN ĐỐI FORM TRONG TOÀN BỘ MODAL & HỆ THỐNG
    ============================================================================= */
@@ -4367,26 +4204,6 @@ html, body {
     margin-bottom: 1.25rem;
   }
 
-  .result-score-circle .score-number {
-    font-size: 2.2rem;
-  }
-
-  .result-stats-grid {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0.65rem;
-  }
-
-  .result-actions-container {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0.65rem !important;
-  }
-
-  .result-actions-container .btn {
-    width: 100%;
-    justify-content: center;
-  }
-
   /* 9. Flashcard Mode trên mobile */
   .flashcard-container {
     min-height: 300px;
@@ -4419,10 +4236,6 @@ html, body {
 
   .palette-grid {
     grid-template-columns: repeat(5, 1fr);
-  }
-
-  .result-actions-container {
-    grid-template-columns: 1fr !important;
   }
 }
 

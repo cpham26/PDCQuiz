@@ -1,4 +1,4 @@
-/* NovaQuiz — shared controls, theme and library */
+/* PDCQuiz — shared controls, theme and library */
 :root {
   --glass-opacity: 65%;
   --shade: transparent;
@@ -296,7 +296,7 @@ button:disabled { opacity: .54; cursor: not-allowed; }
 .btn.btn-outline { color: var(--primary); border-color: var(--border-strong); }
 .btn.btn-outline-danger { color: var(--danger); background: var(--danger-light); border-color: var(--border-strong); border-style: dashed; box-shadow: none; }
 .btn.btn-ghost { color: var(--text-muted); border-color: transparent; background: transparent; box-shadow: none; }
-.btn:is(.btn-warning,.btn-detect-answers) { color: var(--warning); background: var(--warning-light); border-color: transparent; }
+.btn.btn-warning { color: var(--warning); background: var(--warning-light); border-color: transparent; }
 @media (hover: hover) {
   :is(.btn, .icon-control):enabled:hover { transform: translateY(-1px); filter: brightness(1.04); }
   .btn:is(.btn-secondary,.btn-ghost,.btn-outline):enabled:hover, .icon-control:hover {

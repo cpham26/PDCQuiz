@@ -1,5 +1,5 @@
 /**
- * NOVAQUIZ PRO - MAIN APPLICATION ENGINE v4.4
+ * PDCQuiz - MAIN APPLICATION ENGINE v4.4
  * Modern Exam & Practice Web App (Client-Side Smart Docx/PDF Engine, Crystal Liquid Glass, Pure Vanilla JS)
  */
 
@@ -8,29 +8,36 @@
 // =============================================================================
 
 const STORAGE_KEYS = {
-  QUIZZES: "novaquiz_quizzes_v3",
+  QUIZZES: "pdcquiz_quizzes_v3",
   QUIZZES_LEGACY: "eduquiz_quizzes_v2",
-  SAMPLES_REMOVED: "novaquiz_samples_removed_v1",
-  MISTAKE_VAULT: "novaquiz_mistake_vault_v3",
-  HISTORY: "novaquiz_history_v1",
-  SOUND: "novaquiz_sound_enabled",
-  SHORTCUTS: "novaquiz_shortcuts_enabled",
-  SURVIVAL_HIGHSCORES: "novaquiz_survival_highscores",
-  QUESTION_NOTES: "novaquiz_question_notes",
-  AUTO_ADVANCE: "novaquiz_auto_advance",
-  GEMINI_KEY: "novaquiz_gemini_api_key",
+  SAMPLES_REMOVED: "pdcquiz_samples_removed_v1",
+  MISTAKE_VAULT: "pdcquiz_mistake_vault_v3",
+  HISTORY: "pdcquiz_history_v1",
+  SOUND: "pdcquiz_sound_enabled",
+  SHORTCUTS: "pdcquiz_shortcuts_enabled",
+  SURVIVAL_HIGHSCORES: "pdcquiz_survival_highscores",
+  QUESTION_NOTES: "pdcquiz_question_notes",
+  AUTO_ADVANCE: "pdcquiz_auto_advance",
+  GEMINI_KEY: "pdcquiz_gemini_api_key",
   GEMINI_KEY_LEGACY: "eduquiz_gemini_api_key",
-  GEMINI_MODEL: "novaquiz_active_gemini_model",
+  GEMINI_MODEL: "pdcquiz_active_gemini_model",
   GEMINI_MODEL_LEGACY: "eduquiz_active_gemini_model",
-  GEMINI_CUSTOM_MODEL: "novaquiz_custom_gemini_model",
+  GEMINI_CUSTOM_MODEL: "pdcquiz_custom_gemini_model",
   GEMINI_CUSTOM_MODEL_LEGACY: "eduquiz_custom_gemini_model",
-  GEMINI_THINKING_LEVEL: "novaquiz_gemini_thinking_level",
-  AI_PROVIDER: "novaquiz_ai_provider",
-  DEEPSEEK_KEY: "novaquiz_deepseek_api_key",
-  DEEPSEEK_MODEL: "novaquiz_deepseek_model",
-  DEEPSEEK_CUSTOM_MODEL: "novaquiz_deepseek_custom_model",
-  DEEPSEEK_THINKING_LEVEL: "novaquiz_deepseek_thinking_level"
+  GEMINI_THINKING_LEVEL: "pdcquiz_gemini_thinking_level",
+  GEMINI_DEFAULT_MIGRATION: "pdcquiz_gemini_model_default_v421",
+  AI_PROVIDER: "pdcquiz_ai_provider",
+  DEEPSEEK_KEY: "pdcquiz_deepseek_api_key",
+  DEEPSEEK_MODEL: "pdcquiz_deepseek_model",
+  DEEPSEEK_CUSTOM_MODEL: "pdcquiz_deepseek_custom_model",
+  DEEPSEEK_THINKING_LEVEL: "pdcquiz_deepseek_thinking_level"
 };
+
+if (typeof pdcQuizFallbackKeys !== "undefined") {
+  for (const [name, key] of Object.entries(STORAGE_KEYS)) {
+    STORAGE_KEYS[name] = pdcQuizFallbackKeys.get(key) ?? key;
+  }
+}
 
 // =============================================================================
 // GEMINI API CONFIG (cập nhật theo tài liệu Gemini API tháng 12/2026)
@@ -65,7 +72,6 @@ const DEEPSEEK_LEGACY_MODEL_REPLACEMENTS = {
   "deepseek-v4-flash": "deepseek-flash",
   "deepseek-v4-flash-vision-exp": "deepseek-flash"
 };
-const AI_PROVIDER_VALUES = ["gemini", "deepseek"];
 
 // Các mã model đã ngừng hoặc không còn khả dụng -> tự chuyển sang model thay thế hiện hành.
 // Lưu ý: chỉ những model đã bị shutdown/route tự động hoặc mã cũ không hề tồn tại trong
@@ -93,7 +99,7 @@ function normalizeGeminiModelId(modelId) {
 }
 
 function getSavedGeminiKey() {
-  return localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || localStorage.getItem(STORAGE_KEYS.GEMINI_KEY_LEGACY) || "";
+  return localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) ?? localStorage.getItem(STORAGE_KEYS.GEMINI_KEY_LEGACY) ?? "";
 }
 
 function setSavedGeminiKey(val) {
@@ -220,11 +226,6 @@ function getSavedAiModel(provider = getActiveAiProvider()) {
   return provider === "deepseek" ? getSavedDeepSeekModel() : getSavedGeminiModel();
 }
 
-function setSavedAiModel(val, provider = getActiveAiProvider()) {
-  if (provider === "deepseek") setSavedDeepSeekModel(val);
-  else setSavedGeminiModel(val);
-}
-
 function getSavedAiCustomModel(provider = getActiveAiProvider()) {
   return provider === "deepseek" ? getSavedDeepSeekCustomModel() : getSavedGeminiCustomModel();
 }
@@ -259,7 +260,7 @@ function normalizeProviderModelId(provider, val) {
 // chọn lại 3.8 Flash thì lựa chọn đó được giữ nguyên.
 (function migrateLegacyGeminiDefaultModel() {
   try {
-    const migrationFlag = "novaquiz_gemini_model_default_v421";
+    const migrationFlag = STORAGE_KEYS.GEMINI_DEFAULT_MIGRATION;
     if (localStorage.getItem(migrationFlag)) return;
     const stored = localStorage.getItem(STORAGE_KEYS.GEMINI_MODEL) || localStorage.getItem(STORAGE_KEYS.GEMINI_MODEL_LEGACY);
     if (stored && stored.trim() === "gemini-3.8-flash") {
@@ -285,7 +286,7 @@ const AppState = {
   activeFilter: "ALL",
   searchQuery: "",
   autoAdvance: "1.5",
-  shortcutsEnabled: localStorage.getItem("novaquiz_shortcuts_enabled") !== "false",
+  shortcutsEnabled: localStorage.getItem(STORAGE_KEYS.SHORTCUTS) !== "false",
   ocrImages: [],
   
   // Current active runner session
@@ -846,7 +847,7 @@ function clearSmartTextInput() {
 }
 
 // =============================================================================
-// 7. SMART TEXT QUESTION PARSER (CHUẨN NOVAQUIZ & WORD / PDF COPY)
+// 7. SMART TEXT QUESTION PARSER (CHUẨN PDCQuiz & WORD / PDF COPY)
 // =============================================================================
 
 /**
@@ -868,11 +869,6 @@ function isUnfinishedLine(str) {
   return false;
 }
 
-/**
- * Xử lý lỗi trôi dòng khi copy từ văn bản PDF/Word chia 2 cột phương án (A - B trên cùng 1 hàng, C - D trên cùng 1 hàng):
- * Khi phương án A bị dài và rớt xuống dòng thứ 2, dòng rớt đó thường nằm sau phương án B (ví dụ: Dictionary nằm sau B. Long...).
- * Tương tự với C và D. Hàm này tự động ghép các dòng rớt về đúng phương án A và C ban đầu.
- */
 /**
  * Xử lý lỗi trôi dòng khi copy từ văn bản PDF/Word chia 2 cột phương án (A - B trên cùng 1 hàng, C - D trên cùng 1 hàng):
  * Khi phương án A bị dài và rớt xuống dòng thứ 2, dòng rớt đó thường nằm sau phương án B (ví dụ: Dictionary nằm sau B. Long...).
@@ -1350,7 +1346,6 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
   const processedLines = [];
 
   let currentOptionsCount = 0;
-  let seenLetters = new Set();
 
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
@@ -1374,7 +1369,6 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
 
       if (isForNextQuestion && currentOptionsCount >= 2) {
         currentOptionsCount = 0;
-        seenLetters.clear();
         processedLines.push(`\n${line}`);
       } else {
         processedLines.push(line);
@@ -1383,12 +1377,10 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
     }
 
     // Nếu là câu hỏi trần đầu tiên không có tiền tố "Câu 1:" nhưng kết thúc bằng '?' hoặc có từ khóa câu hỏi và theo sau là các lựa chọn A, B, C, D
-    const isExplicitQPrefixAtStart = /^(?:Câu|Bài|Question|Part)\s*\d+[.):/\s-]/i.test(line);
-    if (i === 0 && !isExplicitQPrefixAtStart && !line.startsWith("Câu:") && (line.endsWith("?") || line.endsWith(":?") || /^(?:Chọn|Hãy\s+chọn|Tìm|Cho|Biết|Xét|Đâu\s+là|Trong\s+các)\b/i.test(line))) {
+    const isExplicitQPrefix = /^(?:Câu|Bài|Question|Part)\s*\d+[.):/\s-]/i.test(line);
+    if (i === 0 && !isExplicitQPrefix && !line.startsWith("Câu:") && (line.endsWith("?") || /^(?:Chọn|Hãy\s+chọn|Tìm|Cho|Biết|Xét|Đâu\s+là|Trong\s+các)\b/i.test(line))) {
       const nextFew = lines.slice(1, 6);
       if (nextFew.some(l => /^(\*|\+)?\s*[A-Fa-f][\.\)\:\/]/.test(l.trim()))) {
-        currentOptionsCount = 0;
-        seenLetters.clear();
         processedLines.push(`Câu 1: ${line}`);
         continue;
       }
@@ -1400,22 +1392,11 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
     const isNumberedCodeOrList = /^\d+[\.\:\/]\s*(?:[a-zA-Z_]\w*\s*[\=\+\-\*\/\%]|(?:def|class|import|from|for|while|if|return|print|console)\b|.*[\[\{\}\]\(\)\=\+\-\*\/;])/i;
 
     const isMethodCall = methodCallRegex.test(line);
-    const isExplicitQPrefix = /^(?:Câu|Bài|Question|Part)\s*\d+[.):/\s-]/i.test(line);
-
-    let isExplicitQ = false;
-    if (isExplicitQPrefix) {
-      isExplicitQ = true;
-    } else if (!isMethodCall && !isNumberedCodeOrList.test(line)) {
-      if (/^\d+[\.\:\/\)]\s*[A-Za-zÀ-ỹ]/i.test(line) || /^\d+\s+[A-Za-zÀ-ỹ]{2,}/i.test(line)) {
-        if (currentOptionsCount >= 2 || processedLines.length === 0) {
-          isExplicitQ = true;
-        }
-      }
-    }
-
-    if (isExplicitQ) {
+    const isNumberedQuestion = !isMethodCall && !isNumberedCodeOrList.test(line) &&
+      (currentOptionsCount >= 2 || processedLines.length === 0) &&
+      (/^\d+[.:/)]\s*[A-Za-zÀ-ỹ]/i.test(line) || /^\d+\s+[A-Za-zÀ-ỹ]{2,}/i.test(line));
+    if (isExplicitQPrefix || isNumberedQuestion) {
       currentOptionsCount = 0;
-      seenLetters.clear();
       line = line.replace(/^(?:Câu|Bài|Question|Part)?\s*(\d+)[.):/\s-]\s*/i, "Câu $1: ");
       const prevLine = processedLines.length > 0 ? processedLines[processedLines.length - 1].trim() : "";
       if (prevLine.startsWith("[HINHANH:")) {
@@ -1434,7 +1415,6 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
 
     if (isUnnumberedQ) {
       currentOptionsCount = 0;
-      seenLetters.clear();
       processedLines.push(`\nCâu: ${line}`);
       continue;
     }
@@ -1452,7 +1432,6 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
 
       if (isActuallyQuestion) {
         currentOptionsCount = 0;
-        seenLetters.clear();
         processedLines.push(`\nCâu: ${content}`);
         continue;
       }
@@ -1460,7 +1439,6 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
       // Nếu gặp lại 'A.' khi đã có từ 2 đáp án trở lên -> Chắc chắn bắt đầu câu hỏi mới
       if (letter === 'A' && currentOptionsCount >= 2) {
         currentOptionsCount = 0;
-        seenLetters.clear();
         processedLines.push(`\nCâu:`);
       }
 
@@ -1475,7 +1453,6 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
       }
 
       currentOptionsCount++;
-      seenLetters.add(adjustedLetter);
       processedLines.push(`${isStar ? '*' : ''}${adjustedLetter}. ${content}`);
       continue;
     }
@@ -2131,7 +2108,7 @@ function resetCreatorForm() {
 }
 
 /**
- * Chuyển đổi danh sách câu hỏi dạng Object sang chuỗi văn bản định dạng NovaQuiz Smart Text
+ * Chuyển đổi danh sách câu hỏi dạng Object sang chuỗi văn bản định dạng PDCQuiz Smart Text
  * Giữ nguyên 100% nội dung câu hỏi, hình ảnh [HINHANH:...], các lựa chọn và đáp án đúng (*)
  */
 function convertQuestionsToSmartText(questions) {
@@ -3499,14 +3476,14 @@ function getProviderModelCache(provider) {
   return provider === "deepseek" ? discoveredDeepSeekModelsCache : discoveredGeminiModelsCache;
 }
 
-function populateProviderModelDropdown(provider, selectId, customInputId, customContainerId, modelsList, preferredModel) {
+function populateProviderModelDropdown(provider, selectId, customInputId, customContainerId, modelsList) {
   const select = document.getElementById(selectId);
   if (!select) return;
 
   const p = provider === "deepseek" ? "deepseek" : "gemini";
   const defaultModel = getProviderDefaultModel(p);
   const normalise = (val) => normalizeProviderModelId(p, val);
-  const currentVal = normalise(preferredModel || getSavedAiModel(p) || select.value);
+  const currentVal = normalise(getSavedAiModel(p) || select.value);
 
   select.innerHTML = "";
 
@@ -3550,20 +3527,9 @@ function populateProviderModelDropdown(provider, selectId, customInputId, custom
   }
 }
 
-function populateGeminiModelDropdown(modelsList, preferredModel) {
-  populateProviderModelDropdown("gemini", "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", modelsList, preferredModel);
-}
-
-function populateDeepSeekModelDropdown(modelsList, preferredModel) {
-  populateProviderModelDropdown("deepseek", "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", modelsList, preferredModel);
-}
-
-function populateAiModelDropdown(modelsList, preferredModel) {
-  populateProviderModelDropdown(getActiveAiProvider(), "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", modelsList, preferredModel);
-}
-
-function populateGeneratorModelDropdown(provider, modelsList, preferredModel) {
-  populateProviderModelDropdown(provider, "ai-gen-model-select", "ai-gen-custom-model-input", "ai-gen-custom-model-box", modelsList, preferredModel);
+function populateAiModelDropdowns(provider, modelsList) {
+  populateProviderModelDropdown(provider, "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", modelsList);
+  populateProviderModelDropdown(provider, "ai-gen-model-select", "ai-gen-custom-model-input", "ai-gen-custom-model-box", modelsList);
 }
 
 // Các lựa chọn thinkingLevel hiển thị theo từng nhà cung cấp
@@ -3615,8 +3581,7 @@ function refreshAiProviderUi(provider) {
     if (sel && Array.from(sel.options || []).some(o => o.value === p)) sel.value = p;
   });
 
-  populateProviderModelDropdown(p, "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", null, getSavedAiModel(p));
-  populateGeneratorModelDropdown(p, null, getSavedAiModel(p));
+  populateAiModelDropdowns(p);
   refreshThinkingSelectors(p);
 
   ["input-gemini-api-key", "ai-gen-key-input"].forEach(id => {
@@ -3715,10 +3680,7 @@ async function testAiApiKey(apiKey) {
       availableModels = fallbackList.map(id => ({ id, displayName: id }));
     }
 
-    // Cập nhật dropdown mô hình cho cả modal chính & modal sinh đề
-    if (isDeepSeek) populateDeepSeekModelDropdown(availableModels, getSavedAiModel(provider));
-    else populateGeminiModelDropdown(availableModels, getSavedAiModel(provider));
-    populateGeneratorModelDropdown(provider, availableModels);
+    populateAiModelDropdowns(provider, availableModels);
 
     // Xác định mô hình người dùng đang chọn để kiểm tra (không tự ý đổi)
     let targetModel = selectModel ? selectModel.value : defaultModel;
@@ -4215,7 +4177,7 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
     showToast(`Nhận diện thành công ${count} câu hỏi từ ${AppState.ocrImages.length} ảnh đề thi!`, "success");
 
   } catch (err) {
-    console.error("[NovaQuiz AI OCR Error]", err);
+    console.error("[PDCQuiz AI OCR Error]", err);
     showToast(`Lỗi nhận diện ảnh: ${err.message}`, "danger");
   } finally {
     if (btnRun) {
@@ -4261,7 +4223,7 @@ Nhiệm vụ của bạn là: TỰ ĐỘNG SỬA TẤT CẢ CÁC LỖI CHÍNH T�
    - Chuẩn hóa cú pháp code nếu có dòng code bị lỗi ngắt dòng ngoặc kép do copy-paste.
 3. BẢO TOÀN THẺ HÌNH ẢNH:
    - Giữ nguyên các thẻ [HINHANH_GOC_0], [HINHANH_GOC_1]... đúng vị trí.
-4. ĐỊNH DẠNG ĐẦU RA (NovaQuiz):
+4. ĐỊNH DẠNG ĐẦU RA (PDCQuiz):
 Câu 1: [Nội dung câu hỏi đã sửa chính tả]
 *A. [Phương án đúng gốc được giữ nguyên vị trí dấu *, chỉ sửa chính tả câu chữ]
 B. [Phương án đã sửa chính tả]
@@ -4287,7 +4249,7 @@ YÊU CẦU BẮT BUỘC:
      "⚠️ [ĐÃ ĐÍNH CHÍNH]: Đáp án gốc bị sai. Đã sửa sang đáp án đúng là [chữ cái] vì [lý do chi tiết]..."
 3. BẢO TOÀN THẺ HÌNH ẢNH:
    - Nếu câu hỏi có thẻ hình ảnh dạng [HINHANH_GOC_0], [HINHANH_GOC_1]..., bạn BẮT BUỘC giữ nguyên thẻ đó đúng vị trí dưới câu hỏi.
-4. ĐỊNH DẠNG ĐẦU RA (NovaQuiz):
+4. ĐỊNH DẠNG ĐẦU RA (PDCQuiz):
 Câu 1: [Nội dung câu hỏi]
 *A. [Phương án đúng có dấu *]
 B. [Phương án]
@@ -4303,7 +4265,7 @@ Giải thích: [Lời giải chi tiết hoặc đính chính]
 3. Xác định đáp án chính xác và đánh dấu * trước chữ cái đáp án đúng (ví dụ: *A. hoặc *B.).
 4. Viết phần Giải thích: ... chi tiết cho từng câu hỏi.
 5. Nếu câu hỏi có thẻ [HINHANH_GOC_X], hãy giữ nguyên đúng vị trí.
-Xuất định dạng chuẩn NovaQuiz:
+Xuất định dạng chuẩn PDCQuiz:
 Câu 1: [Câu hỏi]
 *A. [Đáp án đúng có dấu *]
 B. [Đáp án]
@@ -4819,7 +4781,7 @@ function readWordText(xml) {
     .replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 }
 
-// Bảng ba cột trong đề Word xuất từ NovaQuiz có cả lời giải, không phải câu hỏi mới.
+// Bảng ba cột trong đề Word xuất từ PDCQuiz có cả lời giải, không phải câu hỏi mới.
 function extractWordAnswerTable(xml) {
   const entries = new Map();
   const body = xml.replace(/<w:tbl\b[^>]*>[\s\S]*?<\/w:tbl>/g, table => {
@@ -5931,7 +5893,6 @@ function initRunnerSession(config) {
   const catBadge = document.getElementById("runner-category-badge");
   const titleEl = document.getElementById("runner-quiz-title");
   const finishBtnText = document.getElementById("btn-finish-quiz-text");
-  const flashcardToggleBtn = document.getElementById("btn-toggle-flashcard-mode");
   const standardView = document.getElementById("standard-question-view");
   const flashcardView = document.getElementById("flashcard-view");
   const hudContainer = document.getElementById("survival-hud-container");
@@ -5969,11 +5930,6 @@ function initRunnerSession(config) {
   if (finishBtnText) {
     if (isSurvival) finishBtnText.textContent = "Dừng lại";
     else finishBtnText.textContent = (config.mode === "PRACTICE" || config.mode === "FLASHCARD") ? "Kết thúc" : "Nộp bài";
-  }
-
-  // Ẩn nút lật thẻ flashcard trong chế độ ôn tập (chế độ flashcard đã có riêng ở menu chọn)
-  if (flashcardToggleBtn) {
-    flashcardToggleBtn.style.display = "none";
   }
 
   // Hiển thị thống kê câu đúng / sai tức thì trong chế độ Ôn tập
@@ -6712,34 +6668,6 @@ function appendQuickTagToNote(tag) {
   saveQuestionNote(AppState.session.quizId, q?.id, qIndex, input.value);
 }
 
-// Flashcard Mode Toggle
-function toggleFlashcardMode() {
-  AppState.session.isFlashcard = !AppState.session.isFlashcard;
-  const standardView = document.getElementById("standard-question-view");
-  const flashcardView = document.getElementById("flashcard-view");
-  const toggleBtn = document.getElementById("btn-toggle-flashcard-mode");
-
-  if (AppState.session.isFlashcard) {
-    if (standardView) standardView.style.display = "none";
-    if (flashcardView) flashcardView.style.display = "block";
-    if (toggleBtn) {
-      toggleBtn.innerHTML = `
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
-        Chuyển về Trắc nghiệm
-      `;
-    }
-  } else {
-    if (standardView) standardView.style.display = "block";
-    if (flashcardView) flashcardView.style.display = "none";
-    if (toggleBtn) {
-      toggleBtn.innerHTML = `
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-        Chế độ Thẻ ghi nhớ (Flashcard)
-      `;
-    }
-  }
-}
-
 function renderQuestionImages(question, container, firstImage) {
   if (!container || !firstImage) return;
   const images = getQuestionImages(question);
@@ -7147,7 +7075,7 @@ function exportAllQuizzes() {
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(AppState.quizzes, null, 2));
   const downloadAnchor = document.createElement("a");
   downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", `NovaQuiz_Backup_${new Date().toISOString().slice(0, 10)}.json`);
+  downloadAnchor.setAttribute("download", `PDCQuiz_Backup_${new Date().toISOString().slice(0, 10)}.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
@@ -7755,7 +7683,7 @@ function initPwaInstall() {
         AppState.deferredPrompt.prompt();
         const choice = await AppState.deferredPrompt.userChoice;
         if (choice && choice.outcome === "accepted") {
-          showToast("Đang cài đặt ứng dụng NovaQuiz...", "success");
+          showToast("Đang cài đặt ứng dụng PDCQuiz...", "success");
         }
         AppState.deferredPrompt = null;
         btnInstall.style.display = "none";
@@ -7766,16 +7694,15 @@ function initPwaInstall() {
   }
 
   window.addEventListener("appinstalled", () => {
-    showToast("NovaQuiz đã được cài đặt thành công!", "success");
+    showToast("PDCQuiz đã được cài đặt thành công!", "success");
     if (btnInstall) btnInstall.style.display = "none";
     AppState.deferredPrompt = null;
   });
 
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=4.4.3")
-        .then(reg => console.log("Service Worker đăng ký thành công:", reg.scope))
-        .catch(err => console.log("Lỗi đăng ký Service Worker:", err));
+      navigator.serviceWorker.register("./sw.js?v=4.4.4")
+        .catch(err => console.warn("Lỗi đăng ký Service Worker:", err));
     });
   }
 }
@@ -7806,7 +7733,7 @@ function saveQuizHistory(record) {
 
 function clearQuizHistory() {
   if (confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử thi và thống kê không?")) {
-    localStorage.removeItem(STORAGE_KEYS.HISTORY);
+    localStorage.setItem(STORAGE_KEYS.HISTORY, "[]");
     renderAnalyticsModal();
     showToast("Đã xóa sạch lịch sử thi!", "info");
   }
@@ -8634,8 +8561,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("btn-flag-question").addEventListener("click", toggleFlagCurrentQuestion);
-  const btnToggleFlashcard = document.getElementById("btn-toggle-flashcard-mode");
-  if (btnToggleFlashcard) btnToggleFlashcard.addEventListener("click", toggleFlashcardMode);
 
   // Flashcard flip on click
   const flashcardEl = document.getElementById("flashcard-element");
@@ -10620,7 +10545,7 @@ async function triggerNativeShare() {
   if (navigator.share) {
     try {
       await navigator.share({
-        title: currentShareQuiz.title + " - NovaQuiz",
+        title: currentShareQuiz.title + " - PDCQuiz",
         text: `Mời bạn làm thử đề thi "${currentShareQuiz.title}" (${(currentShareQuiz.questions || []).length} câu - ${currentShareQuiz.timeLimit || 15} phút):`,
         url: currentShareUrl
       });

@@ -1,10 +1,10 @@
 {
-  "name": "novaquiz",
-  "version": "4.4.3",
+  "name": "pdcquiz",
+  "version": "4.4.4",
   "description": "Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, AI sinh đề theo yêu cầu, PWA ngoại tuyến",
   "scripts": {
     "start": "npx serve .",
-    "test": "node --test tests/novaquiz.test.js"
+    "test": "node --test tests/pdcquiz.test.js"
   },
   "keywords": [
     "quiz",

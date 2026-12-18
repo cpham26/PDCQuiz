@@ -1,6 +1,6 @@
 {
-  "name": "NovaQuiz - Nền Tảng Ôn Thi & Thi Thử Trắc Nghiệm Thông Minh",
-  "short_name": "NovaQuiz",
+  "name": "PDCQuiz",
+  "short_name": "PDCQuiz",
   "description": "Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, flashcard 3D và phòng thi trắc nghiệm ngoại tuyến.",
   "start_url": "./index.html",
   "display": "standalone",

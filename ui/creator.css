@@ -337,7 +337,6 @@ button.parse-issue:focus-visible { outline-offset: -3px; }
   color: var(--danger);
   border-color: currentColor;
 }
-#view-creator .ocr-thumb-img { object-fit: contain; }
 #view-creator #ocr-processing-container .spinner { border-top-color: var(--primary) !important; }
 
 /* Soạn, xem trước và rà soát câu hỏi */

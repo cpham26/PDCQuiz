@@ -1,8 +1,51 @@
+// This script loads before both the first paint and app.js. Only move keys owned by the previous release.
+function migratePdcQuizStorage(storage) {
+  const legacyPrefix = "novaquiz_";
+  const suffixes = new Set([
+    "theme_v3", "appearance_v1", "quizzes_v3", "samples_removed_v1", "history_v1",
+    "mistake_vault_v3", "question_notes", "survival_highscores", "auto_advance",
+    "sound_enabled", "shortcuts_enabled", "ai_provider", "gemini_model_default_v421",
+    "gemini_api_key", "active_gemini_model", "custom_gemini_model", "gemini_thinking_level",
+    "deepseek_api_key", "deepseek_model", "deepseek_custom_model", "deepseek_thinking_level"
+  ]);
+  // Collect dated recovery copies before changing the storage index.
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key?.startsWith(legacyPrefix)) {
+      const suffix = key.slice(legacyPrefix.length);
+      if (/^quizzes_v3_recovery_\d+$/.test(suffix)) suffixes.add(suffix);
+    }
+  }
+  const fallback = new Map();
+  for (const suffix of suffixes) {
+    const oldKey = legacyPrefix + suffix;
+    const newKey = "pdcquiz_" + suffix;
+    const value = storage.getItem(oldKey);
+    if (value == null || storage.getItem(newKey) != null) continue;
+    try {
+      storage.setItem(newKey, value);
+    } catch {
+      // A large library can fit once but not twice. Keep using it in place until the next load.
+      fallback.set(newKey, oldKey);
+      continue;
+    }
+    if (storage.getItem(newKey) === value && storage.getItem(oldKey) === value) {
+      storage.removeItem(oldKey);
+    }
+  }
+  return fallback;
+}
+
+let pdcQuizFallbackKeys = new Map();
+try {
+  pdcQuizFallbackKeys = migratePdcQuizStorage(localStorage);
+} catch { /* Storage may be disabled in this browser. */ }
+
 // Apply saved colors before the first paint. Bind the controls after the page loads.
 const Appearance = (() => {
   const root = document.documentElement;
-  const themeKey = "novaquiz_theme_v3";
-  const settingsKey = "novaquiz_appearance_v1";
+  const themeKey = pdcQuizFallbackKeys.get("pdcquiz_theme_v3") ?? "pdcquiz_theme_v3";
+  const settingsKey = pdcQuizFallbackKeys.get("pdcquiz_appearance_v1") ?? "pdcquiz_appearance_v1";
   const defaults = { palette: "color", accent: "#405df5", intensity: 50, transparency: 35 };
   const swatches = [
     ["Xanh lam", defaults.accent], ["Tím", "#8754ed"], ["Hồng", "#ea4b9b"],

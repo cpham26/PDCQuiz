@@ -1,21 +1,22 @@
-// NovaQuiz v4.4.3 - Network first, with a fallback for local application files.
-const CACHE_PREFIX = "novaquiz-cache-";
-const CACHE_NAME = CACHE_PREFIX + "v4.4.3";
+// PDCQuiz v4.4.4 - Network first, with a fallback for local application files.
+const CACHE_PREFIX = "pdcquiz-cache-";
+const LEGACY_CACHE_PREFIX = "novaquiz-cache-";
+const CACHE_NAME = CACHE_PREFIX + "v4.4.4";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
-  "./style.css?v=4.4.3",
-  "./ui/glass.css?v=4.4.3",
-  "./ui/appearance.css?v=4.4.3",
-  "./ui/appearance.js?v=4.4.3",
-  "./ui/creator.css?v=4.4.3",
-  "./ui/runner.css?v=4.4.3",
-  "./ui/dialogs.css?v=4.4.3",
+  "./style.css?v=4.4.4",
+  "./ui/glass.css?v=4.4.4",
+  "./ui/appearance.css?v=4.4.4",
+  "./ui/appearance.js?v=4.4.4",
+  "./ui/creator.css?v=4.4.4",
+  "./ui/runner.css?v=4.4.4",
+  "./ui/dialogs.css?v=4.4.4",
   "./ui/mark.svg",
   "./ui/mark-mono.svg",
   "./ui/quiz-art.svg",
   "./ui/waves.svg",
-  "./app.js?v=4.4.3",
+  "./app.js?v=4.4.4",
   "./manifest.json",
   "./jszip.min.js",
   "./pdf.min.js",
@@ -40,8 +41,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) {
-            console.log("[NovaQuiz SW] Xóa bộ nhớ cache cũ:", key);
+          if (key !== CACHE_NAME && (key.startsWith(CACHE_PREFIX) || key.startsWith(LEGACY_CACHE_PREFIX))) {
             return caches.delete(key);
           }
         })
@@ -64,7 +64,7 @@ self.addEventListener("fetch", (event) => {
             const cache = await caches.open(CACHE_NAME);
             await cache.put(event.request, networkResponse.clone());
           } catch (err) {
-            console.warn("[NovaQuiz SW] Không thể cập nhật bộ nhớ đệm:", err);
+            console.warn("[PDCQuiz SW] Không thể cập nhật bộ nhớ đệm:", err);
           }
         }
         return networkResponse;

@@ -7,7 +7,8 @@ const JSZip = require("../jszip.min.js");
 
 const read = name => fs.readFileSync(path.resolve(__dirname, "..", name));
 const app = new vm.Script(read("app.js").toString(), { filename: "app.js" });
-const quizKey = "novaquiz_quizzes_v3";
+const quizKey = "pdcquiz_quizzes_v3";
+const legacyPrefix = "novaquiz_";
 const testLibrary = Array.from({length: 3}, (_, i) => ({
   id: "test-" + i, title: "Test " + i, category: "Toán", isCustom: true, timeLimit: 15, description: "",
   questions: Array.from({length: 4}, (_, j) => ({
@@ -17,8 +18,17 @@ const testLibrary = Array.from({length: 3}, (_, i) => ({
 }));
 
 // Each test uses its own browser state. No real storage, timers or API calls.
-function boot(library = testLibrary) {
-  const data = new Map();
+function mockStorage(data) {
+  return {
+    get length() { return data.size; },
+    key: index => Array.from(data.keys())[index] ?? null,
+    getItem: key => data.get(key) ?? null,
+    setItem(key, value) { data.set(key, String(value)); },
+    removeItem(key) { data.delete(key); }
+  };
+}
+
+function boot(library = testLibrary, data = new Map(), ctx = vm.createContext({})) {
   if (library) data.set(quizKey, JSON.stringify(library));
   const elements = new Map();
   function element(id) {
@@ -30,15 +40,12 @@ function boot(library = testLibrary) {
     }
     return elements.get(id);
   }
-  const ctx = vm.createContext({
+  Object.assign(ctx, {
     window: {}, document: {
       addEventListener() {}, getElementById: element, querySelectorAll: () => [],
       querySelector: () => null
     },
-    localStorage: {
-      getItem: k => data.get(k) ?? null,
-      setItem: (k, v) => data.set(k, String(v))
-    },
+    localStorage: ctx.localStorage ?? mockStorage(data),
     setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {},
     JSZip, Blob, File: require("node:buffer").File, console: { error() {}, warn() {}, log() {} }
   });
@@ -53,7 +60,11 @@ const correct = question.replace("B.", "*B.");
 
 // The appearance script runs in the head, before the dashboard exists.
 function loadAppearance(preferences, theme = "light") {
-  const store = new Map([["novaquiz_theme_v3", theme], ["novaquiz_appearance_v1", preferences]]);
+  const store = new Map([["pdcquiz_theme_v3", theme], ["pdcquiz_appearance_v1", preferences]]);
+  return { store, ...runAppearance(mockStorage(store)) };
+}
+
+function runAppearance(localStorage) {
   const root = {
     dataset: {},
     style: {
@@ -72,12 +83,92 @@ function loadAppearance(preferences, theme = "light") {
         return null;
       }
     },
-    localStorage: { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) },
+    localStorage,
     showToast() {}
   });
   vm.runInContext(read("ui/appearance.js").toString(), ctx);
-  return { root, icon, store, toggle: () => vm.runInContext("Appearance.toggleTheme()", ctx) };
+  return { ctx, root, icon, toggle: () => vm.runInContext("Appearance.toggleTheme()", ctx) };
 }
+
+test("PDCQuiz uses the same name in the browser, installer and offline release", () => {
+  const pkg = JSON.parse(read("package.json"));
+  const manifest = JSON.parse(read("manifest.json"));
+  const html = read("index.html").toString();
+  const worker = read("sw.js").toString();
+  assert.equal(pkg.name, "pdcquiz");
+  assert.equal(manifest.name, "PDCQuiz");
+  assert.equal(manifest.short_name, "PDCQuiz");
+  assert.match(html, /<title>PDCQuiz\b/);
+  assert.match(html, /Cài đặt PDCQuiz/);
+  assert.ok(html.includes("app.js?v=" + pkg.version));
+  assert.ok(worker.includes("app.js?v=" + pkg.version));
+  assert.ok(read("app.js").includes("sw.js?v=" + pkg.version));
+});
+
+test("PDCQuiz migrates saved data before the first render and library load", () => {
+  const values = {
+    theme_v3: "dark", appearance_v1: '{"palette":"mono","transparency":80}',
+    quizzes_v3: JSON.stringify(testLibrary),
+    quizzes_v3_recovery_1735000000000: "[broken", quizzes_v3_recovery_1735000000001: "missing]",
+    samples_removed_v1: "1", mistake_vault_v3: "[]", history_v1: '[{"score":8}]',
+    sound_enabled: "true", shortcuts_enabled: "false", survival_highscores: '{"math":3}',
+    question_notes: '{"q1":"Ghi chú"}', auto_advance: "1.5", ai_provider: "deepseek",
+    gemini_api_key: "test-key", active_gemini_model: "gemini-3.8-flash",
+    custom_gemini_model: "", gemini_thinking_level: "low", gemini_model_default_v421: "1",
+    deepseek_api_key: "other-test-key", deepseek_model: "deepseek-flash",
+    deepseek_custom_model: "", deepseek_thinking_level: "high"
+  };
+  const data = new Map(Object.entries(values).map(([key, value]) => [legacyPrefix + key, value]));
+  const { root, ctx } = runAppearance(mockStorage(data));
+  assert.deepEqual(root.dataset, { theme: "dark", palette: "mono" });
+  assert.equal(root.style["--glass-opacity"], "20%");
+  for (const [key, value] of Object.entries(values)) {
+    assert.equal(data.get("pdcquiz_" + key), value, key);
+    assert.equal(data.has(legacyPrefix + key), false, key);
+  }
+  const { state } = boot(null, data, ctx);
+  assert.equal(state.shortcutsEnabled, false);
+  assert.equal(data.get("pdcquiz_active_gemini_model"), values.active_gemini_model);
+  assert.equal(state.quizzes.length, testLibrary.length);
+  assert.equal(state.quizzes[0].title, testLibrary[0].title);
+});
+
+test("Migration preserves existing PDCQuiz values and ignores unrelated storage on every load", () => {
+  const data = new Map([
+    [legacyPrefix + "quizzes_v3", JSON.stringify(testLibrary)], [quizKey, "[]"],
+    [legacyPrefix + "gemini_api_key", "old-key"], ["pdcquiz_gemini_api_key", ""],
+    [legacyPrefix + "unknown", "other"], [legacyPrefix + "quizzes_v3_recovery_unknown", "other"],
+    [legacyPrefix + "theme_v3", "dark"], ["eduquiz_theme_v2", "light"]
+  ]);
+  runAppearance(mockStorage(data));
+  assert.equal(data.get(quizKey), "[]");
+  assert.equal(data.get("pdcquiz_gemini_api_key"), "");
+  assert.equal(data.get("pdcquiz_theme_v3"), "dark");
+  for (const suffix of ["unknown", "quizzes_v3_recovery_unknown"]) {
+    assert.equal(data.get(legacyPrefix + suffix), "other");
+    assert.equal(data.has("pdcquiz_" + suffix), false);
+  }
+  assert.equal(data.get("eduquiz_theme_v2"), "light");
+  const afterMigration = new Map(data);
+  runAppearance(mockStorage(data));
+  assert.deepEqual(data, afterMigration);
+});
+
+test("A failed migration keeps the original library and retries on the next load", () => {
+  const oldKey = legacyPrefix + "quizzes_v3";
+  const saved = JSON.stringify(testLibrary);
+  const data = new Map([[oldKey, saved], [legacyPrefix + "theme_v3", "dark"]]);
+  const blocked = mockStorage(data);
+  blocked.setItem = () => { throw new Error("quota"); };
+  const { ctx, root } = runAppearance(blocked);
+  assert.equal(root.dataset.theme, "dark");
+  assert.equal(boot(null, data, ctx).state.quizzes.length, testLibrary.length);
+  assert.equal(data.get(oldKey), saved);
+  assert.equal(data.has(quizKey), false);
+  runAppearance(mockStorage(data));
+  assert.equal(data.get(quizKey), saved);
+  assert.equal(data.has(oldKey), false);
+});
 
 test("Switching light and dark keeps monochrome, custom color and glass settings", () => {
   const saved = JSON.stringify({ palette: "mono", accent: "#16a263", intensity: 70, transparency: 80 });
@@ -89,7 +180,7 @@ test("Switching light and dark keeps monochrome, custom color and glass settings
   assert.equal(root.dataset.palette, "mono");
   assert.equal(root["data-custom"], false);
   assert.equal(root.style["--glass-opacity"], "20%");
-  assert.equal(store.get("novaquiz_appearance_v1"), saved);
+  assert.equal(store.get("pdcquiz_appearance_v1"), saved);
 });
 
 test("Custom colors and glass support both endpoints and ignore invalid saved values", () => {
@@ -122,7 +213,7 @@ test("Cleanup matches full content, preserves edits, and runs only once", () => 
   assert.equal(state.quizzes.length, 1);
   // Stand in for a removed default without shipping the old question bank.
   run('legacySamples.set("quiz-tinhoc-01", legacyQuizFingerprint(AppState.quizzes[0]))');
-  data.delete("novaquiz_samples_removed_v1");
+  data.delete("pdcquiz_samples_removed_v1");
   data.set(quizKey, JSON.stringify([old, {...old, title: "Edited"}, testLibrary[1]]));
   ctx.loadQuizzes();
   assert.deepEqual(JSON.parse(data.get(quizKey)).map(q => q.title), ["Edited", "Test 1"]);
