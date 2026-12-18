@@ -10480,17 +10480,14 @@ async function openShareQuizModal(quizId, event) {
   try {
     const payload = await compressQuizForShare(quiz);
     if (currentShareQuiz !== quiz) return;
-    // Nếu mở file cục bộ (file:///C:/Users...) hoặc localhost, dùng link online GitHub Pages để bạn bè mở được qua Internet
-    let baseUrl = window.location.origin + window.location.pathname;
-    const isLocalHostOrFile = !window.location.origin || 
-                              window.location.origin === "null" || 
-                              window.location.protocol === "file:" ||
-                              window.location.hostname === "localhost" ||
-                              window.location.hostname === "127.0.0.1" ||
-                              window.location.hostname.startsWith("192.168.");
-    if (isLocalHostOrFile) {
-      baseUrl = "https://cpham26.github.io/web-thi-trac-nghiem/";
-    }
+    // Dùng địa chỉ công khai khi mở từ máy hoặc tên miền cũ. Giữ đường dẫn của bản tự triển khai.
+    const { origin, protocol, hostname, pathname } = window.location;
+    const isLocal = !origin || origin === "null" || protocol === "file:" ||
+      hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" ||
+      hostname.startsWith("192.168.");
+    const baseUrl = isLocal || hostname === "web-thi-trac-nghiem-omega.vercel.app"
+      ? "https://pdcquiz.vercel.app/"
+      : origin + pathname;
     currentShareUrl = baseUrl + "#share=" + payload;
     if (urlInput) {
       urlInput.value = currentShareUrl;

@@ -105,6 +105,29 @@ test("PDCQuiz uses the same name in the browser, installer and offline release",
   assert.ok(read("app.js").includes("sw.js?v=" + pkg.version));
 });
 
+test("Local and legacy links share via PDCQuiz while self-hosted links keep their path", async () => {
+  const { ctx, element } = boot();
+  Object.assign(ctx, { TextEncoder, TextDecoder, btoa, atob });
+  const input = element("input-share-quiz-url");
+  Object.assign(input, { focus() {}, select() {} });
+  const publicUrl = "https://pdcquiz.vercel.app/";
+  for (const [from, expected] of [
+    ["file:///C:/PDCQuiz/index.html", publicUrl],
+    ["http://localhost:3000/", publicUrl],
+    ["http://192.168.1.2:3000/", publicUrl],
+    ["https://web-thi-trac-nghiem-omega.vercel.app/", publicUrl],
+    [publicUrl, publicUrl],
+    ["https://example.org/quiz/?page=1", "https://example.org/quiz/"]
+  ]) {
+    ctx.window.location = new URL(from);
+    input.value = "";
+    await ctx.openShareQuizModal("test-0");
+    const [base, payload] = input.value.split("#share=");
+    assert.equal(base, expected, from);
+    assert.equal((await ctx.decompressQuizFromShare(payload)).title, testLibrary[0].title);
+  }
+});
+
 test("PDCQuiz migrates saved data before the first render and library load", () => {
   const values = {
     theme_v3: "dark", appearance_v1: '{"palette":"mono","transparency":80}',

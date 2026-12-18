@@ -1,6 +1,10 @@
 # PDCQuiz v4.4.4
 
+[Mở PDCQuiz trên web](https://pdcquiz.vercel.app/)
+
 PDCQuiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PDF, luyện tập và theo dõi kết quả ngay trong trình duyệt. Ứng dụng dùng HTML, CSS và JavaScript thuần. Thư viện đề và lịch sử làm bài được lưu trên thiết bị.
+
+**Chuyển thư viện sang tên miền mới** bằng cách mở [trang cũ](https://web-thi-trac-nghiem-omega.vercel.app/) trong trình duyệt đã lưu đề, chọn **… → Sao lưu thư viện**, rồi chọn **… → Khôi phục từ JSON** trên [trang mới](https://pdcquiz.vercel.app/). Tệp JSON chỉ chứa thư viện đề. Lịch sử, ghi chú, cài đặt và khóa API vẫn ở trình duyệt trên tên miền cũ.
 
 ## Khởi chạy
 
