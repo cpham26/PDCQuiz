@@ -262,6 +262,12 @@ option { background: var(--bg-app); color: var(--text-main); }
 .badge-info { color: var(--info); background: var(--info-light); }
 
 
+/* Keep the live preview local to the glass surfaces while the thumb moves. */
+:root:not([data-solid], [data-system-solid], [data-economy]) .glass-preview {
+  --glass-bg: color-mix(in srgb, var(--bg-surface) clamp(76%, calc(72% + var(--preview-opacity) * .28), 100%), transparent);
+  --glass-blur: var(--preview-blur);
+}
+
 /* Main toolbar */
 .main-header {
   background: var(--glass-bg);
@@ -435,6 +441,15 @@ body:has(:is(#view-runner,#view-creator,#view-edit-quiz).active) #btn-open-creat
   display: flex;
   flex-direction: column;
   transition: var(--transition);
+}
+/* Reserve card space while the browser skips offscreen text and icons. */
+.large-library .quiz-card { content-visibility: auto; contain-intrinsic-block-size: 225px; }
+.large-library.as-list .quiz-card { contain-intrinsic-block-size: 170px; }
+@media (min-width: 930px) {
+  .large-library.as-list .quiz-card { contain-intrinsic-block-size: 53px; }
+}
+@media print {
+  .large-library .quiz-card { content-visibility: visible; }
 }
 .quiz-card:focus-within, .quiz-card:hover { box-shadow: var(--shadow-md); border-color: var(--border-strong); }
 .quiz-top { gap: var(--s1); }

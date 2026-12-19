@@ -128,6 +128,9 @@ let discoveredDeepSeekModelsCache = [];
 // Helper gọi fetch có Timeout để không bao giờ bị treo hoặc đứng yên giao diện
 async function fetchWithTimeout(url, options = {}, timeoutMs = 28000) {
   const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (options.signal?.aborted) cancel();
+  else options.signal?.addEventListener("abort", cancel, { once: true });
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const resp = await fetch(url, {
@@ -141,6 +144,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 28000) {
     }
     throw err;
   } finally {
+    options.signal?.removeEventListener("abort", cancel);
     clearTimeout(timer);
   }
 }
@@ -355,6 +359,7 @@ async function executeGeminiGenerateRequest(parts, cleanKey, options = {}) {
       let resp;
       try {
         resp = await fetchWithTimeout(url, {
+      signal: options.signal,
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -642,6 +647,7 @@ async function executeDeepSeekChat(parts, cleanKey, options = {}) {
   let resp;
   try {
     resp = await fetchWithTimeout(`${DEEPSEEK_API_BASE}/chat/completions`, {
+      signal: options.signal,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1027,11 +1033,12 @@ function testGeminiApiKey(apiKey) {
 
 // Thực hiện một lệnh gọi sinh nội dung đơn lẻ tới AI đang chọn (Google Gemini hoặc DeepSeek),
 // giữ cố định mô hình đã chọn, không tự ý đổi mô hình.
-async function executeSingleGeminiRequest(promptText, cleanKey, onProgress = null) {
+async function executeSingleGeminiRequest(promptText, cleanKey, onProgress = null, signal) {
   if (getActiveAiProvider() === "deepseek") {
     const modelToUse = normalizeDeepSeekModelId(activeDeepSeekModel || getSavedDeepSeekModel() || DEEPSEEK_DEFAULT_MODEL);
     if (onProgress) onProgress(`Đang gửi yêu cầu tới DeepSeek (${modelToUse})...`);
     return await executeDeepSeekChat([{ text: promptText }], cleanKey, {
+      signal,
       model: modelToUse,
       temperature: 0.25,
       maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
@@ -1044,6 +1051,7 @@ async function executeSingleGeminiRequest(promptText, cleanKey, onProgress = nul
   if (onProgress) onProgress(`Đang gửi yêu cầu tới mô hình Google AI (${modelToUse})...`);
 
   return await executeGeminiGenerateRequest([{ text: promptText }], cleanKey, {
+    signal,
     model: modelToUse,
     temperature: 0.25,
     maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
@@ -1053,7 +1061,7 @@ async function executeSingleGeminiRequest(promptText, cleanKey, onProgress = nul
 }
 
 // Thực hiện một lệnh gọi đa phương tiện Multimodal (văn bản + nhiều hình ảnh) tới AI đang chọn
-async function executeGeminiMultimodalRequest(parts, cleanKey, onProgress = null) {
+async function executeGeminiMultimodalRequest(parts, cleanKey, onProgress = null, signal) {
   if (getActiveAiProvider() === "deepseek") {
     const modelToUse = normalizeDeepSeekModelId(activeDeepSeekModel || getSavedDeepSeekModel() || DEEPSEEK_DEFAULT_MODEL);
     if (!deepSeekModelSupportsVision(modelToUse)) {
@@ -1061,6 +1069,7 @@ async function executeGeminiMultimodalRequest(parts, cleanKey, onProgress = null
     }
     if (onProgress) onProgress(`DeepSeek Vision (${modelToUse}) đang đọc & xử lý ảnh...`);
     return await executeDeepSeekChat(parts, cleanKey, {
+      signal,
       model: modelToUse,
       temperature: 0.1,
       maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
@@ -1073,6 +1082,7 @@ async function executeGeminiMultimodalRequest(parts, cleanKey, onProgress = null
   if (onProgress) onProgress(`AI Vision đang đọc & xử lý ảnh qua mô hình ${modelToUse}...`);
 
   return await executeGeminiGenerateRequest(parts, cleanKey, {
+    signal,
     model: modelToUse,
     temperature: 0.1,
     maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
@@ -1190,6 +1200,7 @@ function setupAiImageOcr() {
 
   if (btnClearAll) {
     btnClearAll.addEventListener("click", () => {
+      cancelDraftTask();
       AppState.ocrImages = [];
       renderOcrThumbnails();
       if (fileInput) fileInput.value = "";
@@ -1211,9 +1222,12 @@ function setupAiImageOcr() {
 
     showToast(`Đang xử lý và tối ưu ${validFiles.length} ảnh đề thi...`, "info");
 
+  const images = AppState.ocrImages;
     for (const f of validFiles) {
       try {
         const item = await resizeImageIfNeeded(f, 2048, 0.85);
+      if (images !== AppState.ocrImages) return;
+      cancelDraftTask();
         item.name = f.name;
         item.size = f.size;
         AppState.ocrImages.push(item);
@@ -1296,6 +1310,7 @@ function renderOcrThumbnails() {
 
 function removeOcrImage(index) {
   if (AppState.ocrImages && AppState.ocrImages[index]) {
+  cancelDraftTask();
     AppState.ocrImages.splice(index, 1);
     renderOcrThumbnails();
   }
@@ -1315,6 +1330,12 @@ async function runAiImageOcr() {
   }
 
   const btnRun = document.getElementById("btn-run-ai-ocr");
+  const task = beginDraftTask(() => {
+    if (btnRun) {
+      btnRun.disabled = false;
+      btnRun.innerHTML = origBtnHtml;
+    }
+  });
   const origBtnHtml = btnRun ? btnRun.innerHTML : "";
   if (btnRun) {
     btnRun.disabled = true;
@@ -1379,10 +1400,11 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
     }
 
     const extractedText = await executeGeminiMultimodalRequest(parts, apiKey.trim(), (statusMsg) => {
-      if (btnRun) {
+      if (btnRun && task.current()) {
         btnRun.innerHTML = `<span class="spinner" style="display:inline-block; width:18px; height:18px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; margin-right:8px; vertical-align:middle;"></span> ${statusMsg}`;
       }
-    });
+    }, task.signal);
+    if (!task.current()) return;
     if (!extractedText || !extractedText.trim()) {
       throw new Error("AI không nhận diện được nội dung từ các ảnh đã tải. Vui lòng kiểm tra lại độ rõ nét của ảnh!");
     }
@@ -1421,18 +1443,16 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
     showToast(`Nhận diện thành công ${count} câu hỏi từ ${AppState.ocrImages.length} ảnh đề thi!`, "success");
 
   } catch (err) {
+    if (!task.current()) return;
     console.error("[PDCQuiz AI OCR Error]", err);
     showToast(aiFeedback(err, "Không đọc được ảnh. Hãy chọn ảnh rõ hơn hoặc thử lại."), "danger");
   } finally {
-    if (btnRun) {
-      btnRun.disabled = false;
-      btnRun.innerHTML = origBtnHtml;
-    }
+    task.finish();
   }
 }
 
 // Hàm xử lý văn bản đề thi với Google Gemini, hỗ trợ soát lỗi, giải đề, và xử lý chia đợt thông minh cho đề dài
-async function callGeminiAiEnhancer(rawText, apiKey, taskType = "audit-correct") {
+async function callGeminiAiEnhancer(rawText, apiKey, taskType = "audit-correct", signal) {
   if (!apiKey || !apiKey.trim()) {
     throw new Error("Vui lòng nhập API Key của nhà cung cấp AI đang chọn!");
   }
@@ -1445,8 +1465,8 @@ async function callGeminiAiEnhancer(rawText, apiKey, taskType = "audit-correct")
   if (taskType === "tutor-custom") {
     return await executeSingleGeminiRequest(rawText, cleanKey, (statusMsg) => {
       const badge = document.getElementById("ai-tutor-model-badge");
-      if (badge) badge.textContent = statusMsg;
-    });
+      if (badge && !signal?.aborted) badge.textContent = statusMsg;
+    }, signal);
   }
 
   let promptInstruction = "";
@@ -1543,7 +1563,7 @@ Giải thích: [Lời giải chi tiết]
     const fullPrompt = `${promptInstruction}\n\nNỘI DUNG ĐỀ THI:\n${textWithoutHugeImages}`;
     enhancedOutput = await executeSingleGeminiRequest(fullPrompt, cleanKey, (statusMsg) => {
       if (loadingSub) loadingSub.textContent = statusMsg;
-    });
+    }, signal);
   } else {
     // Với đề thi dài (ví dụ 30, 50, 100 câu), xử lý chia đợt 12 câu để bảo toàn chất lượng và tránh quá tải token
     const batchSize = 12;
@@ -1551,6 +1571,7 @@ Giải thích: [Lời giải chi tiết]
     const enhancedChunks = [];
 
     for (let b = 0; b < totalBatches; b++) {
+      signal?.throwIfAborted();
       const chunkBlocks = blocks.slice(b * batchSize, (b + 1) * batchSize);
       const chunkText = chunkBlocks.join("\n\n");
       const progressMsg = `Đang xử lý đợt ${b + 1}/${totalBatches} (Câu ${b * batchSize + 1} - ${Math.min((b + 1) * batchSize, blocks.length)})...`;
@@ -1561,7 +1582,7 @@ Giải thích: [Lời giải chi tiết]
       const chunkPrompt = `${promptInstruction}\n\nNỘI DUNG ĐỀ THI (ĐỢT ${b + 1}/${totalBatches}):\n${chunkText}`;
       const resultChunk = await executeSingleGeminiRequest(chunkPrompt, cleanKey, (statusMsg) => {
         if (loadingSub) loadingSub.textContent = `${progressMsg} (${statusMsg})`;
-      });
+      }, signal);
       enhancedChunks.push(resultChunk.trim());
 
       if (b < totalBatches - 1) {

@@ -107,15 +107,50 @@ const Appearance = (() => {
     return "hue-rotate(" + Math.round(hue * 60 - 155) + "deg) saturate(" + Math.min(1.2, delta / 150) + ")";
   }
 
+  let colorFrame;
+  let previousColor;
+  function syncPalette(color) {
+    if (previousColor && color !== previousColor && typeof requestAnimationFrame === "function") {
+      root.toggleAttribute("data-color-update", true);
+      cancelAnimationFrame(colorFrame);
+      colorFrame = requestAnimationFrame(() => {
+        colorFrame = requestAnimationFrame(() => root.toggleAttribute("data-color-update", false));
+      });
+    }
+    previousColor = color;
+  }
+
+  let glassPreview = [];
+  function previewGlass() {
+    if (!glassPreview.length) {
+      glassPreview = Array.from(document.querySelectorAll(
+        ".main-header, #appearance-panel, .view.active .segmented, .modal-backdrop.open"
+      ));
+    }
+    for (const surface of glassPreview) {
+      surface.classList.add("glass-preview");
+      surface.style.setProperty("--preview-opacity", 100 - settings.transparency + "%");
+      surface.style.setProperty("--preview-blur", "blur(" + (18 - settings.transparency * .08) + "px)");
+    }
+  }
+
   function render() {
+    for (const surface of glassPreview) {
+      surface.classList.remove("glass-preview");
+      surface.style.removeProperty("--preview-opacity");
+      surface.style.removeProperty("--preview-blur");
+    }
+    glassPreview = [];
     const { palette, accent, intensity, transparency } = settings;
     const mono = palette === "mono";
     const dark = theme === "dark" || (theme === "system" && systemTheme.matches);
     const custom = !mono && accent !== defaults.accent;
-    root.dataset.theme = dark ? "dark" : "light";
+    syncPalette([dark, palette, accent, intensity].join("/"));
+    const mode = dark ? "dark" : "light";
+    if (root.dataset.theme !== mode) root.dataset.theme = mode;
     root.toggleAttribute("data-reduce-motion", settings.reduceMotion);
     root.toggleAttribute("data-solid", settings.solid);
-    root.dataset.palette = palette;
+    if (root.dataset.palette !== palette) root.dataset.palette = palette;
     root.toggleAttribute("data-custom", custom);
     const style = root.style;
     style.setProperty("--glass-opacity", 100 - transparency + "%");
@@ -191,7 +226,10 @@ const Appearance = (() => {
         panel.querySelector('output[for="' + range.id + '"]').value = value;
       }
     }
+    let rangeFrame = 0;
     function change(patch) {
+      cancelAnimationFrame(rangeFrame);
+      rangeFrame = 0;
       Object.assign(settings, patch);
       render();
       syncControls();
@@ -213,6 +251,7 @@ const Appearance = (() => {
     }
     for (const button of themes) {
       button.addEventListener("click", () => {
+        if (theme === button.dataset.modeTheme) return;
         theme = button.dataset.modeTheme;
         render();
         syncControls();
@@ -222,7 +261,25 @@ const Appearance = (() => {
       mode.addEventListener("click", () => change({ palette: mode.dataset.modePalette }));
     }
     for (const [key, range] of Object.entries(ranges)) {
-      range.addEventListener("input", () => change({ [key]: range.valueAsNumber }));
+      const output = panel.querySelector('output[for="' + range.id + '"]');
+      range.addEventListener("change", () => {
+        if (key === "transparency") {
+          cancelAnimationFrame(rangeFrame);
+          rangeFrame = 0;
+          render();
+        }
+      });
+      range.addEventListener("input", () => {
+        settings[key] = range.valueAsNumber;
+        const value = settings[key] + "%";
+        range.setAttribute("aria-valuetext", value);
+        output.value = value;
+        if (!rangeFrame) rangeFrame = requestAnimationFrame(() => {
+          rangeFrame = 0;
+          if (key === "transparency") previewGlass();
+          else render();
+        });
+      });
     }
     picker.addEventListener("input", () => change({ accent: picker.value }));
     code.addEventListener("focus", () => code.select());
@@ -260,6 +317,11 @@ const Appearance = (() => {
       PdcUI.dismiss(panel);
     });
     const commit = () => {
+      if (rangeFrame || glassPreview.length) {
+        cancelAnimationFrame(rangeFrame);
+        rangeFrame = 0;
+        render();
+      }
       save(themeKey, theme);
       save(settingsKey, JSON.stringify(settings));
     };

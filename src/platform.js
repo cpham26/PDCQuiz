@@ -44,22 +44,46 @@ function initPwaInstall() {
 
 // --- LEARNING ANALYTICS & PROGRESS ENGINE ---
 
-function getQuizHistory() {
+// Preserve the original bytes before replacing a partially readable list.
+function decodeRecords(raw, validate) {
+  if (raw === null) return { entries: [], damaged: false };
+  let list;
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.HISTORY);
-    const entries = raw ? JSON.parse(raw) : [];
-    return Array.isArray(entries) ? entries : [];
-  } catch (e) {
-    return [];
+    list = JSON.parse(raw);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
   }
+  if (!Array.isArray(list)) return { entries: [], damaged: true };
+  const entries = list.filter(validate);
+  return { entries, damaged: entries.length !== list.length };
+}
+
+function saveRecords(key, next, validate) {
+  const raw = localStorage.getItem(key);
+  if (decodeRecords(raw, validate).damaged) {
+    localStorage.setItem(key + "_recovery_" + Date.now(), raw);
+    showToast("Đã sao lưu dữ liệu gốc có bản ghi không đọc được.", "warning");
+  }
+  localStorage.setItem(key, JSON.stringify(next));
+}
+
+function validHistoryEntry(item) {
+  return !!item && typeof item === "object" && !Array.isArray(item) &&
+    [item.percent, item.score10, item.score].some(Number.isFinite) &&
+    ["score", "score10", "percent", "timeSpent", "correctCount", "total"].every(
+      key => item[key] == null || Number.isFinite(item[key])
+    );
+}
+
+function getQuizHistory() {
+  return decodeRecords(readPreference(STORAGE_KEYS.HISTORY), validHistoryEntry).entries;
 }
 
 function saveQuizHistory(record) {
   try {
     const history = getQuizHistory();
     history.unshift(record);
-    if (history.length > 100) history.pop();
-    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
+    saveRecords(STORAGE_KEYS.HISTORY, history.slice(0, 100), validHistoryEntry);
   } catch (e) {
     console.error("Lỗi lưu lịch sử", e);
     showToast("Chưa lưu được kết quả vào lịch sử trên thiết bị.", "warning");
@@ -68,7 +92,12 @@ function saveQuizHistory(record) {
 
 function clearQuizHistory() {
   if (confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử thi và thống kê không?")) {
-    localStorage.setItem(STORAGE_KEYS.HISTORY, "[]");
+    try {
+      saveRecords(STORAGE_KEYS.HISTORY, [], validHistoryEntry);
+    } catch {
+      showToast("Không thể cập nhật lịch sử trên thiết bị.", "warning");
+      return;
+    }
     renderAnalyticsModal();
     showToast("Đã xóa sạch lịch sử thi!", "info");
   }
@@ -128,7 +157,7 @@ function drawAnalyticsChart(history) {
   });
 
   const points = data.map((item, idx) => {
-    const score = Math.max(0, Math.min(10, item.score10 !== undefined ? item.score10 : (item.percent / 10)));
+    const score = Math.max(0, Math.min(10, item.score10 ?? item.score ?? item.percent / 10));
     const x = padLeft + (data.length === 1 ? 0.5 : idx / (data.length - 1)) * chartW;
     const y = padTop + chartH - (score / 10) * chartH;
     return { x, y, score, percent: item.percent, title: item.quizTitle };
@@ -186,7 +215,9 @@ function drawAnalyticsChart(history) {
 }
 
 function renderAnalyticsModal() {
-  const history = getQuizHistory();
+  const history = getQuizHistory().map(item => ({
+    ...item, percent: item.percent ?? Math.round((item.score10 ?? item.score) * 10)
+  }));
 
   const totalTestsEl = document.getElementById("kpi-total-tests");
   const avgScoreEl = document.getElementById("kpi-avg-score");
@@ -249,7 +280,7 @@ function renderAnalyticsModal() {
           </div>
           <div style="text-align: right; min-width: 75px;">
             <div style="font-weight: 800; font-size: 1.1rem; color: ${isPass ? 'var(--success)' : 'var(--danger)'};">
-              ${item.score10 !== undefined ? item.score10 : ((item.percent / 10).toFixed(1))}/10
+            ${item.score10 ?? item.score ?? (item.percent / 10).toFixed(1)}/10
             </div>
             <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">
               ${item.percent}%

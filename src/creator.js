@@ -5,8 +5,42 @@
 let manualQuestionsList = [];
 let manualTextSnapshot = null;
 
+// Chỉ tác vụ còn sở hữu bản nháp mới được thay nội dung hoặc điều khiển.
+let draftTask = null;
+
+function cancelDraftTask() {
+  draftTask?.cancel();
+}
+
+function beginDraftTask(cleanup, dialog) {
+  cancelDraftTask();
+  const input = document.getElementById("smart-text-input");
+  const original = input?.value;
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const task = {
+    signal: controller?.signal,
+    current: () => draftTask === task && input?.value === original &&
+      (!dialog || dialog.classList.contains("open")),
+    finish() {
+      if (draftTask !== task) return;
+      draftTask = null;
+      dialog?.removeEventListener("input", cancelDraftTask);
+      cleanup?.();
+    },
+    cancel() {
+      task.finish();
+      controller?.abort();
+    }
+  };
+  draftTask = task;
+  dialog?.addEventListener("input", cancelDraftTask);
+  return task;
+}
+
 // Đặt lại toàn bộ dữ liệu Creator về trạng thái ban đầu sạch sẽ như lúc vừa tải trang
 function resetCreatorForm() {
+  cancelDraftTask();
+  pdfImageRegistry.clear();
   const titleInput = document.getElementById("input-quiz-title");
   const catInput = document.getElementById("input-quiz-category");
   const timeInput = document.getElementById("input-quiz-time");

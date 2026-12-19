@@ -1,34 +1,34 @@
-// PDCQuiz - Network first, with a fallback for local application files.
+// PDCQuiz - Versioned offline application files.
 const CACHE_PREFIX = "pdcquiz-cache-";
 const LEGACY_CACHE_PREFIX = "novaquiz-cache-";
 // precache:start
-const CACHE_NAME = CACHE_PREFIX + "v4.5.0";
+const CACHE_NAME = CACHE_PREFIX + "v4.5.2";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
-  "./src/appearance.js?v=4.5.0",
-  "./src/styles/base.css?v=4.5.0",
-  "./src/styles/glass.css?v=4.5.0",
-  "./src/styles/creator.css?v=4.5.0",
-  "./src/styles/runner.css?v=4.5.0",
-  "./src/styles/dialogs.css?v=4.5.0",
-  "./src/styles/appearance.css?v=4.5.0",
-  "./src/styles/workspace.css?v=4.5.0",
-  "./src/core.js?v=4.5.0",
-  "./src/parser.js?v=4.5.0",
-  "./src/creator.js?v=4.5.0",
-  "./src/ai.js?v=4.5.0",
-  "./src/import.js?v=4.5.0",
-  "./src/runner.js?v=4.5.0",
-  "./src/results.js?v=4.5.0",
-  "./src/export.js?v=4.5.0",
-  "./src/platform.js?v=4.5.0",
-  "./src/motion.js?v=4.5.0",
-  "./src/app.js?v=4.5.0",
-  "./src/review.js?v=4.5.0",
-  "./src/generator.js?v=4.5.0",
-  "./src/interactions.js?v=4.5.0",
-  "./src/share.js?v=4.5.0",
+  "./src/appearance.js?v=4.5.2",
+  "./src/styles/base.css?v=4.5.2",
+  "./src/styles/glass.css?v=4.5.2",
+  "./src/styles/creator.css?v=4.5.2",
+  "./src/styles/runner.css?v=4.5.2",
+  "./src/styles/dialogs.css?v=4.5.2",
+  "./src/styles/appearance.css?v=4.5.2",
+  "./src/styles/workspace.css?v=4.5.2",
+  "./src/core.js?v=4.5.2",
+  "./src/parser.js?v=4.5.2",
+  "./src/creator.js?v=4.5.2",
+  "./src/ai.js?v=4.5.2",
+  "./src/import.js?v=4.5.2",
+  "./src/runner.js?v=4.5.2",
+  "./src/results.js?v=4.5.2",
+  "./src/export.js?v=4.5.2",
+  "./src/platform.js?v=4.5.2",
+  "./src/motion.js?v=4.5.2",
+  "./src/app.js?v=4.5.2",
+  "./src/review.js?v=4.5.2",
+  "./src/generator.js?v=4.5.2",
+  "./src/interactions.js?v=4.5.2",
+  "./src/share.js?v=4.5.2",
   "./manifest.json",
   "./assets/mark.svg",
   "./assets/mark-mono.svg",
@@ -67,28 +67,34 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Fetch: Network-First strategy (always get latest updates from server, fallback to cache if offline)
-self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== self.location.origin ||
+// Keep the installed shell coherent. Navigation discovers new versions online.
+// Query strings, including shared links, must never create new cache entries.
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
       !LOCAL_PATHS.has(url.pathname)) return;
-
-  event.respondWith(
-    fetch(event.request)
-      .then(async (networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          try {
-            const cache = await caches.open(CACHE_NAME);
-            await cache.put(event.request, networkResponse.clone());
-          } catch (err) {
-            console.warn("[PDCQuiz SW] Không thể cập nhật bộ nhớ đệm:", err);
-          }
-        }
-        return networkResponse;
-      })
-      .catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        return (await cache.match(event.request, { ignoreSearch: true })) || Response.error();
-      })
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    if (request.mode === "navigate") {
+      try {
+        const response = await fetch(request);
+        if (response.status < 500) return response;
+      } catch {
+        // The installed page also handles offline links with a query.
+      }
+      return await cache.match(request, { ignoreSearch: true }) || Response.error();
+    }
+    const local = await cache.match(request);
+    if (local) return local;
+    // During activation a document may still request the previous version's assets.
+    // Only the installed application paths above are eligible for offline fallback.
+    try {
+      const response = await fetch(request);
+      if (response.ok || !url.searchParams.has("v")) return response;
+      return await cache.match(request, { ignoreSearch: true }) || response;
+    } catch {
+      return await cache.match(request, { ignoreSearch: true }) || Response.error();
+    }
+  })());
 });

@@ -2,6 +2,13 @@
 // AI TUTOR & WRONG QUESTIONS REVIEW ENGINE
 // =============================================================================
 
+let tutorRequest;
+function closeTutor() {
+  tutorRequest?.abort();
+  tutorRequest = null;
+  document.getElementById("modal-ai-tutor").classList.remove("open");
+}
+
 async function openAiTutorForWrongQuestions() {
   const modal = document.getElementById("modal-ai-tutor");
   const modalBody = document.getElementById("ai-tutor-modal-body");
@@ -19,6 +26,8 @@ async function openAiTutorForWrongQuestions() {
     return;
   }
 
+  tutorRequest?.abort();
+  const session = AppState.session;
   modal.classList.add("open");
   const activeProvider = getActiveAiProvider();
   const savedKey = getSavedAiKey(activeProvider);
@@ -34,6 +43,9 @@ async function openAiTutorForWrongQuestions() {
   `;
 
   if (savedKey) {
+    const controller = new AbortController();
+    tutorRequest = controller;
+    const current = () => tutorRequest === controller && session === AppState.session && modal.classList.contains("open");
     try {
       const questionsPrompt = wrongItems.map((item, i) => {
         const q = item.q;
@@ -58,12 +70,16 @@ Học sinh vừa làm sai các câu hỏi sau trong bài thi. Hãy phân tích t
 DỮ LIỆU CÂU SAI:
 ${questionsPrompt}`;
 
-      const aiResponse = await callGeminiAiEnhancer(tutorPrompt, savedKey, "tutor-custom");
+      const aiResponse = await callGeminiAiEnhancer(tutorPrompt, savedKey, "tutor-custom", controller.signal);
+      if (!current()) return;
       renderAiTutorAnalysis(wrongItems, aiResponse);
       return;
     } catch (err) {
+      if (!current()) return;
       console.warn("AI Tutor call failed, falling back to local analysis:", err);
       showToast("Không kết nối được với AI. Đang dùng lời giải có sẵn.", "info");
+    } finally {
+      if (tutorRequest === controller) tutorRequest = null;
     }
   }
 
@@ -191,19 +207,20 @@ window.openAiTutorForWrongQuestions = openAiTutorForWrongQuestions;
 // =============================================================================
 
 // --- 1. SỔ TAY CÂU HỎI SAI (MISTAKE VAULT) ---
+function validMistake(item) {
+  return typeof item?.text === "string" && Array.isArray(item.options) &&
+    item.options.every(option => typeof option === "string") &&
+    Number.isInteger(item.correctIndex) && item.correctIndex >= 0 && item.correctIndex < item.options.length &&
+    (item.wrongCount == null || Number.isFinite(item.wrongCount));
+}
+
 function getMistakeVault() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MISTAKE_VAULT);
-    const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list : [];
-  } catch (e) {
-    return [];
-  }
+  return decodeRecords(readPreference(STORAGE_KEYS.MISTAKE_VAULT), validMistake).entries;
 }
 
 function saveMistakeVault(list) {
   try {
-    localStorage.setItem(STORAGE_KEYS.MISTAKE_VAULT, JSON.stringify(list));
+    saveRecords(STORAGE_KEYS.MISTAKE_VAULT, list, validMistake);
     updateMistakeVaultBadge();
     return true;
   } catch (e) {

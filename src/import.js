@@ -35,6 +35,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     return;
   }
 
+  const task = beginDraftTask();
   showToast(`Đang đọc tệp Word "${fileName}", quét hình ảnh & định dạng màu sắc...`, "info");
 
   try {
@@ -57,6 +58,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     const relsFile = zip.file("word/_rels/document.xml.rels");
     if (relsFile) {
       const relsXml = await relsFile.async("text");
+      if (!task.current()) return;
       const relRegex = /<Relationship\s+[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/gi;
       let rm;
       while ((rm = relRegex.exec(relsXml)) !== null) {
@@ -73,12 +75,14 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
           else if (ext === "svg") mime = "image/svg+xml";
           else if (ext === "webp") mime = "image/webp";
           const b64 = await mediaFile.async("base64");
+          if (!task.current()) return;
           mediaMap[rm[1]] = `data:${mime};base64,${b64}`;
         }
       }
     }
 
     const { body: xmlText, entries } = extractWordAnswerTable(await docXmlFile.async("text"));
+    if (!task.current()) return;
 
     // Lấy tùy chọn nhận diện định dạng từ giao diện
     const useColor = document.getElementById("docx-opt-color") ? document.getElementById("docx-opt-color").checked : true;
@@ -270,6 +274,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     // Đưa kết quả vào smart-text-input
     const textarea = document.getElementById("smart-text-input");
     if (textarea) {
+      pdfImageRegistry.clear();
       textarea.value = extractedText;
 
       // Chuyển sang tab Dán văn bản nhanh để người dùng xem preview
@@ -283,9 +288,8 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
         titleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
       }
 
-      updateSmartParsePreview();
-
       const parsed = parseRawQuestions(extractedText);
+      refreshSmartParsePreview(parsed);
       let toastMsg = `Đã đọc file Word! Nhận diện ${parsed.totalCount} câu hỏi (${detectedImagesCount} hình ảnh, ${detectedColoredOptionsCount} đáp án tô màu).`;
       if (sepApplied) {
         toastMsg += ` Tự động ghép ${sepResult.appliedCount} đáp án từ bảng đáp án riêng!`;
@@ -293,8 +297,11 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
       showToast(toastMsg, "success");
     }
   } catch (error) {
+    if (!task.current()) return;
     console.error("Lỗi đọc file Word:", error);
     showToast("Không thể đọc tệp Word. Vui lòng kiểm tra tệp .docx có bị hỏng không!", "danger");
+  } finally {
+    task.finish();
   }
 }
 
@@ -437,7 +444,16 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
   }
 
   showToast("Đang đọc PDF…", "info");
-
+  const task = beginDraftTask();
+  const images = new Map();
+  let loadingTask;
+  let destruction;
+  function releasePdf() {
+    if (loadingTask) {
+      destruction ??= loadingTask.destroy().catch(error => console.warn("Không thể đóng PDF", error));
+    }
+    return destruction;
+  }
   try {
     if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
       pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js";
@@ -455,7 +471,9 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
       throw new Error("Không thể đọc định dạng dữ liệu PDF");
     }
 
-    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    if (!task.current()) return;
+    loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    task.signal?.addEventListener("abort", releasePdf, { once: true });
     const pdfDoc = await loadingTask.promise;
     const numPages = pdfDoc.numPages;
 
@@ -463,6 +481,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     const questionImageMap = new Map();
 
     for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+      if (!task.current()) return;
       const page = await pdfDoc.getPage(pageNum);
 
       const viewport = page.getViewport({ scale: 1.0 });
@@ -471,6 +490,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
 
       // 1. Trích xuất văn bản từ trang
       const textContent = await page.getTextContent();
+      if (!task.current()) return;
       const rawItems = textContent.items || [];
 
       // Lọc bỏ Header / Footer / Số trang ở mép trên và dưới trang
@@ -644,7 +664,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
                         const dataUrl = convertPdfImageToDataUrl(imgObj);
                         if (dataUrl) {
                           const imgToken = `pdf_img_q${curQ}_${questionImageMap.get(curQ)?.length || 0}`;
-                          pdfImageRegistry.set(imgToken, dataUrl);
+                          images.set(imgToken, dataUrl);
                           if (!questionImageMap.has(curQ)) {
                             questionImageMap.set(curQ, [imgToken]);
                           } else {
@@ -670,9 +690,11 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
         console.warn(`Lỗi trích xuất ảnh trang ${pageNum}:`, errImg);
       }
 
+      page.cleanup();
       // Nhường luồng cho giao diện trình duyệt để tránh lag/treo
       await new Promise(r => setTimeout(r, 0));
     }
+    if (!task.current()) return;
 
     // Chèn các thẻ token [HINHANH:pdf_img_...] vào đúng vị trí câu hỏi (siêu nhẹ, không làm nặng DOM)
     for (const [qNum, tokens] of questionImageMap.entries()) {
@@ -699,6 +721,8 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     // 3. Đưa vào textarea và cập nhật giao diện
     const textarea = document.getElementById("smart-text-input");
     if (textarea) {
+      pdfImageRegistry.clear();
+      for (const [token, data] of images) pdfImageRegistry.set(token, data);
       textarea.value = extractedText;
 
       const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
@@ -710,9 +734,8 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
         titleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
       }
 
-      updateSmartParsePreview();
-
       const parsed = parseRawQuestions(extractedText);
+      refreshSmartParsePreview(parsed);
       let toastMsg = `Đã đọc thành công tệp PDF! Nhận diện ${parsed.totalCount} câu hỏi.`;
       if (questionImageMap.size > 0) {
         toastMsg += ` (Giữ nguyên ${questionImageMap.size} ảnh/code snippet minh họa!)`;
@@ -723,8 +746,13 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
       showToast(toastMsg, "success");
     }
   } catch (err) {
+    if (!task.current()) return;
     console.error("Lỗi đọc PDF:", err);
     showToast("Không đọc được PDF. Hãy chọn tệp có thể bôi đen văn bản hoặc quét ảnh từng trang.", "danger");
+  } finally {
+    task.signal?.removeEventListener("abort", releasePdf);
+    task.finish();
+    await releasePdf();
   }
 }
 
@@ -750,8 +778,15 @@ function handleFileUpload(file) {
   }
 
   const reader = new FileReader();
-
+  const task = beginDraftTask();
+  task.signal?.addEventListener("abort", () => reader.abort(), { once: true });
+  reader.onerror = () => {
+    if (task.current()) showToast("Không thể đọc tệp. Hãy kiểm tra quyền truy cập và thử lại.", "danger");
+    task.finish();
+  };
+  reader.onloadend = () => task.finish();
   reader.onload = function(e) {
+    if (!task.current()) return;
     const content = e.target.result;
 
     if (fileName.endsWith(".json")) {
@@ -776,6 +811,7 @@ function handleFileUpload(file) {
       // .txt or .csv text parsing
       const textarea = document.getElementById("smart-text-input");
       if (textarea) {
+      pdfImageRegistry.clear();
         textarea.value = content;
         // switch tab to smart paste
         const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');

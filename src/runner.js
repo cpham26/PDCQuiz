@@ -221,7 +221,9 @@ function startQuizSession() {
 
 function stopRunnerTimers() {
   const session = AppState.session;
-  clearInterval(session.timerInterval);
+  clearTimeout(session.timerInterval);
+  session.startedAt = session.survivalDeadline = null;
+  if (session.feedbackFrame) cancelAnimationFrame(session.feedbackFrame);
   clearInterval(session.survivalTimerInterval);
   clearTimeout(session.survivalAdvanceTimer);
   session.timerInterval = null;
@@ -243,6 +245,8 @@ function initRunnerSession(config) {
     category: config.category,
     questions: config.questions,
     userAnswers: {},
+    answeredCount: 0,
+    practiceCorrect: 0,
     flags: new Set(),
     currentIndex: 0,
     durationMinutes: config.durationMinutes,
@@ -360,63 +364,86 @@ function initRunnerSession(config) {
   startTimer();
 }
 
-function startTimer() {
-  const timerDisplay = document.getElementById("quiz-timer-display");
-  const timerBox = document.getElementById("quiz-timer-container");
-
-  function updateDisplay() {
-    let displaySec = 0;
-    if (AppState.session.mode === "EXAM") {
-      displaySec = Math.max(0, AppState.session.timeRemaining);
-      // Warning if < 3 minutes
-      if (displaySec <= 180 && displaySec > 0) {
-        timerBox.classList.add("timer-warning");
-      } else {
-        timerBox.classList.remove("timer-warning");
-      }
-    } else {
-      displaySec = AppState.session.timeSpent;
-    }
-
-    const mins = Math.floor(displaySec / 60);
-    const secs = displaySec % 60;
-    timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+// Các callback nền có thể bị trì hoãn. Đồng hồ luôn tính lại từ mốc của phiên.
+function syncRunnerClock(session = AppState.session, now = performance.now()) {
+  if (session !== AppState.session || session.startedAt == null || session.isSubmitted) return false;
+  const elapsed = Math.max(0, Math.floor((now - session.startedAt) / 1000));
+  const exam = session.mode === "EXAM";
+  const duration = session.durationMinutes * 60;
+  session.timeSpent = exam ? Math.min(duration, elapsed) : elapsed;
+  if (exam) session.timeRemaining = Math.max(0, duration - elapsed);
+  const seconds = exam ? session.timeRemaining : elapsed;
+  if (session.mode !== "SURVIVAL" && !document.hidden && seconds !== session.displayedSeconds) {
+    session.displayedSeconds = seconds;
+    const display = document.getElementById("quiz-timer-display");
+    const minutes = String(Math.floor(seconds / 60)).padStart(2, "0");
+    if (display) display.textContent = minutes + ":" + String(seconds % 60).padStart(2, "0");
+    document.getElementById("quiz-timer-container")?.classList.toggle("timer-warning", exam && seconds <= 180 && seconds > 0);
   }
-
-  updateDisplay();
-
-  AppState.session.timerInterval = setInterval(() => {
-    AppState.session.timeSpent++;
-
-    if (AppState.session.mode === "EXAM") {
-      AppState.session.timeRemaining--;
-      updateDisplay();
-
-      if (AppState.session.timeRemaining <= 0) {
-        clearInterval(AppState.session.timerInterval);
-        showToast("Hết giờ làm bài! Hệ thống tự động nộp bài thi.", "danger");
-        submitQuiz(true);
-      }
-    } else {
-      updateDisplay();
+  if (exam && !seconds) {
+    showToast("Hết giờ. Bài đã được nộp tự động.", "warning");
+    submitQuiz(true);
+    return false;
+  }
+  if (session.survivalDeadline != null) {
+    const remaining = Math.max(0, Math.ceil((session.survivalDeadline - now) / 1000));
+    if (remaining !== session.survivalQuestionTimer) {
+      session.survivalQuestionTimer = remaining;
+      if (!document.hidden) updateSurvivalHUD(true);
     }
-  }, 1000);
+    if (remaining === 0) {
+      session.survivalDeadline = null;
+      handleSurvivalTimeout();
+      return false;
+    }
+  }
+  return true;
 }
 
-function loadQuestion(index) {
+function scheduleRunnerClock(session) {
+  clearTimeout(session.timerInterval);
+  session.timerInterval = null;
+  if (session.startedAt == null || session.isSubmitted || session !== AppState.session) return;
+  const now = performance.now();
+  if (!syncRunnerClock(session, now)) return;
+  let next;
+  if (session.mode === "SURVIVAL") {
+    if (session.survivalDeadline == null) return;
+    next = session.survivalDeadline - (document.hidden ? 0 : (session.survivalQuestionTimer - 1) * 1000);
+  } else if (document.hidden) {
+    if (session.mode !== "EXAM") return;
+    next = session.startedAt + session.durationMinutes * 60000;
+  } else next = session.startedAt + (session.timeSpent + 1) * 1000;
+  session.timerInterval = setTimeout(() => scheduleRunnerClock(session), Math.max(1, Math.ceil(next - now)));
+}
+
+function startTimer() {
+  const session = AppState.session;
+  session.startedAt = performance.now();
+  scheduleRunnerClock(session);
+}
+
+document.addEventListener("visibilitychange", () => {
+  const session = AppState.session;
+  if (session.startedAt == null) return;
+  scheduleRunnerClock(session);
+  if (!document.hidden && session.survivalDeadline != null) updateSurvivalHUD(true);
+});
+
+function loadQuestion(index, advanceSurvival = false) {
   const questions = AppState.session.questions;
   if (AppState.session.isSubmitted || index < 0 || index >= questions.length) return;
   // Sinh tồn chỉ chuyển câu sau khi trả lời hoặc hết thời gian.
-  if (AppState.session.mode === "SURVIVAL" && index !== AppState.session.currentIndex) return;
+  if (AppState.session.mode === "SURVIVAL" && index !== AppState.session.currentIndex && !advanceSurvival) return;
+  if (AppState.session.displayedIndex === index) return;
+  AppState.session.displayedIndex = index;
   cancelAutoAdvance();
 
   const previous = AppState.session.currentIndex;
   AppState.session.currentIndex = index;
   const q = questions[index];
-  const isPractice = AppState.session.mode === "PRACTICE";
   const isSurvival = AppState.session.mode === "SURVIVAL";
   const hasAnswered = AppState.session.userAnswers[index] !== undefined;
-  const userAnswer = AppState.session.userAnswers[index];
 
   // Update counters
   const curIdxEl = document.getElementById("current-question-index");
@@ -441,19 +468,13 @@ function loadQuestion(index) {
     }
   }
 
-  // Flag button state
-  const flagBtn = document.getElementById("btn-flag-question");
-  const flagText = document.getElementById("flag-btn-text");
-  const isFlagged = AppState.session.flags.has(index);
-  if (flagBtn) {
-    flagBtn.classList.toggle("flagged", isFlagged);
-    flagText.textContent = isFlagged ? "Đã cắm cờ" : "Đặt cờ";
-  }
+  updateFlagButton(index);
 
   // Sticky Note for current question
   const noteBtn = document.getElementById("btn-toggle-note");
   const noteInput = document.getElementById("sticky-note-input");
-  const currentNote = getQuestionNote(AppState.session.quizId, q.id, index);
+  const notes = readQuestionNotes();
+  const currentNote = getQuestionNote(AppState.session.quizId, q.id, index, notes);
   if (noteInput) noteInput.value = currentNote;
   if (noteBtn) noteBtn.classList.toggle("has-note", !!currentNote);
 
@@ -470,91 +491,95 @@ function loadQuestion(index) {
     }
   }
 
-  // Render question text
-  const textEl = document.getElementById("question-text-content");
-  if (textEl) textEl.textContent = q.text;
-
-  // Render question image if present
-  const imgBox = document.getElementById("question-image-box");
-  const imgEl = document.getElementById("question-img-el");
-  renderQuestionImages(q, imgBox, imgEl);
-
-  // Render options
-  const optionsContainer = document.getElementById("options-container");
-  if (optionsContainer) {
-    const showFeedback = (isPractice || isSurvival) && hasAnswered;
-    optionsContainer.innerHTML = q.options.map((opt, optIdx) => {
-      const letter = String.fromCharCode(65 + optIdx);
-      const isSelected = userAnswer === optIdx;
-
-      let extraClasses = "";
-      if (isSelected) extraClasses += " selected";
-
-      if (showFeedback) {
-        extraClasses += " locked";
-        if (optIdx === q.correctIndex) {
-          extraClasses += " correct-choice";
-        } else if (isSelected && optIdx !== q.correctIndex) {
-          extraClasses += " wrong-choice";
-        }
+  if (AppState.session.isFlashcard) {
+    updateFlashcardContent(q);
+  } else {
+    const textEl = document.getElementById("question-text-content");
+    textEl.textContent = q.text;
+    renderQuestionImages(q, document.getElementById("question-image-box"), document.getElementById("question-img-el"));
+    const container = document.getElementById("options-container");
+    // Giữ nguyên nút, tiêu điểm và vùng bấm khi chỉ đổi nội dung câu.
+    while (container.children.length > q.options.length) container.lastElementChild.remove();
+    q.options.forEach((option, i) => {
+      let button = container.children[i];
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "option-btn";
+        const letter = document.createElement("div");
+        letter.className = "option-letter";
+        letter.textContent = String.fromCharCode(65 + i);
+        const label = document.createElement("div");
+        label.style.flex = "1";
+        button.append(letter, label);
+        button.addEventListener("click", () => selectOption(AppState.session.currentIndex, i));
+        container.append(button);
       }
-
-      return `
-        <button class="option-btn ${extraClasses}" aria-pressed="${isSelected}" onclick="selectOption(${index}, ${optIdx})">
-          <div class="option-letter">${letter}</div>
-          <div style="flex: 1;">${escapeHtml(opt)}</div>
-          ${showFeedback && optIdx === q.correctIndex ? `<span role="img" aria-label="Đáp án đúng" style="color: var(--success);"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>` : ''}
-          ${showFeedback && isSelected && optIdx !== q.correctIndex ? `<span role="img" aria-label="Trả lời sai" style="color: var(--danger);"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></span>` : ''}
-        </button>
-      `;
-    }).join("");
+      button.children[1].textContent = option;
+    });
+    renderMathInElementSafe(textEl);
+    renderMathInElementSafe(container);
+    updateAnswerFeedback(true);
   }
+  updatePaletteCellStatus(previous, notes);
+  if (isSurvival && !hasAnswered && AppState.session.survivalDeadline == null) startSurvivalQuestionTimer();
+  if (typeof PdcUI !== "undefined") PdcUI.question(index, previous);
+}
 
-  // Explanation box (Practice mode)
-  const explContainer = document.getElementById("explanation-container");
-  const explText = document.getElementById("explanation-text-content");
-  if (explContainer) {
-    if (isPractice && hasAnswered && q.explanation) {
-      explContainer.style.display = "block";
-      explText.textContent = q.explanation;
-    } else {
-      explContainer.style.display = "none";
+function updateAnswerFeedback(changedQuestion = false) {
+  const {mode, questions, currentIndex, userAnswers} = AppState.session;
+  const q = questions[currentIndex];
+  const choice = userAnswers[currentIndex];
+  const locked = mode !== "EXAM" && choice !== undefined;
+  const options = document.getElementById("options-container");
+  const session = AppState.session;
+  if (session.feedbackFrame) cancelAnimationFrame(session.feedbackFrame);
+  options.classList.toggle("changing-question", changedQuestion);
+  if (changedQuestion) {
+    session.feedbackFrame = requestAnimationFrame(() => {
+      session.feedbackFrame = requestAnimationFrame(() => {
+        session.feedbackFrame = null;
+        options.classList.remove("changing-question");
+      });
+    });
+  }
+  Array.from(options.children).forEach((button, i) => {
+    const selected = i === choice;
+    const correct = locked && i === q.correctIndex;
+    const wrong = locked && selected && !correct;
+    button.classList.toggle("selected", selected);
+    button.classList.toggle("locked", locked);
+    button.classList.toggle("correct-choice", correct);
+    button.classList.toggle("wrong-choice", wrong);
+    button.setAttribute("aria-pressed", String(selected));
+    button.setAttribute("aria-disabled", String(locked));
+    button.children[2]?.remove();
+    if (correct || wrong) {
+      const icon = document.createElement("span");
+      icon.setAttribute("role", "img");
+      icon.setAttribute("aria-label", correct ? "Đáp án đúng" : "Trả lời sai");
+      icon.style.color = correct ? "var(--success)" : "var(--danger)";
+      icon.innerHTML = '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+        (correct ? "m5 12 4 4L19 6" : "m6 6 12 12M18 6 6 18") + '"/></svg>';
+      button.append(icon);
     }
+  });
+  const explanation = document.getElementById("explanation-container");
+  const show = mode === "PRACTICE" && locked && q.explanation;
+  explanation.style.display = show ? "block" : "none";
+  if (show) {
+    const text = document.getElementById("explanation-text-content");
+    text.textContent = q.explanation;
+    renderMathInElementSafe(text);
   }
-
-  // Ensure current mode view is active
-  const standardView = document.getElementById("standard-question-view");
-  const flashcardView = document.getElementById("flashcard-view");
-  if (standardView && flashcardView) {
-    if (AppState.session.isFlashcard) {
-      standardView.style.display = "none";
-      flashcardView.style.display = "block";
-    } else {
-      standardView.style.display = "block";
-      flashcardView.style.display = "none";
-    }
-  }
-
-  // Update Flashcard content
-  updateFlashcardContent(q);
-
-  // Update palette highlight
-  updatePaletteCellStatus();
-
-  // Survival question countdown
-  if (isSurvival && !hasAnswered && !AppState.session.survivalTimerInterval) {
-    startSurvivalQuestionTimer();
-  }
-
-  // Render Math / Chemistry formulas if KaTeX is present
-  renderMathInElementSafe(document.querySelector('.question-card-main'));
-  if (typeof PdcUI !== 'undefined') PdcUI.question(index, previous);
 }
 
 function selectOption(qIndex, optionIndex) {
   const q = AppState.session.questions[qIndex];
   if (AppState.session.isSubmitted || qIndex !== AppState.session.currentIndex || !q ||
       !Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= q.options.length) return;
+  if (AppState.session.startedAt != null && !syncRunnerClock()) return;
+  if (AppState.session.userAnswers[qIndex] === optionIndex) return;
   const isPractice = AppState.session.mode === "PRACTICE";
   const isSurvival = AppState.session.mode === "SURVIVAL";
   const hasAnswered = AppState.session.userAnswers[qIndex] !== undefined;
@@ -562,7 +587,7 @@ function selectOption(qIndex, optionIndex) {
   // In practice or survival mode, once answered, lock option clicks
   if ((isPractice || isSurvival) && hasAnswered) return;
 
-  AppState.session.userAnswers[qIndex] = optionIndex;
+  recordAnswer(qIndex, optionIndex);
 
   const isCorrect = optionIndex === q.correctIndex;
 
@@ -573,6 +598,7 @@ function selectOption(qIndex, optionIndex) {
 
   if (isPractice) {
     if (isCorrect) {
+      AppState.session.practiceCorrect++;
       playSound("correct");
     } else {
       playSound("wrong");
@@ -581,8 +607,8 @@ function selectOption(qIndex, optionIndex) {
     playSound("click");
   }
 
-  // Re-render current question view
-  loadQuestion(qIndex);
+  updateAnswerFeedback();
+  updatePaletteCellStatus();
 
   // Cập nhật thống kê đúng / sai tức thì cho chế độ Ôn tập
   if (isPractice) {
@@ -602,19 +628,8 @@ function updatePracticeStats() {
   }
   practiceStatsEl.style.display = "inline-flex";
 
-  let correct = 0;
-  let wrong = 0;
-  const questions = AppState.session.questions || [];
-  for (let i = 0; i < questions.length; i++) {
-    const ans = AppState.session.userAnswers[i];
-    if (ans !== undefined) {
-      if (ans === questions[i].correctIndex) {
-        correct++;
-      } else {
-        wrong++;
-      }
-    }
-  }
+  const correct = AppState.session.practiceCorrect;
+  const wrong = AppState.session.answeredCount - correct;
 
   const cEl = document.getElementById("practice-correct-count");
   const wEl = document.getElementById("practice-wrong-count");
@@ -638,16 +653,14 @@ function restartCurrentQuizSession() {
 // =============================================================================
 
 function initAutoAdvanceSetting() {
-  const saved = localStorage.getItem(STORAGE_KEYS.AUTO_ADVANCE);
-  AppState.autoAdvance = saved !== null ? saved : "1.5";
+  const saved = readPreference(STORAGE_KEYS.AUTO_ADVANCE);
+  AppState.autoAdvance = ["off", "0", "0.5", "1", "1.5", "2", "3", "5"].includes(saved) ? saved : "1.5";
   updateAutoAdvanceUI(AppState.autoAdvance);
 }
 
 function setAutoAdvanceSetting(val) {
   AppState.autoAdvance = String(val);
-  try {
-    localStorage.setItem(STORAGE_KEYS.AUTO_ADVANCE, AppState.autoAdvance);
-  } catch (e) {}
+  writePreference(STORAGE_KEYS.AUTO_ADVANCE, AppState.autoAdvance);
 
   updateAutoAdvanceUI(AppState.autoAdvance);
   cancelAutoAdvance();
@@ -718,10 +731,11 @@ function triggerAutoAdvance(qIndex) {
     indicator.style.display = "flex";
   }
 
-  if (progressLine) {
-    progressLine.style.animation = "none";
-    void progressLine.offsetWidth; // Force reflow to restart animation
-    progressLine.style.animation = `advanceProgressLine ${delaySec}s linear forwards`;
+  if (progressLine && PdcUI.canMove()) {
+    AppState.session.progressAnimation = progressLine.animate(
+      [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }],
+      { duration: delaySec * 1000, fill: "forwards" }
+    );
   }
 
   AppState.session.autoAdvanceTimer = setTimeout(() => {
@@ -737,10 +751,18 @@ function cancelAutoAdvance() {
   }
   const indicator = document.getElementById("auto-advance-indicator");
   if (indicator) indicator.style.display = "none";
-  const progressLine = document.getElementById("auto-advance-progress-line");
-  if (progressLine) {
-    progressLine.style.animation = "none";
+  if (AppState.session?.progressAnimation) {
+    AppState.session.progressAnimation.cancel();
+    AppState.session.progressAnimation = null;
   }
+}
+
+function updateFlagButton(index) {
+  const flagged = AppState.session.flags.has(index);
+  const btn = document.getElementById("btn-flag-question");
+  btn.classList.toggle("flagged", flagged);
+  btn.setAttribute("aria-pressed", String(flagged));
+  document.getElementById("flag-btn-text").textContent = flagged ? "Đã cắm cờ" : "Đặt cờ";
 }
 
 function toggleFlagCurrentQuestion() {
@@ -752,7 +774,8 @@ function toggleFlagCurrentQuestion() {
     AppState.session.flags.add(idx);
     showToast(`Đã cắm cờ câu ${idx + 1} để xem lại sau!`);
   }
-  loadQuestion(idx);
+  updateFlagButton(idx);
+  updatePaletteCellStatus();
 }
 
 // Palette Sidebar
@@ -764,65 +787,69 @@ function renderPalette() {
   const total = AppState.session.questions.length;
   if (progressBadge) progressBadge.textContent = `0 / ${total}`;
 
+  container.onclick = event => {
+    const cell = event.target.closest("button[data-index]");
+    if (cell && !cell.disabled) loadQuestion(Number(cell.dataset.index));
+  };
   container.innerHTML = AppState.session.questions.map((_, idx) => {
     if (AppState.session.mode === "SURVIVAL") {
       return `<button type="button" disabled class="palette-cell" id="palette-cell-${idx}" style="cursor: default;">${idx + 1}</button>`;
     }
-    return `<button type="button" class="palette-cell" id="palette-cell-${idx}" onclick="loadQuestion(${idx})" title="Câu ${idx + 1}" aria-label="Câu ${idx + 1}">${idx + 1}</button>`;
+    return `<button type="button" class="palette-cell" id="palette-cell-${idx}" data-index="${idx}" title="Câu ${idx + 1}" aria-label="Câu ${idx + 1}">${idx + 1}</button>`;
   }).join("");
 
-  updatePaletteCellStatus();
+  const notes = readQuestionNotes();
+  AppState.session.questions.forEach((_, index) => updatePaletteCell(index, notes));
+  updateProgress();
 }
 
-function updatePaletteCellStatus() {
-  const total = AppState.session.questions.length;
-  let answeredCount = 0;
-  const isPractice = AppState.session.mode !== "EXAM";
+function updatePaletteCell(i, notes) {
+  const cell = document.getElementById("palette-cell-" + i);
+  const { questions, quizId, currentIndex, userAnswers, flags, mode } = AppState.session;
+  const q = questions[i];
+  if (!cell || !q) return;
 
-  for (let i = 0; i < total; i++) {
-    const cell = document.getElementById(`palette-cell-${i}`);
-    if (!cell) continue;
+  const current = i === currentIndex;
+  cell.classList.toggle("current", current);
+  if (current) cell.setAttribute("aria-current", "step");
+  else cell.removeAttribute("aria-current");
 
-    cell.className = "palette-cell";
+  const answered = userAnswers[i] !== undefined;
+  const feedback = mode !== "EXAM" && answered;
+  const correct = userAnswers[i] === q.correctIndex;
+  const hasNote = !!notes[getQuestionNoteKey(quizId, q.id, i)];
+  cell.classList.toggle("answered", answered && !feedback);
+  cell.classList.toggle("correct", feedback && correct);
+  cell.classList.toggle("wrong", feedback && !correct);
+  cell.classList.toggle("flagged", flags.has(i));
+  cell.classList.toggle("has-note", hasNote);
+  const state = !answered ? "Chưa làm" : !feedback ? "Đã làm" : correct ? "Đúng" : "Sai";
+  cell.setAttribute("aria-label", "Câu " + (i + 1) + ", " + state + (flags.has(i) ? ", đặt cờ" : "") + (hasNote ? ", có ghi chú" : ""));
+}
 
-    if (i === AppState.session.currentIndex) {
-      cell.classList.add("current");
-      cell.setAttribute("aria-current", "step");
-    } else {
-      cell.removeAttribute("aria-current");
-    }
+function updatePaletteCellStatus(previous, notes = readQuestionNotes()) {
+  const i = AppState.session.currentIndex;
+  if (previous != null && previous !== i) updatePaletteCell(previous, notes);
+  updatePaletteCell(i, notes);
+  updateProgress();
+}
 
-    const hasAnswered = AppState.session.userAnswers[i] !== undefined;
-    if (hasAnswered) {
-      answeredCount++;
-      if (isPractice) {
-        const isCorrect = AppState.session.userAnswers[i] === AppState.session.questions[i].correctIndex;
-        cell.classList.add(isCorrect ? "correct" : "wrong");
-      } else {
-        cell.classList.add("answered");
-      }
-    }
+function updateProgress() {
+  const { questions, answeredCount } = AppState.session;
+  const total = questions.length;
+  const badge = document.getElementById("palette-progress-badge");
+  const text = answeredCount + " / " + total;
+  if (badge && badge.textContent === text && AppState.session.progressDrawn) return;
+  if (badge) badge.textContent = text;
+  const fill = document.getElementById("answer-progress");
+  if (fill) fill.style.transform = "scaleX(" + (total ? answeredCount / total : 0) + ")";
+  AppState.session.progressDrawn = true;
+}
 
-    if (AppState.session.flags.has(i)) {
-      cell.classList.add("flagged");
-    }
-
-    // Ghi chú và trạng thái cho trình đọc màn hình.
-    const q = AppState.session.questions[i];
-    const hasNote = !!getQuestionNote(AppState.session.quizId, q?.id, i);
-    if (hasNote) {
-      cell.classList.add("has-note");
-    }
-    const state = !hasAnswered ? "Chưa làm" : !isPractice ? "Đã làm" : cell.classList.contains("correct") ? "Đúng" : "Sai";
-    cell.setAttribute("aria-label", "Câu " + (i + 1) + ", " + state + (AppState.session.flags.has(i) ? ", đặt cờ" : "") + (hasNote ? ", có ghi chú" : ""));
-  }
-
-  const progressBadge = document.getElementById("palette-progress-badge");
-  if (progressBadge) {
-    progressBadge.textContent = `${answeredCount} / ${total}`;
-    const fill = document.getElementById("answer-progress");
-    if (fill) fill.style.transform = "scaleX(" + (total ? answeredCount / total : 0) + ")";
-  }
+function recordAnswer(index, choice) {
+  const session = AppState.session;
+  if (session.userAnswers[index] === undefined) session.answeredCount++;
+  session.userAnswers[index] = choice;
 }
 
 // =============================================================================
@@ -830,35 +857,28 @@ function updatePaletteCellStatus() {
 // =============================================================================
 
 function startSurvivalQuestionTimer() {
-  if (AppState.session.mode !== "SURVIVAL") return;
-  clearInterval(AppState.session.survivalTimerInterval);
-
-  AppState.session.survivalQuestionTimer = AppState.session.survivalNextTime || 15;
-  AppState.session.survivalQuestionLimit = AppState.session.survivalQuestionTimer;
-  AppState.session.survivalNextTime = 0;
+  const session = AppState.session;
+  if (session.mode !== "SURVIVAL") return;
+  session.survivalQuestionTimer = session.survivalNextTime || 15;
+  session.survivalQuestionLimit = session.survivalQuestionTimer;
+  session.survivalNextTime = 0;
+  session.survivalDeadline = performance.now() + session.survivalQuestionLimit * 1000;
   updateSurvivalHUD();
-
-  AppState.session.survivalTimerInterval = setInterval(() => {
-    AppState.session.survivalQuestionTimer--;
-    updateSurvivalHUD();
-
-    if (AppState.session.survivalQuestionTimer <= 0) {
-      clearInterval(AppState.session.survivalTimerInterval);
-      handleSurvivalTimeout();
-    }
-  }, 1000);
+  if (session.startedAt != null) scheduleRunnerClock(session);
 }
 
 function handleSurvivalTimeout() {
   const index = AppState.session.currentIndex;
-  AppState.session.userAnswers[index] = -1;
+  recordAnswer(index, -1);
   handleSurvivalAnswer(index, false, true);
 }
 
 function handleSurvivalAnswer(qIndex, isCorrect, timedOut = false) {
-  loadQuestion(qIndex);
-  clearInterval(AppState.session.survivalTimerInterval);
-  AppState.session.survivalTimerInterval = null;
+  clearTimeout(AppState.session.timerInterval);
+  AppState.session.timerInterval = null;
+  AppState.session.survivalDeadline = null;
+  updateAnswerFeedback();
+  updatePaletteCellStatus();
 
   if (isCorrect) {
     playSound("correct");
@@ -893,31 +913,33 @@ function handleSurvivalAnswer(qIndex, isCorrect, timedOut = false) {
 
   const session = AppState.session;
   session.survivalAdvanceTimer = setTimeout(() => {
+    if (session !== AppState.session || session.isSubmitted || session.currentIndex !== qIndex) return;
     if (session.survivalLives <= 0) return endSurvivalGame(false);
     if (qIndex + 1 >= session.questions.length) return endSurvivalGame(true);
-    session.currentIndex = qIndex + 1;
-    loadQuestion(session.currentIndex);
+    loadQuestion(qIndex + 1, true);
   }, isCorrect ? 600 : 800);
 }
 
-function updateSurvivalHUD() {
+function updateSurvivalHUD(timerOnly = false) {
   const container = document.getElementById("survival-hud-container");
   if (!container || AppState.session.mode !== "SURVIVAL") return;
 
-  const lives = AppState.session.survivalLives;
-  for (let i = 1; i <= 3; i++) {
-    const heart = document.getElementById(`heart-${i}`);
-    if (heart) {
-      heart.textContent = i <= lives ? "♥︎" : "♡";
-      heart.classList.toggle("lost", i > lives);
+  if (!timerOnly) {
+    const lives = AppState.session.survivalLives;
+    for (let i = 1; i <= 3; i++) {
+      const heart = document.getElementById(`heart-${i}`);
+      if (heart) {
+        heart.textContent = i <= lives ? "♥︎" : "♡";
+        heart.classList.toggle("lost", i > lives);
+      }
     }
+
+    const comboEl = document.getElementById("survival-combo-text");
+    if (comboEl) comboEl.textContent = `Combo x${AppState.session.survivalCombo}`;
+
+    const scoreEl = document.getElementById("survival-score-val");
+    if (scoreEl) scoreEl.textContent = AppState.session.survivalScore;
   }
-
-  const comboEl = document.getElementById("survival-combo-text");
-  if (comboEl) comboEl.textContent = `Combo x${AppState.session.survivalCombo}`;
-
-  const scoreEl = document.getElementById("survival-score-val");
-  if (scoreEl) scoreEl.textContent = AppState.session.survivalScore;
 
   const timeNum = document.getElementById("survival-time-num");
   const timeBar = document.getElementById("survival-timer-bar-el");
@@ -925,7 +947,7 @@ function updateSurvivalHUD() {
   if (timeNum) timeNum.textContent = `${t}s`;
   if (timeBar) {
     const pct = Math.min(100, Math.max(0, (t / (AppState.session.survivalQuestionLimit || 15)) * 100));
-    timeBar.style.width = `${pct}%`;
+    timeBar.style.transform = "scaleX(" + pct / 100 + ")";
     timeBar.classList.toggle("danger", t <= 5);
   }
 }
@@ -940,19 +962,14 @@ function endSurvivalGame(completedAll = false) {
   const maxCombo = AppState.session.survivalMaxCombo;
   const survived = AppState.session.survivalSurvived || 0;
 
-  let highScores = {};
-  try {
-    highScores = JSON.parse(localStorage.getItem(STORAGE_KEYS.SURVIVAL_HIGHSCORES) || "{}");
-  } catch (e) { highScores = {}; }
+  const highScores = readRunnerRecords(STORAGE_KEYS.SURVIVAL_HIGHSCORES) || {};
 
   const quizKey = AppState.session.quizId || "default";
   const oldHigh = highScores[quizKey] || 0;
   const isNewRecord = finalScore > oldHigh;
   if (isNewRecord) {
     highScores[quizKey] = finalScore;
-    try {
-      localStorage.setItem(STORAGE_KEYS.SURVIVAL_HIGHSCORES, JSON.stringify(highScores));
-    } catch (e) {
+    if (!writeRunnerRecords(STORAGE_KEYS.SURVIVAL_HIGHSCORES, highScores)) {
       showToast("Không lưu được kỷ lục Sinh tồn trên thiết bị.", "warning");
     }
     if (typeof showCompletionEffect === "function") showCompletionEffect();
@@ -986,36 +1003,51 @@ function getQuestionNoteKey(quizId, qId, qIndex) {
   return `note_${quizId || 'quiz'}_${qId || qIndex}`;
 }
 
-function getQuestionNote(quizId, qId, qIndex) {
+// Những bản ghi hỏng được sao lưu trước khi ghi bản thay thế.
+function readRunnerRecords(key) {
+  const raw = readPreference(key);
+  if (raw === null) return {};
   try {
-    const notes = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUESTION_NOTES) || "{}");
-    return notes[getQuestionNoteKey(quizId, qId, qIndex)] || "";
-  } catch (e) {
-    return "";
+    const data = JSON.parse(raw);
+    if (data && typeof data === "object" && !Array.isArray(data)) return data;
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
   }
+  return null;
+}
+
+function writeRunnerRecords(key, records) {
+  if (!readRunnerRecords(key)) {
+    const raw = readPreference(key);
+    if (!writePreference(key + "_recovery_" + Date.now(), raw)) return false;
+  }
+  return writePreference(key, JSON.stringify(records));
+}
+
+const pendingNotes = new Map();
+function readQuestionNotes() {
+  const notes = readRunnerRecords(STORAGE_KEYS.QUESTION_NOTES) || {};
+  for (const [key, value] of pendingNotes) {
+    if (value) notes[key] = value;
+    else delete notes[key];
+  }
+  return notes;
+}
+
+function getQuestionNote(quizId, qId, qIndex, notes = readQuestionNotes()) {
+  const value = notes[getQuestionNoteKey(quizId, qId, qIndex)];
+  return typeof value === "string" ? value : "";
 }
 
 function saveQuestionNote(quizId, qId, qIndex, text) {
-  try {
-    const notes = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUESTION_NOTES) || "{}");
-    const key = getQuestionNoteKey(quizId, qId, qIndex);
-    if (text && text.trim()) {
-      notes[key] = text.trim();
-    } else {
-      delete notes[key];
-    }
-    localStorage.setItem(STORAGE_KEYS.QUESTION_NOTES, JSON.stringify(notes));
-
-    // Update note button status
-    const btn = document.getElementById("btn-toggle-note");
-    if (btn) btn.classList.toggle("has-note", !!(text && text.trim()));
-
-    // Update palette dot
-    const cell = document.getElementById(`palette-cell-${qIndex}`);
-    if (cell) cell.classList.toggle("has-note", !!(text && text.trim()));
-  } catch (e) {
-    console.error("Lỗi lưu ghi chú:", e);
-  }
+  const key = getQuestionNoteKey(quizId, qId, qIndex);
+  const warn = !pendingNotes.size;
+  pendingNotes.set(key, text.trim());
+  const notes = readQuestionNotes();
+  if (writeRunnerRecords(STORAGE_KEYS.QUESTION_NOTES, notes)) pendingNotes.clear();
+  else if (warn) showToast("Không lưu được ghi chú trên thiết bị. Hãy sao chép trước khi đóng trang.", "warning");
+  document.getElementById("btn-toggle-note")?.classList.toggle("has-note", !!notes[key]);
+  updatePaletteCell(qIndex, notes);
 }
 
 function toggleStickyNoteDrawer() {
@@ -1043,16 +1075,23 @@ function appendQuickTagToNote(tag) {
 function renderQuestionImages(question, container, firstImage) {
   if (!container || !firstImage) return;
   const images = getQuestionImages(question);
+  if (!images.length && !firstImage.hasAttribute("src") && container.children.length === 1) {
+    container.style.display = "none";
+    return;
+  }
   container.replaceChildren(firstImage);
   container.style.display = images.length ? "inline-block" : "none";
-  if (!images.length) firstImage.removeAttribute("src");
+  if (!images.length) {
+    firstImage.removeAttribute("src");
+    firstImage.onclick = null;
+  }
   images.forEach((src, index) => {
     const image = index === 0 ? firstImage : firstImage.cloneNode(false);
     if (index > 0) {
       image.removeAttribute("id");
       container.appendChild(image);
     }
-    image.src = src;
+    if (image.getAttribute("src") !== src) image.src = src;
     image.onclick = event => {
       event.stopPropagation();
       openImageZoom(src);
@@ -1069,6 +1108,8 @@ function updateFlashcardContent(q) {
   const backExpl = document.getElementById("flashcard-back-explanation");
 
   if (cardEl) {
+    flashcardSwipeState.reset?.();
+    cardEl.classList.add("reset-face");
     cardEl.classList.remove("flipped");
     cardEl.setAttribute("aria-pressed", "false");
   }
@@ -1088,6 +1129,7 @@ function updateFlashcardContent(q) {
 function flipFlashcard() {
   const cardEl = document.getElementById("flashcard-element");
   if (cardEl) {
+    cardEl.classList.remove("reset-face");
     cardEl.setAttribute("aria-pressed", String(cardEl.classList.toggle("flipped")));
     playSound("flip");
   }
@@ -1100,8 +1142,9 @@ function markFlashcardMastered() {
 
   cancelAutoAdvance();
   if (AppState.session.userAnswers[curIdx] === -1) AppState.session.flags.delete(curIdx);
-  AppState.session.userAnswers[curIdx] = q.correctIndex;
+  recordAnswer(curIdx, q.correctIndex);
   playSound("correct");
+  updateFlagButton(curIdx);
   updatePaletteCellStatus();
   showToast(`Đã thuộc câu ${curIdx + 1}!`, "success");
 
@@ -1121,9 +1164,10 @@ function markFlashcardNeedReview() {
   if (AppState.session.userAnswers[curIdx] !== -1) {
     addMistakesToVault([q], AppState.session.quizTitle || "Flashcard");
   }
-  AppState.session.userAnswers[curIdx] = -1;
+  recordAnswer(curIdx, -1);
   AppState.session.flags.add(curIdx);
   playSound("wrong");
+  updateFlagButton(curIdx);
   updatePaletteCellStatus();
   showToast(`Đã lưu câu ${curIdx + 1} vào sổ tay cần ôn lại!`, "warning");
 
@@ -1155,6 +1199,7 @@ function handleFinishQuizRequest() {
 
 function submitQuiz(force = false) {
   if (AppState.session.isSubmitted || !AppState.session.questions.length) return;
+  if (!force && AppState.session.startedAt != null && !syncRunnerClock()) return;
   if (AppState.session.mode === "SURVIVAL") {
     endSurvivalGame(false);
     return;

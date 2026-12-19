@@ -295,7 +295,9 @@
   height: 17px;
   border: 2px solid var(--primary);
   border-radius: 50%;
-  background: radial-gradient(var(--primary) 49%, transparent 54%);
+  padding: 2px;
+  background: var(--primary);
+  background-clip: content-box;
 }
 #view-runner .option-btn.selected .option-letter {
   color: var(--on-primary);
@@ -494,7 +496,16 @@
   letter-spacing: 0;
 }
 #view-runner .survival-timer-track { margin: 0; border: 0; height: 6px; background: var(--border-subtle); }
-#view-runner .survival-timer-bar { background: var(--primary); }
+#view-runner .survival-timer-bar {
+  background: var(--primary);
+  transform-origin: left;
+  transition: transform .3s linear, background-color .15s ease;
+}
+
+/* Không chuyển tiếp màu hoặc mặt sau của câu cũ sang câu mới. */
+#view-runner .changing-question .option-btn,
+#view-runner .changing-question .option-letter,
+#view-runner .reset-face .flashcard-inner { transition: none !important; }
 #view-runner .survival-timer-bar.danger {
   background: repeating-linear-gradient(125deg, var(--quiz-wrong) 0 8px, var(--text-muted) 8px 12px);
   box-shadow: none;

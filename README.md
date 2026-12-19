@@ -1,4 +1,4 @@
-# PDCQuiz v4.5.0
+# PDCQuiz v4.5.2
 
 [Mở PDCQuiz trên web](https://pdcquiz.vercel.app/)
 

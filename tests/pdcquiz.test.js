@@ -466,3 +466,31 @@ test("Offline mixing uses only matching questions from the user's library", () =
   assert.equal(questions.length, 12);
   assert.equal(boot(null).ctx.generateOfflineQuestions("", 5), "");
 });
+
+test("Malformed history and vault rows are isolated and backed up before replacement", () => {
+  const {ctx, data} = boot();
+  const history = "pdcquiz_history_v1", vault = "pdcquiz_mistake_vault_v3";
+  data.set(history, '[null,{"score":8},false]');
+  data.set(vault, '[null,{"text":"x"}]');
+  assert.equal(ctx.getQuizHistory().length, 1);
+  assert.equal(ctx.getMistakeVault().length, 0);
+  ctx.saveQuizHistory({score10: 7, percent: 70});
+  ctx.saveMistakeVault([]);
+  assert.equal(ctx.getQuizHistory().length, 2);
+  for (const key of [history, vault]) {
+    const backup = [...data.keys()].find(k => k.startsWith(key + "_recovery_"));
+    assert.equal(data.get(backup), key === history ? '[null,{"score":8},false]' : '[null,{"text":"x"}]');
+  }
+});
+
+test("Storage errors keep the original records, including when there is no room for a backup", () => {
+  const {ctx, data} = boot();
+  const key = "pdcquiz_history_v1";
+  data.set(key, "broken");
+  ctx.localStorage.setItem = () => { throw new Error("quota"); };
+  ctx.saveQuizHistory({score10: 9});
+  assert.equal(data.get(key), "broken");
+  ctx.localStorage.getItem = () => { throw new Error("denied"); };
+  assert.equal(ctx.readPreference(key), null);
+  assert.equal(ctx.getQuizHistory().length, 0);
+});

@@ -17,6 +17,8 @@ function initFlashcardSwipe() {
   const stampLeft = document.getElementById("flashcard-stamp-left");
 
   function onPointerDown(e) {
+    if (!e.isPrimary || e.button !== 0 || e.target.closest("img")) return;
+    clearTimeout(flashcardSwipeState.cleanup);
     if (e.target.closest("button") || e.target.closest(".flashcard-action-bar")) return;
     if (!e.isPrimary || e.button !== 0) return;
     flashcardSwipeState.isDragging = true;
@@ -72,10 +74,9 @@ function initFlashcardSwipe() {
       card.classList.add(animation);
       if (dx > 0) markFlashcardMastered();
       else markFlashcardNeedReview();
-      setTimeout(() => {
-        card.style.transform = "";
-        card.classList.remove(animation);
-      }, 320);
+      if (AppState.session.currentIndex === AppState.session.questions.length - 1) {
+        flashcardSwipeState.cleanup = setTimeout(() => flashcardSwipeState.reset(), 350);
+      }
     } else {
       card.classList.add("flashcard-reset-pos");
       card.style.transform = "";
@@ -91,6 +92,15 @@ function initFlashcardSwipe() {
     if (stampLeft) stampLeft.style.opacity = 0;
   }
 
+  flashcardSwipeState.reset = () => {
+    clearTimeout(flashcardSwipeState.cleanup);
+    resetDrag();
+    card.style.transform = "";
+    card.classList.remove("flashcard-reset-pos", "flashcard-swiping-right", "flashcard-swiping-left");
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetDrag();
+  });
   card.addEventListener("pointerdown", onPointerDown);
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerup", onPointerUp);

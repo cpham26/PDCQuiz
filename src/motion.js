@@ -2,6 +2,9 @@
 const PdcUI = (() => {
   const root = document.documentElement;
   const frames = new WeakMap();
+  const moving = new Set();
+  const cardMotion = new Map();
+  let pageAnimation, questionAnimation, questionOffset = 0;
   const stack = [];
   const segments = new Map();
   const focusable = 'button:enabled, a[href], input:enabled, select:enabled, textarea:enabled, [tabindex="0"]';
@@ -9,18 +12,40 @@ const PdcUI = (() => {
   let timing, lastSource;
   let savedScroll = 0;
 
+  function settle(panel, state) {
+    if (frames.get(panel) !== state || !state.animation) return;
+    const animation = state.animation;
+    state.animation = null;
+    animation.onfinish = null;
+    moving.delete(panel);
+    animation.cancel();
+    if (state.close) {
+      frames.delete(panel);
+      state.close();
+    }
+  }
+
   function reveal(panel, source, close) {
     const previous = frames.get(panel);
-    if (previous && previous.source === source && previous.animation.playState === "running") {
+    if (previous?.animation && previous.source === source && canMove()) {
       const animation = previous.animation;
-      animation.onfinish = close || null;
-      if (canMove()) {
-        if ((animation.playbackRate < 0) !== Boolean(close)) animation.reverse();
+      previous.close = close;
+      if (animation.playState === "running") {
+        if (close && !animation.currentTime) return settle(panel, previous);
+        animation.playbackRate = close ? -1.4 : 1;
         return;
       }
+      if ((animation.playbackRate < 0) === !!close) return settle(panel, previous);
     }
-    previous?.animation.cancel();
-    if (!canMove() || !panel.animate) return close?.();
+    if (previous?.animation) {
+      previous.animation.onfinish = null;
+      previous.animation.cancel();
+      moving.delete(panel);
+    }
+    if (!canMove() || !panel.animate) {
+      frames.delete(panel);
+      return close?.();
+    }
 
     const rect = panel.getBoundingClientRect();
     const origin = source?.getBoundingClientRect?.();
@@ -35,18 +60,20 @@ const PdcUI = (() => {
     const from = {
       clipPath: `inset(${top}px ${rect.width - w - left}px ${rect.height - h - top}px ${left}px round 12px)`,
       transform: `translate3d(${x - left}px,${y - top}px,0)`,
-      opacity: .15
+      opacity: 0
     };
     const to = { clipPath: "inset(0px 0px 0px 0px round " + getComputedStyle(panel).borderRadius + ")",
       transform: "translate3d(0,0,0)", opacity: 1 };
     const animation = panel.animate([from, to], {
-      duration: menu ? timing.menu : timing.dialog, easing: timing.ease
+      duration: menu ? timing.menu : timing.dialog, easing: timing.ease, fill: "both"
     });
-    frames.set(panel, { source, animation });
+    const state = { source, animation, close };
+    frames.set(panel, state);
+    moving.add(panel);
+    animation.onfinish = () => settle(panel, state);
     if (close) {
       animation.currentTime = animation.effect.getTiming().duration;
       animation.playbackRate = -1.4;
-      animation.onfinish = close;
     }
   }
 
@@ -92,22 +119,34 @@ const PdcUI = (() => {
     function track(instant = false) {
       const active = buttons.find(b => group.matches(".creator-tabs") ? b.classList.contains("active")
         : b.matches('[aria-pressed="true"], [aria-current="page"]')) || buttons[0];
-      if (dragging || !active.offsetWidth) return;
+      if (instant && dragging) {
+        pointer = undefined;
+        dragging = false;
+      }
+      if (dragging) return;
+      const newWidth = active.offsetWidth;
+      if (!newWidth) {
+        cancelAnimationFrame(frame);
+        frame = vx = vw = 0;
+        x = undefined;
+        return;
+      }
+      const next = active.offsetLeft;
+      const height = active.offsetHeight;
+      const row = active.offsetTop + "px";
       const current = buttons.find(b => b.classList.contains("chosen"));
       if (current !== active) {
         current?.classList.remove("chosen");
         active.classList.add("chosen");
       }
-      const next = active.offsetLeft;
-      const row = active.offsetTop + "px";
       const jump = instant || x == null || marker.style.top !== row || !canMove();
       goal = next;
-      targetWidth = active.offsetWidth;
+      targetWidth = newWidth;
       if (basis !== targetWidth) {
         basis = targetWidth;
         marker.style.width = basis + "px";
       }
-      marker.style.height = active.offsetHeight + "px";
+      marker.style.height = height + "px";
       marker.style.top = row;
       if (jump) {
         cancelAnimationFrame(frame);
@@ -169,6 +208,9 @@ const PdcUI = (() => {
     group.addEventListener("lostpointercapture", end);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
+    window.addEventListener("blur", () => {
+      if (pointer != null) end({pointerId: pointer});
+    });
   }
 
   function syncNav() {
@@ -204,7 +246,7 @@ const PdcUI = (() => {
         backdrop.style.zIndex = 600 + stack.length;
         reveal(panel, opener);
         if (!panel.contains(document.activeElement)) {
-          (panel.querySelector("#btn-cancel-submit, #btn-cancel-delete") || panel).focus({ preventScroll: true });
+          (panel.querySelector("#btn-cancel-submit, #btn-cancel-delete, #ai-gen-topic") || panel).focus({ preventScroll: true });
         }
       } else {
         stack.splice(stack.indexOf(backdrop), 1);
@@ -256,19 +298,24 @@ const PdcUI = (() => {
     if (previous?.id === "view-dashboard") savedScroll = previousY;
     const home = view.id === "view-dashboard";
     window.scrollTo(0, home ? savedScroll : 0);
-    if (view !== previous && canMove()) view.animate(
-      [{ opacity: .45, transform: "translateY(7px)" }, { opacity: 1, transform: "none" }],
+    if (view === previous) return;
+    pageAnimation?.cancel();
+    questionAnimation?.cancel();
+    if (canMove()) pageAnimation = view.animate(
+      [{ opacity: .65, transform: "translateY(7px)" }, { opacity: 1, transform: "none" }],
       { duration: timing.page, easing: timing.ease }
     );
   }
 
   function question(index, previous) {
-    if (!canMove() || previous === index) return;
+    if (previous === index || AppState.session.isFlashcard) return;
     const content = document.getElementById("standard-question-view");
-    if (!content?.offsetWidth) return;
-    const dx = index > previous ? 14 : -14;
-    for (const a of content.getAnimations()) if (a.id === "question") a.cancel();
-    content.animate([{ transform: "translateX(" + dx + "px)", opacity: .6 }, { transform: "none", opacity: 1 }],
+    // Read the animated distance from the timeline without forcing layout of the new question.
+    const progress = questionAnimation?.effect.getComputedTiming().progress;
+    questionOffset = progress == null ? (index > previous ? 14 : -14) : questionOffset * (1 - progress);
+    questionAnimation?.cancel();
+    if (!canMove() || Math.abs(questionOffset) < .1) return;
+    questionAnimation = content.animate([{ transform: "translateX(" + questionOffset + "px)" }, { transform: "none" }],
       { id: "question", easing: timing.ease, duration: timing.release });
   }
 
@@ -283,15 +330,21 @@ const PdcUI = (() => {
     return positions;
   }
   function rearrange(container, before) {
+    // Sample the old visual position first, then read all final positions without transforms.
+    for (const animation of cardMotion.values()) animation.cancel();
+    cardMotion.clear();
     if (!before?.size || !canMove()) return;
     for (const [id, {box, card}] of snapshot(container)) {
       const old = before.get(id)?.box;
       if (!old) continue;
       const dx = old.left - box.left, dy = old.top - box.top;
       if (!dx && !dy) continue;
-      for (const animation of card.getAnimations()) if (animation.id === "reorder") animation.cancel();
-      card.animate([{ transform: `translate(${dx}px,${dy}px)` }, {transform: "none"}],
+      const animation = card.animate([{ transform: `translate(${dx}px,${dy}px)` }, {transform: "none"}],
         {id: "reorder", duration: timing.tab, easing: timing.ease});
+      cardMotion.set(card, animation);
+      animation.onfinish = () => {
+        if (cardMotion.get(card) === animation) cardMotion.delete(card);
+      };
     }
   }
 
@@ -313,14 +366,16 @@ const PdcUI = (() => {
       panel.inert = false;
       panel.classList.add("open");
       panel.style.display = panel.id === "auto-advance-menu" ? "flex" : "block";
-      panel.style.translate = "";
-      const box = panel.getBoundingClientRect();
-      const anchor = button.getBoundingClientRect();
-      const left = Math.min(innerWidth - box.width - 12, Math.max(12, anchor.right - box.width));
-      const below = anchor.bottom + 8;
-      const top = below + box.height <= innerHeight - 12 ? below :
-        Math.max(12, anchor.top - box.height - 8);
-      panel.style.translate = (left - box.left) + "px " + (top - box.top) + "px";
+      if (!moving.has(panel)) {
+        panel.style.translate = "";
+        const box = panel.getBoundingClientRect();
+        const anchor = button.getBoundingClientRect();
+        const left = Math.min(innerWidth - box.width - 12, Math.max(12, anchor.right - box.width));
+        const below = anchor.bottom + 8;
+        const top = below + box.height <= innerHeight - 12 ? below :
+          Math.max(12, anchor.top - box.height - 8);
+        panel.style.translate = (left - box.left) + "px " + (top - box.top) + "px";
+      }
       reveal(panel, button);
       panel.querySelector("button.active, button[aria-pressed=true]")?.focus({preventScroll:true});
     });
@@ -364,10 +419,12 @@ const PdcUI = (() => {
     }
     document.querySelectorAll(".modal-backdrop").forEach(observeDialog);
     if (window.ResizeObserver) document.querySelectorAll(".creator-tabs, .palette-modes, .site-nav, .library-layout").forEach(segment);
+    let clearSource;
     document.addEventListener("click", e => {
       const origin = e.target.closest("button, [role=button]");
       lastSource = origin?.closest(".action-sheet") ? document.querySelector('.quiz-top [aria-expanded="true"], .library-controls [aria-expanded="true"]') : origin;
-      setTimeout(() => { lastSource = null; }, 0);
+      clearTimeout(clearSource);
+      clearSource = setTimeout(() => { lastSource = null; }, 0);
     }, true);
     document.addEventListener("keydown", keydown, true);
     const updateNetwork = () => {
@@ -388,10 +445,11 @@ const PdcUI = (() => {
       if (!document.hidden) updateDate();
       else {
         segments.forEach(track => track(true));
-        for (const element of document.querySelectorAll(".modal-dialog, .action-sheet, dialog")) {
-          const animation = frames.get(element)?.animation;
-          if (animation?.playState === "running") animation.finish();
-        }
+        for (const panel of moving) settle(panel, frames.get(panel));
+        pageAnimation?.cancel();
+        questionAnimation?.cancel();
+        for (const animation of cardMotion.values()) animation.cancel();
+        cardMotion.clear();
       }
     });
   }

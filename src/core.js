@@ -95,40 +95,63 @@ function normalizeGeminiModelId(modelId) {
   return GEMINI_RETIRED_MODEL_REPLACEMENTS[raw] || raw;
 }
 
+// Cài đặt vẫn hoạt động trong phiên khi trình duyệt chặn lưu trữ.
+const temporaryPreferences = new Map();
+
+function readPreference(key) {
+  if (temporaryPreferences.has(key)) return temporaryPreferences.get(key);
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    temporaryPreferences.delete(key);
+    return true;
+  } catch {
+    if (Object.values(STORAGE_KEYS).includes(key)) temporaryPreferences.set(key, value);
+    return false;
+  }
+}
+
 function getSavedGeminiKey() {
-  return localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) ?? localStorage.getItem(STORAGE_KEYS.GEMINI_KEY_LEGACY) ?? "";
+  return readPreference(STORAGE_KEYS.GEMINI_KEY) ?? readPreference(STORAGE_KEYS.GEMINI_KEY_LEGACY) ?? "";
 }
 
 function setSavedGeminiKey(val) {
   const cleanVal = (val || "").trim();
-  localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, cleanVal);
-  localStorage.setItem(STORAGE_KEYS.GEMINI_KEY_LEGACY, cleanVal);
+  writePreference(STORAGE_KEYS.GEMINI_KEY, cleanVal);
+  writePreference(STORAGE_KEYS.GEMINI_KEY_LEGACY, cleanVal);
 }
 
 function getSavedGeminiModel() {
-  const m = localStorage.getItem(STORAGE_KEYS.GEMINI_MODEL) || localStorage.getItem(STORAGE_KEYS.GEMINI_MODEL_LEGACY);
+  const m = readPreference(STORAGE_KEYS.GEMINI_MODEL) || readPreference(STORAGE_KEYS.GEMINI_MODEL_LEGACY);
   if (!m || m.trim() === "" || m === "auto") return GEMINI_DEFAULT_MODEL;
   return normalizeGeminiModelId(m);
 }
 
 function setSavedGeminiModel(val) {
   const modelVal = normalizeGeminiModelId(val || GEMINI_DEFAULT_MODEL);
-  localStorage.setItem(STORAGE_KEYS.GEMINI_MODEL, modelVal);
-  localStorage.setItem(STORAGE_KEYS.GEMINI_MODEL_LEGACY, modelVal);
+  writePreference(STORAGE_KEYS.GEMINI_MODEL, modelVal);
+  writePreference(STORAGE_KEYS.GEMINI_MODEL_LEGACY, modelVal);
 }
 
 function getSavedGeminiCustomModel() {
-  return localStorage.getItem(STORAGE_KEYS.GEMINI_CUSTOM_MODEL) || localStorage.getItem(STORAGE_KEYS.GEMINI_CUSTOM_MODEL_LEGACY) || "";
+  return readPreference(STORAGE_KEYS.GEMINI_CUSTOM_MODEL) || readPreference(STORAGE_KEYS.GEMINI_CUSTOM_MODEL_LEGACY) || "";
 }
 
 function setSavedGeminiCustomModel(val) {
   const cleanVal = (val || "").trim();
-  localStorage.setItem(STORAGE_KEYS.GEMINI_CUSTOM_MODEL, cleanVal);
-  localStorage.setItem(STORAGE_KEYS.GEMINI_CUSTOM_MODEL_LEGACY, cleanVal);
+  writePreference(STORAGE_KEYS.GEMINI_CUSTOM_MODEL, cleanVal);
+  writePreference(STORAGE_KEYS.GEMINI_CUSTOM_MODEL_LEGACY, cleanVal);
 }
 
 function getSavedGeminiThinkingLevel() {
-  const saved = (localStorage.getItem(STORAGE_KEYS.GEMINI_THINKING_LEVEL) || "").trim().toLowerCase();
+  const saved = (readPreference(STORAGE_KEYS.GEMINI_THINKING_LEVEL) || "").trim().toLowerCase();
   if (saved === "auto" || GEMINI_THINKING_LEVEL_VALUES.includes(saved)) {
     return saved || GEMINI_DEFAULT_THINKING_LEVEL;
   }
@@ -140,19 +163,19 @@ function setSavedGeminiThinkingLevel(val) {
   const safe = (clean === "auto" || GEMINI_THINKING_LEVEL_VALUES.includes(clean))
     ? clean
     : GEMINI_DEFAULT_THINKING_LEVEL;
-  localStorage.setItem(STORAGE_KEYS.GEMINI_THINKING_LEVEL, safe);
+  writePreference(STORAGE_KEYS.GEMINI_THINKING_LEVEL, safe);
   return safe;
 }
 
 // --- Nhà cung cấp AI đang hoạt động (Google Gemini / DeepSeek) ---
 function getActiveAiProvider() {
-  const saved = (localStorage.getItem(STORAGE_KEYS.AI_PROVIDER) || "").trim().toLowerCase();
+  const saved = (readPreference(STORAGE_KEYS.AI_PROVIDER) || "").trim().toLowerCase();
   return saved === "deepseek" ? "deepseek" : "gemini";
 }
 
 function setActiveAiProvider(provider) {
   const safe = provider === "deepseek" ? "deepseek" : "gemini";
-  localStorage.setItem(STORAGE_KEYS.AI_PROVIDER, safe);
+  writePreference(STORAGE_KEYS.AI_PROVIDER, safe);
   return safe;
 }
 
@@ -162,11 +185,11 @@ function getAiProviderLabel(provider = getActiveAiProvider()) {
 
 // --- Lưu trữ DeepSeek ---
 function getSavedDeepSeekKey() {
-  return localStorage.getItem(STORAGE_KEYS.DEEPSEEK_KEY) || "";
+  return readPreference(STORAGE_KEYS.DEEPSEEK_KEY) || "";
 }
 
 function setSavedDeepSeekKey(val) {
-  localStorage.setItem(STORAGE_KEYS.DEEPSEEK_KEY, (val || "").trim());
+  writePreference(STORAGE_KEYS.DEEPSEEK_KEY, (val || "").trim());
 }
 
 function normalizeDeepSeekModelId(modelId) {
@@ -176,26 +199,26 @@ function normalizeDeepSeekModelId(modelId) {
 }
 
 function getSavedDeepSeekModel() {
-  const m = localStorage.getItem(STORAGE_KEYS.DEEPSEEK_MODEL);
+  const m = readPreference(STORAGE_KEYS.DEEPSEEK_MODEL);
   if (!m || m.trim() === "" || m === "auto") return DEEPSEEK_DEFAULT_MODEL;
   return normalizeDeepSeekModelId(m);
 }
 
 function setSavedDeepSeekModel(val) {
   const modelVal = normalizeDeepSeekModelId(val || DEEPSEEK_DEFAULT_MODEL);
-  localStorage.setItem(STORAGE_KEYS.DEEPSEEK_MODEL, modelVal);
+  writePreference(STORAGE_KEYS.DEEPSEEK_MODEL, modelVal);
 }
 
 function getSavedDeepSeekCustomModel() {
-  return localStorage.getItem(STORAGE_KEYS.DEEPSEEK_CUSTOM_MODEL) || "";
+  return readPreference(STORAGE_KEYS.DEEPSEEK_CUSTOM_MODEL) || "";
 }
 
 function setSavedDeepSeekCustomModel(val) {
-  localStorage.setItem(STORAGE_KEYS.DEEPSEEK_CUSTOM_MODEL, (val || "").trim());
+  writePreference(STORAGE_KEYS.DEEPSEEK_CUSTOM_MODEL, (val || "").trim());
 }
 
 function getSavedDeepSeekThinkingLevel() {
-  const raw = (localStorage.getItem(STORAGE_KEYS.DEEPSEEK_THINKING_LEVEL) || "").trim().toLowerCase();
+  const raw = (readPreference(STORAGE_KEYS.DEEPSEEK_THINKING_LEVEL) || "").trim().toLowerCase();
   const mapped = ({ minimal: "low", medium: "high", xhigh: "high", ultra: "max", default: "auto" })[raw] || raw;
   if (DEEPSEEK_THINKING_LEVEL_VALUES.includes(mapped)) return mapped;
   return DEEPSEEK_DEFAULT_THINKING_LEVEL;
@@ -205,7 +228,7 @@ function setSavedDeepSeekThinkingLevel(val) {
   const raw = String(val || "").trim().toLowerCase();
   const mapped = ({ minimal: "low", medium: "high", xhigh: "high", ultra: "max", default: "auto" })[raw] || raw;
   const safe = DEEPSEEK_THINKING_LEVEL_VALUES.includes(mapped) ? mapped : DEEPSEEK_DEFAULT_THINKING_LEVEL;
-  localStorage.setItem(STORAGE_KEYS.DEEPSEEK_THINKING_LEVEL, safe);
+  writePreference(STORAGE_KEYS.DEEPSEEK_THINKING_LEVEL, safe);
   return safe;
 }
 
@@ -256,18 +279,14 @@ function normalizeProviderModelId(provider, val) {
 // được chuyển sang model mặc định mới Gemini 4 Hydrogen. Sau đó nếu người dùng chủ động
 // chọn lại 3.8 Flash thì lựa chọn đó được giữ nguyên.
 (function migrateLegacyGeminiDefaultModel() {
-  try {
-    const migrationFlag = STORAGE_KEYS.GEMINI_DEFAULT_MIGRATION;
-    if (localStorage.getItem(migrationFlag)) return;
-    const stored = localStorage.getItem(STORAGE_KEYS.GEMINI_MODEL) || localStorage.getItem(STORAGE_KEYS.GEMINI_MODEL_LEGACY);
-    if (stored && stored.trim() === "gemini-3.8-flash") {
-      localStorage.setItem(STORAGE_KEYS.GEMINI_MODEL, GEMINI_DEFAULT_MODEL);
-      localStorage.setItem(STORAGE_KEYS.GEMINI_MODEL_LEGACY, GEMINI_DEFAULT_MODEL);
-    }
-    localStorage.setItem(migrationFlag, "1");
-  } catch (_) {
-    // localStorage không khả dụng: bỏ qua, dùng giá trị mặc định
+  const migrationFlag = STORAGE_KEYS.GEMINI_DEFAULT_MIGRATION;
+  if (readPreference(migrationFlag)) return;
+  const stored = readPreference(STORAGE_KEYS.GEMINI_MODEL) || readPreference(STORAGE_KEYS.GEMINI_MODEL_LEGACY);
+  if (stored && stored.trim() === "gemini-3.8-flash") {
+    writePreference(STORAGE_KEYS.GEMINI_MODEL, GEMINI_DEFAULT_MODEL);
+    writePreference(STORAGE_KEYS.GEMINI_MODEL_LEGACY, GEMINI_DEFAULT_MODEL);
   }
+  writePreference(migrationFlag, "1");
 })();
 
 // Bộ nhớ đệm lưu trữ hình ảnh trích xuất từ PDF để chống nghẽn bộ nhớ / ReDoS
@@ -283,7 +302,7 @@ const AppState = {
   activeFilter: "ALL",
   searchQuery: "",
   autoAdvance: "1.5",
-  shortcutsEnabled: localStorage.getItem(STORAGE_KEYS.SHORTCUTS) !== "false",
+  shortcutsEnabled: readPreference(STORAGE_KEYS.SHORTCUTS) !== "false",
   ocrImages: [],
 
   // Current active runner session
@@ -320,7 +339,7 @@ const AppState = {
 // =============================================================================
 
 function isSoundEnabled() {
-  return localStorage.getItem(STORAGE_KEYS.SOUND) !== "false";
+  return readPreference(STORAGE_KEYS.SOUND) !== "false";
 }
 
 function updateSoundUI() {
@@ -332,7 +351,7 @@ function updateSoundUI() {
 
 function toggleSoundSetting() {
   const newState = !isSoundEnabled();
-  localStorage.setItem(STORAGE_KEYS.SOUND, String(newState));
+  writePreference(STORAGE_KEYS.SOUND, String(newState));
   updateSoundUI();
   showToast(newState ? "Đã bật âm thanh hiệu ứng" : "Đã tắt âm thanh hiệu ứng", "info");
 }
@@ -343,7 +362,7 @@ function isShortcutsEnabled() {
 
 function setShortcutsEnabled(enabled) {
   AppState.shortcutsEnabled = !!enabled;
-  localStorage.setItem(STORAGE_KEYS.SHORTCUTS, String(enabled));
+  writePreference(STORAGE_KEYS.SHORTCUTS, String(enabled));
   const t1 = document.getElementById("toggle-shortcuts-enabled");
   if (t1) t1.checked = !!enabled;
   const t2 = document.getElementById("toggle-setup-shortcuts");
@@ -588,6 +607,7 @@ function initFullscreen() {
 
 function switchView(viewId) {
   const previousView = document.querySelector(".view.active");
+  if (previousView && previousView.id !== viewId) cancelDraftTask();
   const previousY = window.scrollY;
   if (viewId !== "view-runner" && document.getElementById("view-runner")?.classList.contains("active")) {
     stopRunnerTimers();
@@ -626,29 +646,77 @@ function subjectIcon(label) {
   return "book";
 }
 
+const cardsByQuiz = new WeakMap();
+
+function foldQuery(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d");
+}
+
+// Library updates replace changed quiz objects. Removed entries can be collected.
+function cardForQuiz(quiz) {
+  let record = cardsByQuiz.get(quiz);
+  if (!record) {
+    record = { search: [quiz.title, quiz.description, quiz.category].map(foldQuery) };
+    cardsByQuiz.set(quiz, record);
+  }
+  return record;
+}
+
+function cardMarkup(quiz) {
+  const category = quiz.category || "Chung";
+  const symbol = subjectIcon(category);
+  const title = escapeHtml(quiz.title);
+  return `
+    <article class="quiz-card" data-id="${escapeHtml(String(quiz.id))}">
+      <div class="quiz-top">
+        <div class="subject subject-${symbol}">
+          <span class="subject-icon">${glyph(symbol)}</span>
+          <span title="${escapeHtml(category)}">${escapeHtml(category)}</span>
+        </div>
+        <button class="btn-tool-edit" data-action="edit" title="Chỉnh sửa đề" aria-label="Chỉnh sửa đề">${glyph("edit")}</button>
+        <button aria-controls="quiz-menu" aria-expanded="false" title="Tùy chọn đề thi" aria-label="Tùy chọn đề thi">${glyph("more")}</button>
+      </div>
+      <h3 class="quiz-card-title" title="${title}">${title}</h3>
+      <p class="quiz-card-desc">${escapeHtml(quiz.description || "")}</p>
+      <div class="quiz-facts">
+        <span>${glyph("list")}${quiz.questions.length} câu</span>
+        <span>${glyph("clock")}${quiz.timeLimit || 15} phút</span>
+      </div>
+      <div class="study-actions">
+        <button class="btn btn-secondary" data-mode="PRACTICE" title="Ôn tập có giải thích">${glyph("book")}Ôn tập</button>
+        <button class="btn btn-primary" data-mode="EXAM" title="Thi thử tính giờ">${glyph("timer")}Thi thử</button>
+        <button class="btn btn-secondary" data-mode="FLASHCARD" aria-label="Flashcard" title="Flashcard">${glyph("cards")}</button>
+        <button class="btn btn-secondary" data-mode="SURVIVAL" aria-label="Sinh tồn" title="Sinh tồn">${glyph("bolt")}</button>
+      </div>
+    </article>`;
+}
+
 function renderDashboard() {
   const container = document.getElementById("quiz-list-container");
   if (!container) return;
-  const before = typeof PdcUI !== "undefined" && PdcUI.snapshot(container);
-  const fold = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g,"d");
-  const query = fold(AppState.searchQuery.trim());
+  const query = foldQuery(AppState.searchQuery.trim());
   const selector = document.getElementById("category-filters");
   const categories = new Set(AppState.quizzes.map(q => q.category || "Chung"));
-  const choices = [new Option("Tất cả môn", "ALL")];
-  if (AppState.quizzes.some(q => q.isCustom)) choices.push(new Option("Đề tự tạo", "CUSTOM"));
-  for (const category of categories) choices.push(new Option(category, "subject:" + category));
-  if (!choices.some(item => item.value === AppState.activeFilter)) AppState.activeFilter = "ALL";
-  selector.replaceChildren(...choices);
-  selector.value = AppState.activeFilter;
-  selector.title = selector.selectedOptions[0].textContent;
+  const choices = [["Tất cả môn", "ALL"]];
+  if (AppState.quizzes.some(q => q.isCustom)) choices.push(["Đề tự tạo", "CUSTOM"]);
+  for (const category of categories) choices.push([category, "subject:" + category]);
+  if (!choices.some(([, value]) => value === AppState.activeFilter)) AppState.activeFilter = "ALL";
+  if (selector.options.length !== choices.length || choices.some(([, value], i) => selector.options[i].value !== value)) {
+    selector.replaceChildren(...choices.map(([label, value]) => new Option(label, value)));
+  }
+  if (selector.value !== AppState.activeFilter) selector.value = AppState.activeFilter;
+  const title = selector.selectedOptions[0].textContent;
+  if (selector.title !== title) selector.title = title;
   const filtered = AppState.quizzes.filter(q => {
     const cat = AppState.activeFilter;
     const matchCat = cat === "ALL" || (cat === "CUSTOM" ? q.isCustom : cat === "subject:" + (q.category || "Chung"));
-    return matchCat && (!query || [q.title, q.description, q.category].some(field => fold(String(field || "")).includes(query)));
+    return matchCat && (!query || cardForQuiz(q).search.some(field => field.includes(query)));
   });
-  document.getElementById("quiz-count").textContent = filtered.length;
+  const total = document.getElementById("quiz-count");
+  if (total.textContent !== String(filtered.length)) total.textContent = filtered.length;
   if (!filtered.length) {
     const hasQuizzes = AppState.quizzes.length > 0;
+    if (container.querySelector(hasQuizzes ? '[data-action="reset"]' : '[data-action="create"]')) return;
     container.innerHTML = `
       <div class="library-empty">
         ${hasQuizzes ? glyph("search") : '<img class="library-art" src="assets/library.svg" alt="">'}
@@ -662,35 +730,26 @@ function renderDashboard() {
     return;
   }
 
-  container.innerHTML = filtered.map(quiz => {
-    const category = quiz.category || "Chung";
-    const symbol = subjectIcon(category);
-    const title = escapeHtml(quiz.title);
-    return `
-      <article class="quiz-card" data-id="${escapeHtml(String(quiz.id))}">
-        <div class="quiz-top">
-          <div class="subject subject-${symbol}">
-            <span class="subject-icon">${glyph(symbol)}</span>
-            <span title="${escapeHtml(category)}">${escapeHtml(category)}</span>
-          </div>
-          <button class="btn-tool-edit" data-action="edit" title="Chỉnh sửa đề" aria-label="Chỉnh sửa đề">${glyph("edit")}</button>
-          <button aria-controls="quiz-menu" aria-expanded="false" title="Tùy chọn đề thi" aria-label="Tùy chọn đề thi">${glyph("more")}</button>
-        </div>
-        <h3 class="quiz-card-title" title="${title}">${title}</h3>
-        <p class="quiz-card-desc">${escapeHtml(quiz.description || "")}</p>
-        <div class="quiz-facts">
-          <span>${glyph("list")}${quiz.questions.length} câu</span>
-          <span>${glyph("clock")}${quiz.timeLimit || 15} phút</span>
-        </div>
-        <div class="study-actions">
-          <button class="btn btn-secondary" data-mode="PRACTICE" title="Ôn tập có giải thích">${glyph("book")}Ôn tập</button>
-          <button class="btn btn-primary" data-mode="EXAM" title="Thi thử tính giờ">${glyph("timer")}Thi thử</button>
-          <button class="btn btn-secondary" data-mode="FLASHCARD" aria-label="Flashcard" title="Flashcard">${glyph("cards")}</button>
-          <button class="btn btn-secondary" data-mode="SURVIVAL" aria-label="Sinh tồn" title="Sinh tồn">${glyph("bolt")}</button>
-        </div>
-      </article>`;
-  }).join("");
-  if (before) PdcUI.rearrange(container, before);
+  const records = filtered.map(cardForQuiz);
+  const old = Array.from(container.children);
+  if (old.length === records.length && records.every((item, i) => old[i] === item.card)) return;
+  const before = PdcUI.snapshot(container);
+  const missing = filtered.filter((_, i) => !records[i].card);
+  if (missing.length) {
+    const template = document.createElement("template");
+    template.innerHTML = missing.map(cardMarkup).join("");
+    const cards = Array.from(template.content.children);
+    missing.forEach((quiz, i) => { cardForQuiz(quiz).card = cards[i]; });
+  }
+  container.classList.toggle("large-library", AppState.quizzes.length > 40);
+  const keep = new Set(records.map(item => item.card));
+  for (const card of old) if (!keep.has(card)) card.remove();
+  let cursor = container.firstElementChild;
+  for (const {card} of records) {
+    if (card === cursor) cursor = cursor.nextElementSibling;
+    else container.insertBefore(card, cursor);
+  }
+  PdcUI.rearrange(container, before);
 }
 
 // Both menus live outside the glass panels so backdrop filters never clip them.
@@ -698,6 +757,7 @@ function initLibraryControls() {
   const list = document.getElementById("quiz-list-container");
   const layouts = document.querySelectorAll("[data-layout]");
   function setLayout(layout) {
+    if (list.classList.contains("as-list") === (layout === "list") && [...layouts].some(b => b.dataset.layout === layout && b.getAttribute("aria-pressed") === "true")) return;
     const before = PdcUI.snapshot(list);
     list.classList.toggle("as-list", layout === "list");
     layouts.forEach(button => button.setAttribute("aria-pressed", button.dataset.layout === layout));
@@ -736,10 +796,11 @@ function initLibraryControls() {
     menu.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
     const rect = trigger.getBoundingClientRect();
+    const height = menu.offsetHeight;
     menu.style.left = Math.max(10, Math.min(innerWidth - menu.offsetWidth - 10, rect.right - menu.offsetWidth)) + "px";
     const below = rect.bottom + 8;
-    const top = below + menu.offsetHeight < innerHeight - 10 ? below : rect.top - menu.offsetHeight - 8;
-    menu.style.top = Math.max(10, Math.min(top, innerHeight - menu.offsetHeight - 10)) + "px";
+    const top = below + height < innerHeight - 10 ? below : rect.top - height - 8;
+    menu.style.top = Math.max(10, Math.min(top, innerHeight - height - 10)) + "px";
     PdcUI.reveal(menu, trigger);
     [...menu.querySelectorAll("button")].find(item => item.offsetHeight)?.focus({preventScroll: true});
   });

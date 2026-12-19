@@ -128,16 +128,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }, 250));
   if (smartTextarea) {
     smartTextarea.addEventListener("input", () => {
+      cancelDraftTask();
       manualTextSnapshot = null;
       updateSmartParsePreview();
     });
-    smartTextarea.addEventListener("paste", () => setTimeout(updateSmartParsePreview, 50));
   }
 
   // Nút xóa trắng văn bản trong Creator
   const btnClearSmartText = document.getElementById("btn-clear-smart-text");
   if (btnClearSmartText) {
-    btnClearSmartText.addEventListener("click", clearSmartTextInput);
+    btnClearSmartText.addEventListener("click", () => {
+      cancelDraftTask();
+      clearSmartTextInput();
+    });
   }
 
   // Toggle detail preview list
@@ -319,8 +322,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const btnCloseGemini = document.getElementById("btn-close-gemini-modal");
   const btnCancelGemini = document.getElementById("btn-cancel-gemini");
-  if (btnCloseGemini) btnCloseGemini.addEventListener("click", () => modalGemini.classList.remove("open"));
-  if (btnCancelGemini) btnCancelGemini.addEventListener("click", () => modalGemini.classList.remove("open"));
+  function closeEnhancer() {
+    cancelDraftTask();
+    modalGemini.classList.remove("open");
+  }
+  btnCloseGemini?.addEventListener("click", closeEnhancer);
+  btnCancelGemini?.addEventListener("click", closeEnhancer);
 
   // Nút kiểm tra API Key
   const btnTestKey = document.getElementById("btn-test-gemini-key");
@@ -406,11 +413,16 @@ document.addEventListener("DOMContentLoaded", () => {
       if (modelBadge) modelBadge.textContent = `Đang chọn: ${activeModel}`;
 
       const loadingEl = document.getElementById("ai-loading-indicator");
+      const task = beginDraftTask(() => {
+        if (loadingEl) loadingEl.style.display = "none";
+        btnExecuteGemini.disabled = false;
+      }, modalGemini);
       if (loadingEl) loadingEl.style.display = "block";
       btnExecuteGemini.disabled = true;
 
       try {
-        const enhancedText = await callGeminiAiEnhancer(textarea.value, key, selectedTask);
+        const enhancedText = await callGeminiAiEnhancer(textarea.value, key, selectedTask, task.signal);
+        if (!task.current()) return;
         textarea.value = enhancedText;
         updateSmartParsePreview();
         modalGemini.classList.remove("open");
@@ -422,11 +434,11 @@ document.addEventListener("DOMContentLoaded", () => {
           showToast("AI đã hoàn tất xử lý đề thi!", "success");
         }
       } catch (err) {
+        if (!task.current()) return;
         console.error("AI Error:", err);
         showToast(aiFeedback(err, "Không xử lý được đề. Hãy kiểm tra nội dung và thử lại."), "danger");
       } finally {
-        if (loadingEl) loadingEl.style.display = "none";
-        btnExecuteGemini.disabled = false;
+        task.finish();
       }
     });
   }
@@ -440,8 +452,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalAiTutor = document.getElementById("modal-ai-tutor");
   const btnCloseAiTutor = document.getElementById("btn-close-ai-tutor");
   const btnCloseAiTutorFooter = document.getElementById("btn-close-ai-tutor-footer");
-  if (btnCloseAiTutor && modalAiTutor) btnCloseAiTutor.addEventListener("click", () => modalAiTutor.classList.remove("open"));
-  if (btnCloseAiTutorFooter && modalAiTutor) btnCloseAiTutorFooter.addEventListener("click", () => modalAiTutor.classList.remove("open"));
+  if (btnCloseAiTutor && modalAiTutor) btnCloseAiTutor.addEventListener("click", closeTutor);
+  if (btnCloseAiTutorFooter && modalAiTutor) btnCloseAiTutorFooter.addEventListener("click", closeTutor);
 
 
   // Image zoom lightbox handler
@@ -704,6 +716,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // 9. Keyboard Shortcuts for power users
   window.addEventListener("keydown", (e) => {
     if (document.getElementById("appearance-panel").open || document.querySelector(".modal-backdrop.open, .action-sheet:not([hidden]):not([inert]), #view-runner [aria-expanded=true][aria-controls]")) return;
+    if (e.isComposing || (e.repeat && !["ArrowLeft", "ArrowRight"].includes(e.key))) return;
     // Ignore when typing in inputs/textareas/contenteditables
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.("input, textarea, select") || e.target.isContentEditable) return;
 

@@ -32,11 +32,10 @@ function openAiGeneratorModal() {
     `;
   }
 
-  const topicInput = document.getElementById("ai-gen-topic");
-  if (topicInput) setTimeout(() => topicInput.focus(), 150);
 }
 
 function closeAiGeneratorModal() {
+  cancelDraftTask();
   const modal = document.getElementById("modal-ai-generator");
   if (modal) modal.classList.remove("open");
 }
@@ -244,6 +243,14 @@ async function handleGenerateExamWithAi() {
     ? (activeDeepSeekModel || getSavedDeepSeekModel())
     : (activeGeminiModel || getSavedGeminiModel());
 
+  const label = btnSubmit?.innerHTML;
+  const task = beginDraftTask(() => {
+    if (progressBox) progressBox.style.display = "none";
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.innerHTML = label;
+    }
+  }, document.getElementById("modal-ai-generator"));
   if (progressBox) progressBox.style.display = "block";
   if (btnSubmit) {
     btnSubmit.disabled = true;
@@ -276,14 +283,16 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
 
   try {
     const rawAiOutput = await executeSingleGeminiRequest(promptText, apiKey, (statusMsg) => {
-      if (statusText) statusText.textContent = statusMsg;
-    });
+      if (task.current() && statusText) statusText.textContent = statusMsg;
+    }, task.signal);
+    if (!task.current()) return;
     if (!rawAiOutput || !rawAiOutput.trim()) {
       throw new Error("Không nhận được phản hồi hợp lệ từ AI.");
     }
 
     applyGeneratedQuizToCreator(topic, rawAiOutput, count, true);
   } catch (err) {
+    if (!task.current()) return;
     console.error("AI Exam Generator error:", err);
     const info = (err && (err.ai || err.deepseek || err.gemini)) || {};
     let userMsg = err.message || String(err);
@@ -301,13 +310,6 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
     } else userMsg = aiFeedback(err, "Không tạo được đề. Hãy kiểm tra kết nối và thử lại.");
     showToast(userMsg, "danger");
   } finally {
-    if (progressBox) progressBox.style.display = "none";
-    if (btnSubmit) {
-      btnSubmit.disabled = false;
-      btnSubmit.innerHTML = `
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-        Tạo đề
-      `;
-    }
+    task.finish();
   }
 }

@@ -3374,15 +3374,6 @@ kbd {
   transform-origin: left;
 }
 
-@keyframes advanceProgressLine {
-  from {
-    width: 100%;
-  }
-  to {
-    width: 0%;
-  }
-}
-
 .btn-cancel-advance {
   background: rgba(128, 128, 128, 0.12);
   border: 1px solid rgba(128, 128, 128, 0.4);

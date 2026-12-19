@@ -21,6 +21,15 @@
 - Rà quy tắc trên ở mã nguồn và gói trước khi bàn giao. Nếu thêm tương tác, kiểm tra bàn phím, đóng ngoài, Esc, trả tiêu điểm, nhấn nhanh, giảm chuyển động, giảm trong suốt, tương phản cao và ngoại tuyến. Dùng đề giả để chụp ảnh trong `docs/images/`. Không đưa dữ liệu học tập vào gói.
 - Cập nhật ảnh, tài liệu và kiểm thử khi thay đổi hành vi. Kiểm tra cả màn hình nhỏ, nằm ngang, máy tính bảng, máy tính, tên đề dài và các bảng màu. Giữ độ chính xác của đồng hồ, tiến độ và kết quả độc lập với chuyển động.
 
+## Kiểm soát chất lượng và hiệu năng
+
+- Ghi bước tái hiện, dữ liệu giả và mức độ trước khi sửa. Xử lý P0 (sai kết quả, treo, mất dữ liệu) trước P1 (nhấp nháy, chậm, lỗi tương tác), P2 (bố cục, trải nghiệm) và P3 (chi tiết). Kiểm thử lại đúng tình huống, luồng liên quan và bổ sung kiểm thử tự động khi có thể.
+- Đo cùng kịch bản trên gói web trước và sau khi sửa. Ghi kích thước cửa sổ, tỷ lệ điểm ảnh, số mẫu, p95, p99, cực đại, số khoảng khung hình trễ và thời gian xử lý. Tách số đo của bộ dựng trang, tiến trình đồ họa và thiết bị vật lý. Nêu rõ mô phỏng và giới hạn đo.
+- Giữ ổn định nút, tiêu điểm, con trỏ và vị trí cuộn. Tách đọc và ghi bố cục. Đo trước khi tạo thêm lớp làm mờ hoặc làm mới danh sách dài. Thử đảo hướng, đóng rồi mở, đổi màu, thu hẹp cửa sổ và chuyển nền trong lúc đang chuyển động. Kiểm tra nhiều khung hình.
+- Mỗi hiệu ứng chỉ có một chủ sở hữu. Dùng thời gian đơn điệu, kết thúc chính xác, dừng vẽ khi nghỉ hoặc ẩn. Không chèn thời gian chờ, phủ màn hình, hạ chất lượng hoặc tắt kiểm thử để giấu lỗi. Đánh giá đồng hồ, điểm và tiến độ độc lập với nhịp vẽ.
+- Kiểm tra quyền sở hữu của kết quả bất đồng bộ trước khi ghi. Hủy tác vụ cũ, giải phóng tài liệu, bộ hẹn giờ và trình xử lý khi kết thúc. Thử bộ nhớ bị chặn, hết dung lượng và bản ghi hỏng. Tôn trọng bản gốc, cảnh báo nếu không lưu được.
+- Dùng hồ sơ tạm cho các vòng thử tải, kiểm tra cả lúc nghỉ sau mỗi nhóm. Theo dõi bộ nhớ, số phần tử, sự kiện, luồng và tài nguyên có thể đo. Kiểm tra ngoại tuyến, mở lại, kết nối lại và cache đúng phiên bản. Chỉ kết luận trong phạm vi đã đo.
+
 ## Quy trình bắt buộc
 
 1. Kiểm tra `git status --short --branch`, đọc README và [quy trình phát hành](docs/release.md). Chuẩn bị Node.js từ 20, npm, Chrome hoặc Edge và chạy `npm ci --ignore-scripts` khi cần.

@@ -64,12 +64,20 @@ async function smoke(files, { direct = false } = {}) {
       localStorage.setItem("pdcquiz_appearance_v1", '{"palette":"mono"}');
     });
 
+    await require("../tests/browser-quality.cjs").checkCache(page);
+
     // Stop the server, too: a passing reload must come from the service worker.
     await server.close();
     await context.setOffline(true);
     server = null;
     await page.goto(new URL(manifest.start_url, url).href);
     await page.locator(".quiz-card").waitFor();
+    assert.ok(await page.evaluate(async () => {
+      const src = new URL(document.querySelector('script[src*="appearance.js"]').src);
+      src.searchParams.set("v", "previous");
+      const response = await fetch(src);
+      return response.ok && (await response.text()).includes("const Appearance");
+    }), "Offline asset requested by a document from the previous version");
     assert.equal(await page.locator(".quiz-card").count(), 1);
     assert.deepEqual(await page.evaluate(() => [
       getQuizHistory()[0].score, JSON.parse(localStorage.pdcquiz_question_notes).x,
@@ -134,6 +142,7 @@ async function smoke(files, { direct = false } = {}) {
       return [text.includes("PDCQuiz"), pdfjsLib.GlobalWorkerOptions.workerSrc, JSZip.version];
     }, Array.from(pdf));
     assert.deepEqual(result, [true, "vendor/pdf.worker.min.js", "3.10.2"]);
+    await require("../tests/browser-quality.cjs").checkInteractions(page);
     assert.deepEqual(errors, []);
     console.log("Browser OK · installability, offline restart, data, layout, search, keyboard, theme, exam, Flashcard, PDF and JSZip");
   } finally {
