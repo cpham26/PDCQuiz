@@ -1,27 +1,44 @@
-// PDCQuiz v4.4.4 - Network first, with a fallback for local application files.
+// PDCQuiz - Network first, with a fallback for local application files.
 const CACHE_PREFIX = "pdcquiz-cache-";
 const LEGACY_CACHE_PREFIX = "novaquiz-cache-";
-const CACHE_NAME = CACHE_PREFIX + "v4.4.4";
+// precache:start
+const CACHE_NAME = CACHE_PREFIX + "v4.5.0";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
-  "./style.css?v=4.4.4",
-  "./ui/glass.css?v=4.4.4",
-  "./ui/appearance.css?v=4.4.4",
-  "./ui/appearance.js?v=4.4.4",
-  "./ui/creator.css?v=4.4.4",
-  "./ui/runner.css?v=4.4.4",
-  "./ui/dialogs.css?v=4.4.4",
-  "./ui/mark.svg",
-  "./ui/mark-mono.svg",
-  "./ui/quiz-art.svg",
-  "./ui/waves.svg",
-  "./app.js?v=4.4.4",
+  "./src/appearance.js?v=4.5.0",
+  "./src/styles/base.css?v=4.5.0",
+  "./src/styles/glass.css?v=4.5.0",
+  "./src/styles/creator.css?v=4.5.0",
+  "./src/styles/runner.css?v=4.5.0",
+  "./src/styles/dialogs.css?v=4.5.0",
+  "./src/styles/appearance.css?v=4.5.0",
+  "./src/styles/workspace.css?v=4.5.0",
+  "./src/core.js?v=4.5.0",
+  "./src/parser.js?v=4.5.0",
+  "./src/creator.js?v=4.5.0",
+  "./src/ai.js?v=4.5.0",
+  "./src/import.js?v=4.5.0",
+  "./src/runner.js?v=4.5.0",
+  "./src/results.js?v=4.5.0",
+  "./src/export.js?v=4.5.0",
+  "./src/platform.js?v=4.5.0",
+  "./src/motion.js?v=4.5.0",
+  "./src/app.js?v=4.5.0",
+  "./src/review.js?v=4.5.0",
+  "./src/generator.js?v=4.5.0",
+  "./src/interactions.js?v=4.5.0",
+  "./src/share.js?v=4.5.0",
   "./manifest.json",
-  "./jszip.min.js",
-  "./pdf.min.js",
-  "./pdf.worker.min.js"
+  "./assets/mark.svg",
+  "./assets/mark-mono.svg",
+  "./assets/quiz-art.svg",
+  "./assets/library.svg",
+  "./vendor/jszip.min.js",
+  "./vendor/pdf.min.js",
+  "./vendor/pdf.worker.min.js"
 ];
+// precache:end
 const LOCAL_PATHS = new Set(ASSETS_TO_CACHE.map(asset =>
   new URL(asset, self.registration.scope).pathname));
 

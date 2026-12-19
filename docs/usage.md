@@ -1,0 +1,27 @@
+# PDCQuiz · Hướng dẫn sử dụng
+
+1. Giải nén toàn bộ ZIP. Mở `index.html` để sử dụng trực tiếp. Giữ nguyên các thư mục đi kèm.
+2. Để cài như ứng dụng, truy cập bản do bạn tin cậy qua HTTPS hoặc máy chủ cục bộ tại `localhost`. Mở trang một lần khi có mạng, chờ tải xong rồi dùng mục **Cài đặt PDCQuiz** nếu trình duyệt hỗ trợ.
+3. Chọn **Tạo đề** để gõ hoặc dán câu hỏi, hoặc **Tải đề lên** để đọc Word và PDF. Đánh dấu phương án đúng bằng dấu sao, chẳng hạn `*A.`. Kiểm tra từng mục **Cần kiểm tra** trước khi lưu.
+4. Chọn **Ôn tập**, **Thi thử**, **Flashcard** hoặc **Sinh tồn** trên thẻ đề. Nhấn `?` để xem phím tắt.
+5. Chọn **… → Sao lưu thư viện** để giữ đề và hình ảnh trong JSON. Để nhập lại, chọn **… → Khôi phục từ JSON**.
+
+## Thư viện và giao diện
+
+Gõ tên đề hoặc môn học, có dấu hoặc không dấu. Dùng hai nút cạnh bộ lọc để đổi giữa **Dạng lưới** và **Danh sách**. Muốn làm lại các câu trả lời sai, chọn **Câu sai**. Để xem điểm và lịch sử, chọn **Thống kê**.
+
+Bấm biểu tượng bảng màu để mở **Giao diện**. Chọn **Hệ thống**, **Sáng** hoặc **Tối**, rồi chọn **Có màu** hoặc **Đen trắng**. Bạn có thể đổi màu chủ đạo, độ đậm, độ trong suốt và giảm chuyển động. **Đặt lại** khôi phục giao diện mặc định. Đóng bằng **Xong** hoặc Esc để lưu trên trình duyệt này.
+
+## Làm bài
+
+Khi thi thử, xem số câu đã trả lời bên trên danh sách câu hỏi. Với phím tắt đang bật, dùng A–D hoặc 1–4 để chọn đáp án, dùng phím mũi tên để đổi câu. Trước khi nộp, chọn **Làm tiếp** để quay lại các câu còn trống. Hết thời gian, ứng dụng sẽ tự nộp bài.
+
+## Dữ liệu và kết nối
+
+Thư viện, lịch sử, ghi chú, cài đặt và khóa API được lưu trong trình duyệt theo từng địa chỉ. Khi đổi trình duyệt, tên miền, cổng hoặc vị trí tệp cục bộ, hãy sao lưu đề trước. JSON chỉ chuyển thư viện đề. Hãy giữ dữ liệu trang cũ nếu cần lịch sử và ghi chú.
+
+Đề lưu sẵn và thao tác đọc Word, PDF hoạt động ngoại tuyến sau khi tải đủ ứng dụng. Khi mất mạng, công thức có thể hiện dạng văn bản. AI trực tuyến cần mạng và có thể gửi nội dung bạn chọn đến nhà cung cấp. Tránh lưu khóa trên máy dùng chung.
+
+Liên kết chia sẻ chứa câu hỏi, đáp án và lời giải. Chỉ gửi cho người được phép xem. Ảnh nhúng được giữ trong JSON.
+
+Thông báo về thư viện bên thứ ba nằm trong `vendor/NOTICE.txt`.

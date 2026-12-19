@@ -1,10 +1,16 @@
 {
   "name": "pdcquiz",
-  "version": "4.4.4",
+  "version": "4.5.0",
   "description": "Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, AI sinh đề theo yêu cầu, PWA ngoại tuyến",
   "scripts": {
-    "start": "npx serve .",
-    "test": "node --test tests/pdcquiz.test.js"
+    "start": "node tools/serve.cjs",
+    "sync": "node tools/site.cjs --write",
+    "version": "node tools/site.cjs --write",
+    "test": "node tools/test.cjs",
+    "test:web": "node tools/web.cjs",
+    "build": "node tools/build.cjs",
+    "release": "node tools/release.cjs",
+    "clean": "node tools/clean.cjs"
   },
   "keywords": [
     "quiz",
@@ -14,5 +20,12 @@
     "gemini-ai"
   ],
   "author": "cpham26",
-  "license": "MIT"
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright-core": "1.58.2"
+  }
 }

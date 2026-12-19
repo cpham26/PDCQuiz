@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
-package-lock.json
+/.artifacts/
+/releases/
+/.vercel/
+/coverage/
 
 # Environment and sensitive keys
 .env
@@ -27,6 +30,9 @@ yarn-error.log*
 *.tmp
 *.bak
 
-# Scratch and test files
-scratch/
-test_*.js
+# Local data and private credentials
+/UserData/
+*.pfx
+*.pem
+*.key
+*.p12

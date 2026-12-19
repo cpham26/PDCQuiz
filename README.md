@@ -1,4 +1,4 @@
-# PDCQuiz v4.4.4
+# PDCQuiz v4.5.0
 
 [Mở PDCQuiz trên web](https://pdcquiz.vercel.app/)
 
@@ -6,18 +6,21 @@ PDCQuiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PDF
 
 **Chuyển thư viện sang tên miền mới** bằng cách mở [trang cũ](https://web-thi-trac-nghiem-omega.vercel.app/) trong trình duyệt đã lưu đề, chọn **… → Sao lưu thư viện**, rồi chọn **… → Khôi phục từ JSON** trên [trang mới](https://pdcquiz.vercel.app/). Tệp JSON chỉ chứa thư viện đề. Lịch sử, ghi chú, cài đặt và khóa API vẫn ở trình duyệt trên tên miền cũ.
 
-## Khởi chạy
+![Thư viện PDCQuiz với dữ liệu minh họa](docs/images/library.png)
 
-Bạn có thể mở trực tiếp [index.html](./index.html) để dùng thử. Giữ nguyên cấu trúc thư mục của dự án.
+[Ảnh trước và sau khi cập nhật](docs/ui-review.md) · [Quy chuẩn giao diện](docs/design-system.md)
 
-Để cài đặt ứng dụng và dùng ngoại tuyến, hãy chạy một trong hai lệnh sau tại thư mục dự án, rồi mở [http://localhost:3000](http://localhost:3000).
+## Yêu cầu và khởi chạy
 
-| Công cụ | Lệnh |
-| --- | --- |
-| Python | `python -m http.server 3000` |
-| Node.js | `npx serve -l 3000` |
+Dùng trình duyệt hiện đại có JavaScript và bộ nhớ trang web. Bạn có thể mở trực tiếp [index.html](./index.html) để dùng thử. Giữ nguyên cấu trúc thư mục đi kèm. Xem [hướng dẫn sử dụng](docs/usage.md) cho bản ZIP.
 
-**Khi nâng cấp lên 4.4.4**, hãy mở lại đúng địa chỉ web trong cùng trình duyệt. PDCQuiz tự chuyển thư viện, lịch sử, ghi chú và cài đặt từ phiên bản trước. Nếu bạn đổi địa chỉ hoặc trình duyệt, hãy xuất bản sao lưu JSON ở nơi cũ rồi nhập vào nơi mới. Bản sao lưu JSON cũ vẫn dùng được.
+Để cài PWA và dùng ngoại tuyến, mở qua HTTPS hoặc máy chủ cục bộ. Với Node.js 20 trở lên và npm, chạy `npm start` từ thư mục PDCQuiz rồi truy cập [localhost trên cổng 3000](http://localhost:3000). Khởi động lại máy chủ sau khi sửa mã. Khi dùng Python, có thể chạy `python -m http.server 3000 --bind 127.0.0.1` trong thư mục đã giải nén. Có thể dùng `npx serve -l 3000` cho cùng thư mục.
+
+## Vị trí lưu dữ liệu
+
+Trình duyệt lưu đề, lịch sử, sổ câu sai, ghi chú, tùy chọn và khóa AI trong `localStorage` theo từng địa chỉ. Cache Storage giữ các tệp cần để chạy PWA. Thư mục dự án không chứa dữ liệu học tập. Hãy mở lại cùng trình duyệt, giao thức, tên miền và cổng. Với tệp mở trực tiếp, đổi đường dẫn có thể khiến trình duyệt dùng vùng lưu trữ khác.
+
+Từ bản 4.4.4, PDCQuiz tự chuyển dữ liệu cũ trên cùng địa chỉ. Trước khi đổi máy hoặc xóa dữ liệu trang, hãy xuất thư viện đề thành JSON. Bản sao lưu JSON cũ vẫn dùng được. AI trực tuyến cần mạng. Khi ngoại tuyến, công thức có thể hiện dạng văn bản.
 
 Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ ba đề mẫu còn nguyên nội dung. Các đề đã chỉnh sửa vẫn được giữ lại.
 
@@ -50,15 +53,17 @@ Sau khi nộp bài, bạn có thể xem điểm trên thang 10, tỷ lệ đúng
 
 ## Thư viện và chia sẻ
 
-- Tìm theo tên, mô tả hoặc môn học. Mở **…** cạnh bộ lọc để sao lưu, khôi phục, xem phím tắt hoặc xóa thư viện.
+- Tìm theo tên, mô tả hoặc môn học, kể cả khi gõ không dấu. Chọn **Dạng lưới** hoặc **Danh sách** cạnh bộ lọc. PDCQuiz ghi nhớ lựa chọn trên thiết bị. Mở **…** cạnh bộ lọc để sao lưu, khôi phục, xem phím tắt hoặc xóa thư viện.
 - Mở **…** trên từng thẻ đề để chia sẻ, trộn mã, xuất hoặc xóa đề. Bạn cũng có thể xuất Word hoặc in đề.
 - **Liên kết chia sẻ có cả đáp án và lời giải.** Nếu cần gửi kèm ảnh nhúng, hãy xuất JSON.
 
 ## Giao diện
 
-Mở **Tùy chỉnh giao diện** bằng biểu tượng bảng màu. Bạn có thể chọn **Sáng** hoặc **Tối** độc lập với **Có màu** hoặc **Đen trắng**. Ảnh trong đề giữ nguyên màu gốc.
+Bấm biểu tượng bảng màu để mở **Giao diện**. Chọn **Hệ thống**, **Sáng** hoặc **Tối** độc lập với **Có màu** hoặc **Đen trắng**. Ảnh trong đề giữ nguyên màu gốc.
 
-Ở chế độ **Có màu**, chọn một trong tám màu mẫu, dùng bộ chọn màu hoặc nhập mã HEX như `#16A263`. Kéo **Độ đậm màu** và **Độ trong suốt của kính** để xem thay đổi. Nút **Mặc định** khôi phục nền sáng, màu xanh lam, độ đậm 50% và độ trong suốt 35%.
+Chọn một trong tám màu, dùng bộ chọn màu hoặc nhập mã HEX. Kéo **Độ đậm màu** và **Độ trong suốt** để xem thay đổi. Bật **Giảm độ trong suốt** để dùng nền đặc, hoặc **Giảm chuyển động** để chuyển mục ngay. **Đặt lại** khôi phục chế độ theo hệ thống, xanh lá `#10865C`, độ đậm 50% và độ trong suốt 35%. Chọn **Xong** để đóng.
+
+[Xem bảng tùy chỉnh](docs/images/appearance.png) · [Thư viện trên điện thoại](docs/images/compact.png) · [Đen trắng](docs/images/mono.png)
 
 Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút âm thanh để vào hoặc thoát toàn màn hình.
 
@@ -76,8 +81,41 @@ Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút â
 | `T` | Đổi sáng và tối |
 | `?` / `Esc` | Mở bảng phím tắt / đóng hộp thoại |
 
-## Kiểm thử
+## Cấu trúc dự án
 
-Dùng Node.js 20 trở lên và chạy `npm test` hoặc `node --test tests/pdcquiz.test.js` tại thư mục dự án. Bộ kiểm thử dùng bộ nhớ tạm và tệp Word trong thư mục `tests`. Bạn không cần khóa API.
+| Vị trí | Nội dung |
+| --- | --- |
+| `index.html`, `manifest.json`, `sw.js` | Điểm vào, cấu hình cài PWA và bộ nhớ đệm |
+| `src/`, `src/styles/` | Mã JavaScript theo chức năng và các lớp CSS |
+| `assets/` | Biểu tượng, hình minh họa, nền SVG |
+| `vendor/` | JSZip, PDF.js, worker PDF và [thông báo giấy phép](vendor/NOTICE.txt) |
+| `docs/` | Hướng dẫn sử dụng, quy chuẩn giao diện, ảnh và phát hành |
+| `tools/` | Phục vụ cục bộ, đồng bộ, build, kiểm thử và tạo gói |
+| `tests/` | Kiểm thử ứng dụng, AI, phát hành và tệp Word chuẩn |
+| `.artifacts/` | Đầu ra tạm, có thể tái tạo |
+| `releases/web/` | ZIP web hiện hành và SHA-256 cục bộ |
 
-Dự án đã kèm JSZip để đọc và xuất Word, cùng PDF.js và tệp worker để phân tích PDF.
+## Phát triển và kiểm thử
+
+Cài Node.js từ 20, npm và Chrome. Có thể dùng Edge bằng cách đặt `$env:PDC_BROWSER = "msedge"` trong PowerShell. Tại thư mục dự án, chạy `npm ci --ignore-scripts` để chuẩn bị thư viện kiểm thử theo `package-lock.json`. Kiểm thử dùng dữ liệu giả và hồ sơ trình duyệt tạm, không cần khóa API.
+
+| Lệnh | Mục đích |
+| --- | --- |
+| `npm start` | Phục vụ ứng dụng tại máy, chỉ mở những tệp trong danh sách cho phép |
+| `npm run sync` | Đồng bộ chỉ mục HTML, manifest, phiên bản và cache từ cấu hình |
+| `npm test` | Kiểm thử ứng dụng, nhập/xuất, lưu trữ, AI giả lập và chính sách phát hành |
+| `npm run test:web` | Mở trực tiếp, thử Chrome hoặc Edge, kiểm tra PWA và ngoại tuyến |
+| `npm run build` | Dựng trang tĩnh tại `.artifacts/web/` |
+| `npm run release` | Build, kiểm thử, đóng ZIP, xác minh, triển khai cục bộ và dọn gói web cũ |
+| `npm run clean` | Xem trước tệp có thể dọn |
+| `npm run clean -- --apply` | Dọn build đã kiểm tra theo biên nhận |
+
+Nếu môi trường chỉ có Node.js, dùng `node tools/serve.cjs`, `node tools/test.cjs`, `node tools/build.cjs` và `node tools/clean.cjs`. Có thể dùng `node tools/web.cjs` và `node tools/release.cjs` khi môi trường Node đã kèm `playwright-core` và máy có Chrome hoặc Edge. Ưu tiên `npm ci --ignore-scripts` để dùng đúng phiên bản đã khóa.
+
+## Phiên bản và phát hành
+
+Phiên bản web duy nhất nằm trong `package.json`, theo SemVer. Tăng PATCH cho sửa lỗi nhỏ, MINOR cho tính năng lớn, MAJOR cho thay đổi lớn hoặc mất tương thích. Tăng một lần mỗi đợt và cập nhật [lịch sử thay đổi](CHANGELOG.md).
+
+Chạy `npm run release` để nhận `releases/web/PDCQuiz-<phiên bản>-web.zip` và tệp `.zip.sha256`. Chỉ xóa các gói web cũ đã nhận diện sau khi bản mới hoạt động đúng. Cấu hình Vercel dùng thư mục build web. Quy trình trên máy không xuất bản ra Internet.
+
+Đọc [quy trình phát hành](docs/release.md) và [quy ước bảo trì](AGENTS.md) trước khi thay đổi cấu trúc hay thư viện.

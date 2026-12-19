@@ -1,19 +1,23 @@
 {
   "name": "PDCQuiz",
   "short_name": "PDCQuiz",
-  "description": "Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, flashcard 3D và phòng thi trắc nghiệm ngoại tuyến.",
+  "description": "Soạn đề, ôn tập và thi thử ngay cả khi ngoại tuyến.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#e7efff",
-  "theme_color": "#e7efff",
+  "background_color": "#f4f8f6",
+  "theme_color": "#f4f8f6",
   "orientation": "any",
   "icons": [
     {
-      "src": "ui/mark.svg",
+      "src": "assets/mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     }
   ],
-  "categories": ["education", "productivity"]
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "version": "4.5.0"
 }

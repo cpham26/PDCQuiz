@@ -4,32 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDCQuiz – Ôn tập và thi thử trắc nghiệm</title>
+  <meta name="application-version" content="4.5.0">
   <meta name="application-name" content="PDCQuiz">
   <meta name="apple-mobile-web-app-title" content="PDCQuiz">
-  <meta name="description" content="Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, AI sinh đề theo yêu cầu, thẻ Flashcard vuốt cảm ứng, âm thanh tập trung Zen Mode 2.0 và ngoại tuyến PWA.">
-  <meta name="theme-color" content="#e7efff">
+  <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
+  <meta name="theme-color" content="#f4f8f6">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="ui/mark.svg" type="image/svg+xml">
-  <script src="ui/appearance.js?v=4.4.4"></script>
-
-  <!-- Google Fonts for Vietnamese Typography -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <script src="src/appearance.js?v=4.5.0"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=4.4.4">
-  <link rel="stylesheet" href="ui/glass.css?v=4.4.4">
-  <link rel="stylesheet" href="ui/creator.css?v=4.4.4">
-  <link rel="stylesheet" href="ui/runner.css?v=4.4.4">
-  <link rel="stylesheet" href="ui/dialogs.css?v=4.4.4">
-  <link rel="stylesheet" href="ui/appearance.css?v=4.4.4">
+  <link rel="stylesheet" href="src/styles/base.css?v=4.5.0">
+  <link rel="stylesheet" href="src/styles/glass.css?v=4.5.0">
+  <link rel="stylesheet" href="src/styles/creator.css?v=4.5.0">
+  <link rel="stylesheet" href="src/styles/runner.css?v=4.5.0">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.5.0">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=4.5.0">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=4.5.0">
 </head>
 <body>
 
@@ -70,11 +67,12 @@
       <symbol id="i-globe" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z"/></symbol>
       <symbol id="i-language" viewBox="0 0 24 24"><path d="M2 5h12M8 2v3M5 8q1 5 7 8m0-11Q11 13 3 17m9 4 5-12 5 12m-8-4h6"/></symbol>
     </defs>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h.1m4 0h.1m4 0h.1"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1m4-1v2"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 3c-4 3-10 0-14 5-3 3-2 8 1 10s8 2 11-2c3-4 2-9 2-13ZM3 21 14 10"/></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M12 18v3m-4 0h8"/></symbol>
   </svg>
-  <div class="sky" aria-hidden="true"></div>
-
-  <!-- Celebration Neon Confetti Canvas -->
-  <canvas id="celebration-canvas" style="position: fixed; inset: 0; pointer-events: none; z-index: 9999; display: none;"></canvas>
 
   <!-- Printable Paper Exam Area -->
   <div id="print-paper-area" class="print-paper-exam" style="display: none;"></div>
@@ -84,12 +82,12 @@
   <header class="main-header">
     <div class="topbar">
       <button class="wordmark" id="btn-nav-home" title="Về thư viện">
-        <img src="ui/mark.svg" width="46" height="46" alt="">
+        <img src="assets/mark.svg" width="46" height="46" alt="">
         <span>PDC<span>Quiz</span></span>
       </button>
       <nav class="site-nav" aria-label="Điều hướng chính">
         <button id="btn-nav-library" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-library"/></svg>Thư viện</button>
-        <button id="btn-open-mistake-vault"><svg class="glyph" aria-hidden="true"><use href="#i-notebook"/></svg>Sổ tay câu sai <span id="mistake-vault-count">0</span></button>
+        <button id="btn-open-mistake-vault"><svg class="glyph" aria-hidden="true"><use href="#i-notebook"/></svg>Câu sai <span id="mistake-vault-count"></span></button>
         <button id="btn-open-analytics"><svg class="glyph" aria-hidden="true"><use href="#i-stats"/></svg>Thống kê</button>
       </nav>
       <div class="top-actions">
@@ -97,7 +95,7 @@
         <button class="icon-control" id="btn-sound-toggle" title="Bật / tắt âm thanh (S)" aria-label="Âm thanh">
           <span id="sound-toggle-icon"><svg class="glyph" aria-hidden="true"><use href="#i-sound"/></svg></span>
         </button>
-        <button class="icon-control" id="btn-palette-toggle" type="button" aria-label="Tùy chỉnh giao diện" aria-haspopup="dialog" aria-controls="appearance-panel" title="Tùy chỉnh giao diện">
+        <button class="icon-control" id="btn-palette-toggle" type="button" aria-label="Giao diện" aria-haspopup="dialog" aria-controls="appearance-panel" title="Giao diện">
           <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 2a10 10 0 1 0 0 20c1.8 0 2.5-1.8 1.6-3.2-1.1-1.8.2-3.8 2.1-3.8H18a4 4 0 0 0 4-4c0-5-5-9-10-9Z"/>
             <path d="M6.7 12h.01M9 7.6h.01M14 6.8h.01M17.7 10h.01" stroke-width="2.8"/>
@@ -110,12 +108,15 @@
 
   <dialog id="appearance-panel" aria-labelledby="appearance-title">
     <div class="appearance-heading">
-      <h2 id="appearance-title">Tùy chỉnh giao diện</h2>
+      <h2 id="appearance-title">Giao diện</h2>
       <button class="icon-control" id="appearance-close" aria-label="Đóng" type="button">
         <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <div class="palette-modes" role="group" aria-label="Chế độ sáng tối">
+      <button type="button" data-mode-theme="system">
+        <svg class="glyph" aria-hidden="true"><use href="#i-device"/></svg>Hệ thống
+      </button>
       <button type="button" data-mode-theme="light">
         <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sáng
       </button>
@@ -146,14 +147,16 @@
     </div>
     <div class="appearance-range">
       <div class="appearance-row">
-        <label for="glass-transparency">Độ trong suốt của kính</label>
+        <label for="glass-transparency">Độ trong suốt</label>
         <output for="glass-transparency"></output>
       </div>
       <input id="glass-transparency" type="range" min="0" max="100">
     </div>
+    <label class="preference">Giảm độ trong suốt<input type="checkbox" role="switch" id="solid-controls"></label>
+    <label class="preference">Giảm chuyển động<input type="checkbox" role="switch" id="reduce-motion"></label>
     <div class="appearance-footer">
       <button type="button" class="btn btn-secondary" id="appearance-reset">
-        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.5 7"/></svg>Mặc định
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.5 7"/></svg>Đặt lại
       </button>
       <button type="button" class="btn btn-primary" id="appearance-done">Xong</button>
     </div>
@@ -181,14 +184,15 @@
 
     <!-- ==================== VIEW 1: DASHBOARD / LIBRARY ==================== -->
     <section class="view active" id="view-dashboard">
+      <p id="connection-hint" role="status" hidden>Đang ngoại tuyến. Bạn vẫn có thể ôn tập và nhập đề từ tệp. Tạo đề bằng AI cần kết nối mạng.</p>
       <div class="welcome">
-        <img class="quiz-art" src="ui/quiz-art.svg" alt="" fetchpriority="high">
+        <img class="quiz-art" src="assets/quiz-art.svg" alt="" fetchpriority="high">
         <div class="welcome-content">
-          <h1>Hôm nay bạn muốn <span>ôn gì?</span></h1>
-          <p>Tải đề từ Word, PDF hoặc để AI giúp bạn soạn câu hỏi.</p>
+          <div class="welcome-date"><svg class="glyph" aria-hidden="true"><use href="#i-calendar"/></svg><time id="local-date"></time></div>
+          <h1>Hôm nay bạn ôn gì?</h1>
           <div class="welcome-actions">
             <button class="btn btn-primary btn-lg" id="btn-hero-create"><svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>Tải đề lên</button>
-            <button class="btn btn-secondary btn-lg" id="btn-hero-ai"><svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg>Tạo đề bằng AI</button>
+            <button class="btn btn-secondary btn-lg" id="btn-hero-ai"><svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg>Tạo bằng AI</button>
           </div>
         </div>
       </div>
@@ -198,13 +202,17 @@
         <div class="library-controls">
           <label class="search-field">
             <svg class="glyph" aria-hidden="true"><use href="#i-search"/></svg>
-            <input type="search" id="search-input" aria-label="Tìm kiếm đề thi" placeholder="Tìm kiếm đề thi..." autocomplete="off">
+            <input type="search" id="search-input" aria-label="Tìm kiếm đề thi" placeholder="Tìm đề thi…" autocomplete="off">
           </label>
           <label class="subject-picker">
             <svg class="glyph" aria-hidden="true"><use href="#i-filter"/></svg>
             <select id="category-filters" aria-label="Lọc theo môn học"><option value="ALL">Tất cả môn</option></select>
             <svg class="glyph" aria-hidden="true"><use href="#i-chevron"/></svg>
           </label>
+          <div class="library-layout" role="group" aria-label="Cách hiển thị đề thi">
+            <button type="button" data-layout="grid" aria-pressed="true" title="Dạng lưới" aria-label="Dạng lưới"><svg class="glyph" aria-hidden="true"><use href="#i-layout"/></svg></button>
+            <button type="button" data-layout="list" aria-pressed="false" title="Danh sách" aria-label="Danh sách"><svg class="glyph" aria-hidden="true"><use href="#i-list"/></svg></button>
+          </div>
           <button class="icon-control" aria-controls="library-menu" aria-expanded="false" aria-label="Quản lý thư viện" title="Quản lý thư viện"><svg class="glyph" aria-hidden="true"><use href="#i-more"/></svg></button>
         </div>
       </div>
@@ -228,9 +236,9 @@
           <div>
             <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
               <h2 id="creator-main-title" style="font-size: 1.35rem; font-weight: 800;">Tạo đề mới</h2>
-              <span id="creator-edit-badge" class="badge" style="display: none; background: var(--bg-muted); color: var(--success); border: 1px solid var(--border-strong); font-weight: 700; font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 999px;">Đang Chỉnh Sửa</span>
+              <span id="creator-edit-badge" class="badge" style="display: none; background: var(--bg-muted); color: var(--success); border: 1px solid var(--border-strong); font-weight: 700; font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 999px;">Đang sửa</span>
             </div>
-            <p id="creator-main-desc" style="color: var(--text-muted); font-size: 0.875rem;">Chọn cách nhập câu hỏi và điền thông tin đề thi.</p>
+            <p id="creator-main-desc" style="color: var(--text-muted); font-size: 0.875rem;">Chọn cách nhập câu hỏi.</p>
           </div>
 
           <div class="creator-tabs">
@@ -244,7 +252,7 @@
             </button>
             <button class="creator-tab" data-tab="tab-ai-ocr" id="tab-btn-ai-ocr">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-              Quét ảnh AI
+              Quét ảnh
             </button>
             <button class="creator-tab" data-tab="tab-manual-builder">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -257,11 +265,11 @@
           <!-- Quiz Metadata -->
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label" for="input-quiz-title">Tên bộ đề thi <span style="color: var(--danger);">*</span></label>
+              <label class="form-label" for="input-quiz-title">Tên đề <span style="color: var(--danger);">*</span></label>
               <input type="text" class="form-input" id="input-quiz-title" placeholder="VD: Ôn tập Trắc nghiệm Lịch sử 12...">
             </div>
             <div class="form-group">
-              <label class="form-label" for="input-quiz-category">Môn học / Phân loại</label>
+              <label class="form-label" for="input-quiz-category">Môn học</label>
               <input type="text" class="form-input" id="input-quiz-category" placeholder="VD: Lịch sử, Tin học, Tiếng Anh...">
             </div>
             <div class="form-group">
@@ -271,7 +279,7 @@
           </div>
 
           <div class="form-group" style="margin-bottom: 1.5rem;">
-            <label class="form-label" for="input-quiz-desc">Mô tả ngắn về đề thi (tùy chọn)</label>
+            <label class="form-label" for="input-quiz-desc">Mô tả (tùy chọn)</label>
             <input type="text" class="form-input" id="input-quiz-desc" placeholder="Ví dụ, 30 câu ôn tập học kỳ I">
           </div>
 
@@ -279,7 +287,7 @@
           <div class="tab-pane active" id="tab-smart-paste">
             <div class="paste-workspace">
               <details class="format-guide" open>
-                <summary>Quy ước định dạng</summary>
+                <summary>Cách nhập đáp án</summary>
                 <p>Đánh dấu đáp án đúng bằng dấu <strong>*</strong> trước lựa chọn hoặc ghi đáp án ở cuối câu.</p>
                 <div class="format-code-preview">Câu 1: [Nội dung câu hỏi]
 *A. [Đáp án đúng]
@@ -316,7 +324,7 @@ B. [Đáp án đúng]
 
               <div class="smart-textarea-container">
                 <div class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-                  <span>Dán nội dung câu hỏi vào đây:</span>
+                  <span>Nội dung câu hỏi</span>
                   <div style="display: flex; gap: 0.5rem;">
                     <button type="button" class="btn btn-outline-danger btn-sm" id="btn-clear-smart-text" title="Xóa trắng khung văn bản để dán đề mới">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
@@ -354,7 +362,7 @@ B. [Đáp án đúng]
                   Xem câu cần duyệt (<span id="btn-toggle-audited-count">0</span>)
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-parsed-preview">
-                  Xem chi tiết các câu đã phân tích
+                  Xem trước câu hỏi
                 </button>
               </div>
             </div>
@@ -372,18 +380,18 @@ B. [Đáp án đúng]
                       <span class="badge badge-warning" id="ai-audit-diff-badge" style="background: var(--bg-muted); color: var(--warning); border: 1px solid var(--border-strong); font-weight: 700;">0 câu cần duyệt</span>
                     </div>
                     <p style="margin: 0.25rem 0 0 0; font-size: 0.85rem; color: var(--text-muted);">
-                      Kiểm tra các câu đã đổi đáp án, còn thiếu hoặc có nhiều đáp án. Chọn một phương án đúng cho từng câu trước khi lưu.
+                      Kiểm tra các câu đã đổi đáp án, thiếu đáp án hoặc có nhiều đáp án. Chọn một đáp án đúng cho mỗi câu.
                     </p>
                   </div>
                 </div>
                 <div class="ai-audit-diff-header-actions">
                   <button type="button" class="btn btn-outline-danger btn-sm" id="btn-revert-all-ai-audit" title="Hoàn tác toàn bộ đề thi về trước khi AI sửa">
-                    ↩︎ Hoàn tác tất cả
+                    Hoàn tác tất cả
                   </button>
                   <button type="button" class="btn btn-success btn-sm" id="btn-accept-all-ai-audit" title="Đồng ý và áp dụng toàn bộ đáp án AI đã sửa">
-                    ✓ Đồng ý tất cả
+                    Chấp nhận tất cả
                   </button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-close-ai-audit-panel" title="Đóng bảng này (vẫn lưu lại các câu đã sửa)" style="padding: 0.35rem 0.5rem; font-size: 1.1rem; line-height: 1;">
+                  <button aria-label="Đóng" type="button" class="btn btn-ghost btn-sm" id="btn-close-ai-audit-panel" title="Đóng bảng này (vẫn lưu lại các câu đã sửa)" style="padding: 0.35rem 0.5rem; font-size: 1.1rem; line-height: 1;">
                     ✕
                   </button>
                 </div>
@@ -412,11 +420,11 @@ B. [Đáp án đúng]
                   </div>
                   <div style="flex: 1;">
                     <h4 style="font-weight: 700; font-size: 1rem; margin-bottom: 0.3rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                      Nhập đề từ Word hoặc PDF
+                      Nhập từ tệp
 
                     </h4>
                     <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
-                      Hệ thống tự động quét tệp Word và PDF: nhận diện đáp án <strong>Tô màu</strong>, <strong>Highlight</strong>, <strong>Gạch chân</strong>, <strong>In đậm</strong>, HOẶC <strong>tự động nhận diện bảng đáp án riêng</strong> (ví dụ: 1.A 2.B 3.C...) ở cuối tệp!
+                      Chọn các dấu hiệu nhận biết đáp án đúng. Nếu có bảng đáp án cuối tệp, ứng dụng sẽ đọc bảng đó.
                     </p>
                   </div>
                 </div>
@@ -425,15 +433,15 @@ B. [Đáp án đúng]
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border-subtle); font-size: 0.85rem;">
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                     <input type="checkbox" id="docx-opt-color" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
-                    <span>Nhận diện <strong>Màu chữ & Highlight</strong></span>
+                    <span>Màu chữ hoặc tô nền</span>
                   </label>
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                     <input type="checkbox" id="docx-opt-underline" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
-                    <span>Nhận diện <strong>Gạch chân (Underline)</strong></span>
+                    <span>Gạch chân</span>
                   </label>
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                     <input type="checkbox" id="docx-opt-bold" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
-                    <span>Nhận diện <strong>In đậm (Bold)</strong></span>
+                    <span>In đậm</span>
                   </label>
                 </div>
               </div>
@@ -449,8 +457,8 @@ B. [Đáp án đúng]
                     <line x1="9" y1="15" x2="15" y2="15"></line>
                   </svg>
                 </div>
-                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.4rem;">Kéo thả tệp Word (.docx) hoặc PDF (.pdf) vào đây</h3>
-                <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;">Hỗ trợ: <strong>Microsoft Word (.docx)</strong>, <strong>Adobe PDF (.pdf)</strong>, <strong>.txt</strong>, <strong>.json</strong>, <strong>.csv</strong></p>
+                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.4rem;">Kéo thả tệp vào đây</h3>
+                <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;">Hỗ trợ DOCX, PDF, TXT, JSON và CSV.</p>
 
                 <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
                   <button type="button" class="btn btn-primary" onclick="event.stopPropagation(); document.getElementById('file-uploader').click();">
@@ -477,7 +485,7 @@ B. [Đáp án đúng]
                       <span class="badge badge-success">Hỗ trợ nhiều ảnh</span>
                     </h4>
                     <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;">
-            Chụp hoặc tải lên ảnh đề thi. AI sẽ đọc câu hỏi và nhận diện các đáp án được đánh dấu.
+            Chụp hoặc chọn ảnh theo thứ tự trang để nhận diện câu hỏi và đáp án.
                     </p>
                   </div>
                 </div>
@@ -486,15 +494,15 @@ B. [Đáp án đúng]
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border-strong); font-size: 0.85rem;">
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                     <input type="checkbox" id="ocr-opt-detect-marked" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
-                    <span>Nhận diện đáp án đã được <strong>khoanh tròn / tô đậm</strong></span>
+                    <span>Đọc đáp án được khoanh hoặc tô đậm</span>
                   </label>
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                     <input type="checkbox" id="ocr-opt-auto-solve" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
-                    <span>Nếu đề chưa có đáp án, nhờ <strong>AI giải & chọn đáp án đúng</strong></span>
+                    <span>Nhờ AI giải câu chưa có đáp án</span>
                   </label>
                   <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                     <input type="checkbox" id="ocr-opt-fix-spelling" checked style="accent-color: var(--primary); width: 16px; height: 16px;">
-                    <span>Tự động <strong>sửa lỗi chính tả & chuẩn hóa công thức</strong></span>
+                    <span>Sửa chính tả và công thức</span>
                   </label>
                 </div>
               </div>
@@ -508,8 +516,8 @@ B. [Đáp án đúng]
                     <circle cx="12" cy="13" r="4"></circle>
                   </svg>
                 </div>
-                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.4rem;">Kéo thả nhiều ảnh đề thi vào đây hoặc bấm để chọn</h3>
-                <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;">Hỗ trợ tải <strong>nhiều ảnh cùng lúc</strong> (Trang 1, Trang 2, Trang 3...). Định dạng: PNG, JPG, JPEG, WEBP.</p>
+                <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.4rem;">Kéo thả ảnh vào đây</h3>
+                <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.25rem;">Chọn một hoặc nhiều ảnh PNG, JPG hoặc WebP.</p>
 
                 <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
                   <button type="button" class="btn btn-primary" id="btn-trigger-ocr-file-select" style="background: var(--primary-gradient);">
@@ -531,10 +539,10 @@ B. [Đáp án đúng]
                 </span>
                 <div style="display: flex; gap: 0.5rem;">
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-ocr-add-more">
-                    + Thêm ảnh khác
+                    Thêm ảnh
                   </button>
                   <button type="button" class="btn btn-outline-danger btn-sm" id="btn-ocr-clear-all">
-                    Xóa tất cả ảnh
+                    Xóa hết ảnh
                   </button>
                 </div>
               </div>
@@ -557,10 +565,10 @@ B. [Đáp án đúng]
             <div id="ocr-processing-container" style="display: none; margin-top: 1.5rem; text-align: center; padding: 2rem 1.5rem; background: var(--glass-bg); border-radius: var(--radius-xl); border: 1px solid var(--border-subtle);">
               <div class="spinner" style="width: 44px; height: 44px; border-width: 4px; border-top-color: var(--primary); margin: 0 auto 1.25rem auto;"></div>
               <h4 id="ocr-progress-title" style="font-size: 1.15rem; font-weight: 800; color: var(--primary); margin-bottom: 0.4rem;">
-                Đang xử lý hình ảnh...
+                Đang xử lý ảnh…
               </h4>
               <p id="ocr-progress-sub" style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
-          AI đang phân tích nội dung, chữ viết và các đáp án được khoanh...
+          Đang đọc câu hỏi và đáp án.
               </p>
             </div>
           </div>
@@ -568,15 +576,15 @@ B. [Đáp án đúng]
           <!-- TAB 4: MANUAL BUILDER -->
           <div class="tab-pane" id="tab-manual-builder" style="display: none;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-              <h4 style="font-weight: 700;">Danh sách câu hỏi soạn thảo:</h4>
+              <h4 style="font-weight: 700;">Câu hỏi</h4>
               <div style="display: flex; gap: 0.5rem; align-items: center;">
-                <button type="button" class="btn btn-spellcheck btn-sm" id="btn-fix-spelling-manual-all" title="Tự động sửa toàn bộ lỗi chính tả, dãn chữ & ngắt dòng OCR cho tất cả câu hỏi bên dưới (Tuyệt đối giữ nguyên đáp án đúng)">
+                <button type="button" class="btn btn-spellcheck btn-sm" id="btn-fix-spelling-manual-all" title="Sửa chính tả, giữ đáp án gốc">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                  Sửa chính tả tất cả (Giữ đáp án)
+                  Sửa chính tả
                 </button>
                 <button class="btn btn-secondary btn-sm" id="btn-add-manual-q">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                  Thêm câu hỏi mới
+                  Thêm câu hỏi
                 </button>
               </div>
             </div>
@@ -587,7 +595,7 @@ B. [Đáp án đúng]
 
           <!-- Actions -->
           <div class="creator-actions" style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem; border-top: 1px solid var(--border-subtle); padding-top: 1.5rem; flex-wrap: wrap;">
-            <button class="btn btn-secondary" id="btn-cancel-creator">Hủy bỏ</button>
+            <button class="btn btn-secondary" id="btn-cancel-creator">Hủy</button>
             <button class="btn btn-secondary" id="btn-save-as-copy-quiz" style="display: none;" title="Lưu thành một bộ đề mới độc lập mà không ghi đè lên bộ đề đang sửa">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
               <span>Lưu bản sao</span>
@@ -598,7 +606,7 @@ B. [Đáp án đúng]
                 <polyline points="17 21 17 13 7 13 7 21"></polyline>
                 <polyline points="7 3 7 8 15 8"></polyline>
               </svg>
-              <span id="btn-save-quiz-text">Lưu vào thư viện</span>
+              <span id="btn-save-quiz-text">Lưu đề</span>
             </button>
             <button class="btn btn-primary" id="btn-save-and-start-quiz">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
@@ -620,14 +628,14 @@ B. [Đáp án đúng]
           Về thư viện
         </button>
         <div class="edit-quiz-top-actions" style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
-          <button type="button" class="btn btn-secondary" id="btn-edit-quiz-cancel-top">Hủy Bỏ</button>
+          <button type="button" class="btn btn-secondary" id="btn-edit-quiz-cancel-top">Hủy</button>
           <button type="button" class="btn btn-secondary" id="btn-edit-quiz-save-copy-top" title="Lưu thành một bộ đề mới độc lập mà không ghi đè lên bộ đề gốc">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
             Lưu bản sao
           </button>
           <button type="button" class="btn btn-primary" id="btn-edit-quiz-save-top">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            Lưu thay đổi
+            Lưu
           </button>
         </div>
       </div>
@@ -636,11 +644,11 @@ B. [Đáp án đúng]
         <div class="creator-header edit-quiz-header" style="padding-bottom: 1.25rem; border-bottom: 1px solid var(--border-subtle);">
           <div>
             <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-              <h2 style="font-size: 1.35rem; font-weight: 800; margin: 0;">Chỉnh sửa đề thi</h2>
+              <h2 style="font-size: 1.35rem; font-weight: 800; margin: 0;">Chỉnh sửa đề</h2>
               <span id="edit-quiz-badge-count" class="badge badge-primary" style="font-weight: 700; font-size: 0.85rem; padding: 0.3rem 0.75rem; border-radius: 999px;">0 câu hỏi</span>
             </div>
             <p style="color: var(--text-muted); font-size: 0.875rem; margin: 0.4rem 0 0 0;">
-              Chỉnh sửa thông tin, trực tiếp sửa câu hỏi, thay đổi đáp án đúng hoặc thêm bớt câu hỏi một cách trực quan.
+              Chọn cách sửa câu hỏi.
             </p>
           </div>
 
@@ -660,11 +668,11 @@ B. [Đáp án đúng]
           <!-- Metadata Bộ Đề -->
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label" for="edit-quiz-title">Tên bộ đề thi <span style="color: var(--danger);">*</span></label>
+              <label class="form-label" for="edit-quiz-title">Tên đề <span style="color: var(--danger);">*</span></label>
               <input type="text" class="form-input" id="edit-quiz-title" placeholder="VD: Đề thi Trắc nghiệm Lịch sử 12...">
             </div>
             <div class="form-group">
-              <label class="form-label" for="edit-quiz-category">Môn học / Phân loại</label>
+              <label class="form-label" for="edit-quiz-category">Môn học</label>
               <input type="text" class="form-input" id="edit-quiz-category" placeholder="VD: Lịch sử, Tin học...">
             </div>
             <div class="form-group">
@@ -674,7 +682,7 @@ B. [Đáp án đúng]
           </div>
 
           <div class="form-group" style="margin-bottom: 1.5rem;">
-            <label class="form-label" for="edit-quiz-desc">Mô tả bộ đề (tùy chọn)</label>
+            <label class="form-label" for="edit-quiz-desc">Mô tả (tùy chọn)</label>
             <input type="text" class="form-input" id="edit-quiz-desc" placeholder="VD: 30 câu hỏi trọng tâm ôn tập học kỳ...">
           </div>
 
@@ -682,10 +690,10 @@ B. [Đáp án đúng]
           <div class="edit-tab-pane active" id="edit-tab-cards">
             <div class="edit-questions-toolbar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
               <span class="edit-questions-summary" id="edit-questions-summary-text" style="font-weight: 700; font-size: 0.95rem;">
-                Danh sách các câu hỏi trong đề:
+                Câu hỏi
               </span>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-edit-add-question-top">
-                + Thêm câu hỏi mới
+                Thêm câu hỏi
               </button>
             </div>
 
@@ -697,7 +705,7 @@ B. [Đáp án đúng]
             <!-- Nút thêm câu hỏi phía dưới -->
             <div style="margin-top: 1.5rem; text-align: center;">
               <button type="button" class="btn btn-secondary" id="btn-edit-add-question-bottom" style="width: 100%; max-width: 320px;">
-                + Thêm Câu Hỏi Mới
+                Thêm câu hỏi
               </button>
             </div>
           </div>
@@ -705,13 +713,13 @@ B. [Đáp án đúng]
           <!-- TAB 2: SỬA NHANH DẠNG VĂN BẢN (Smart Text) -->
           <div class="edit-tab-pane" id="edit-tab-text" style="display: none;">
             <div style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); background: var(--bg-muted); border: 1px solid var(--border-subtle); font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
-              <em>Đặt dấu <strong>*</strong> trước phương án đúng (ví dụ <code>*A. Hà Nội</code>) hoặc ghi <code>Đáp án: A</code> ở cuối câu. Giữ nguyên các dòng <code>[HINHANH:...]</code> để giữ ảnh. Bạn có thể lưu trực tiếp hoặc chuyển sang sửa từng câu để kiểm tra.</em>
+              <em>Đặt dấu * trước đáp án đúng hoặc ghi “Đáp án: A” ở cuối câu. Giữ nguyên các dòng [HINHANH:...] để giữ ảnh.</em>
             </div>
             <textarea class="form-textarea smart-textarea" id="edit-quiz-raw-text" rows="18" placeholder="Nội dung đề thi trắc nghiệm..." style="font-family: inherit; font-size: 0.9rem; line-height: 1.6;"></textarea>
             <section class="parse-issues" id="edit-parse-issues" aria-label="Các câu cần sửa" hidden></section>
             <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 0.75rem;">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-edit-sync-from-text">
-                Cập nhật vào danh sách câu hỏi
+                Cập nhật câu hỏi
               </button>
             </div>
           </div>
@@ -728,7 +736,7 @@ B. [Đáp án đúng]
               </button>
               <button type="button" class="btn btn-primary" id="btn-edit-quiz-save-bottom">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                Lưu thay đổi
+                Lưu
               </button>
             </div>
           </div>
@@ -742,10 +750,10 @@ B. [Đáp án đúng]
       <div class="quiz-runner-header">
         <div class="quiz-runner-title">
           <div style="display: flex; align-items: center; gap: 0.6rem;">
-            <span class="badge badge-primary" id="runner-mode-badge">CHẾ ĐỘ ÔN TẬP</span>
+            <span class="badge badge-primary" id="runner-mode-badge">Ôn tập</span>
             <span class="badge badge-muted" id="runner-category-badge">Môn học</span>
           </div>
-          <h2 id="runner-quiz-title">Tên Đề Thi</h2>
+          <h2 id="runner-quiz-title">Tên đề</h2>
         </div>
 
         <div class="quiz-runner-controls" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
@@ -763,26 +771,26 @@ B. [Đáp án đúng]
             <span id="quiz-timer-display">00:00</span>
           </div>
 
-          <!-- Nút Cài Đặt Tự Động Chuyển Câu Ở Thanh Tiêu Đề Trên Cùng -->
+          <!-- Nút Cài Đặt Tự chuyển câu Câu Ở Thanh Tiêu Đề Trên Cùng -->
           <div class="auto-advance-dropdown-wrapper" id="auto-advance-wrapper">
-            <button class="btn-auto-advance" id="btn-toggle-auto-advance" type="button" title="Cài đặt tự động chuyển câu sau khi chọn đáp án">
+            <button class="btn-auto-advance" id="btn-toggle-auto-advance" aria-controls="auto-advance-menu" aria-expanded="false" type="button" title="Cài đặt tự động chuyển câu sau khi chọn đáp án">
               <span class="auto-advance-flash">ϟ</span>
               <span id="auto-advance-display-text">Tự chuyển: 1.5s</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
             <div class="auto-advance-menu" id="auto-advance-menu">
               <div class="auto-advance-header">
-                <span>Tự Động Chuyển</span>
-                <span style="font-size: 0.68rem; color: var(--primary); text-transform: none; font-weight: 700;">(Sau khi chọn)</span>
+                <span>Tự chuyển câu</span>
+                <span style="font-size: 0.68rem; color: var(--primary); text-transform: none; font-weight: 700;">Sau khi chọn đáp án</span>
               </div>
               <button type="button" class="auto-advance-opt" data-speed="off">
                 <span class="opt-bullet">×</span>
-                <span class="opt-title">Tắt (Thủ công)</span>
+                <span class="opt-title">Tắt</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="0">
                 <span class="opt-bullet">ϟ</span>
-                <span class="opt-title">Chuyển ngay (0s)</span>
+                <span class="opt-title">Chuyển ngay</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="0.5">
@@ -797,7 +805,7 @@ B. [Đáp án đúng]
               </button>
               <button type="button" class="auto-advance-opt" data-speed="1.5">
                 <span class="opt-bullet">✦</span>
-                <span class="opt-title">Sau 1.5s (Khuyên dùng)</span>
+                <span class="opt-title">Sau 1,5 giây</span>
                 <span class="opt-check">✓</span>
               </button>
               <button type="button" class="auto-advance-opt" data-speed="2">
@@ -824,19 +832,19 @@ B. [Đáp án đúng]
             <span>Làm lại</span>
           </button>
 
-          <button class="btn btn-secondary btn-sm" id="btn-toggle-zen-mode" title="Bật/Tắt chế độ tập trung (ẩn thanh điều hướng, mở rộng màn hình)">
+          <button class="btn btn-secondary btn-sm" id="btn-toggle-focus-mode" aria-pressed="false" title="Bật/Tắt chế độ tập trung (ẩn thanh điều hướng, mở rộng màn hình)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="M21 3l-7 7"></path><path d="M3 21l7-7"></path></svg>
-            <span id="zen-mode-text">Tập trung</span>
+            <span id="focus-mode-text">Tập trung</span>
           </button>
 
           <button class="btn btn-success" id="btn-finish-quiz">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
-            <span id="btn-finish-quiz-text">Nộp Bài</span>
+            <span id="btn-finish-quiz-text">Nộp bài</span>
           </button>
 
-          <button class="btn btn-ghost btn-sm" id="btn-quit-quiz" title="Thoát ra thư viện">
+          <button class="btn btn-ghost btn-sm" id="btn-quit-quiz" aria-label="Thoát bài làm" title="Thoát ra thư viện">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
@@ -846,14 +854,14 @@ B. [Đáp án đúng]
       <div class="quiz-runner-layout">
         <!-- Question Main Area -->
         <div class="question-card-main">
-          <!-- Auto-Advance Top Bar (Tự Động Chuyển Câu trên đỉnh thẻ câu hỏi, KHÔNG nằm dưới câu hỏi) -->
+          <!-- Auto-Advance Top Bar (Tự chuyển câu Câu trên đỉnh thẻ câu hỏi, KHÔNG nằm dưới câu hỏi) -->
           <div class="auto-advance-top-indicator" id="auto-advance-indicator" style="display: none;">
             <div class="auto-advance-top-content">
               <div class="auto-advance-top-left">
                 <span class="pulse-dot"></span>
                 <span id="auto-advance-toast-text">Tự động chuyển câu sau 1.5s...</span>
               </div>
-              <button type="button" class="btn-cancel-advance" id="btn-cancel-auto-advance" title="Hủy chuyển câu này">✕ Dừng lại</button>
+              <button type="button" class="btn-cancel-advance" id="btn-cancel-auto-advance" title="Hủy chuyển câu này">Dừng</button>
             </div>
             <div class="auto-advance-progress-line" id="auto-advance-progress-line"></div>
           </div>
@@ -889,27 +897,27 @@ B. [Đáp án đúng]
             </div>
 
             <div class="question-actions-top">
-              <!-- Zen Mode 2.0 Focus Ambient Audio Dropdown -->
-              <div class="zen-ambient-wrapper" style="position: relative;">
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-zen-ambient" title="Bật âm thanh tập trung Zen Mode 2.0 (Mưa, Sóng biển, Sóng não 40Hz) 100% Offline">
-                  <span id="zen-ambient-icon">♫</span>
-                  <span id="zen-ambient-label">Âm thanh</span>
+              <!-- Focus Focus Ambient Audio Dropdown -->
+              <div class="focus-ambient-wrapper" style="position: relative;">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-focus-ambient" aria-controls="focus-ambient-popover" aria-expanded="false" title="Âm thanh tập trung">
+                  <span id="focus-ambient-icon">♫</span>
+                  <span id="focus-ambient-label">Âm thanh</span>
                 </button>
-                <div class="zen-ambient-popover" id="zen-ambient-popover" style="display: none;">
-                  <div class="zen-popover-header">
-                    <strong>♫ Âm Thanh Tập Trung (Offline)</strong>
-                    <button type="button" class="btn-close-zen-popover" id="btn-close-zen-popover">✕</button>
+                <div class="focus-ambient-popover" id="focus-ambient-popover" style="display: none;">
+                  <div class="focus-popover-header">
+                    <strong>Âm thanh tập trung</strong>
+                    <button type="button" class="btn-close-focus-popover" id="btn-close-focus-popover" aria-label="Đóng"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
                   </div>
-                  <div class="zen-sound-options">
-                    <button type="button" class="zen-opt-btn active" data-sound="off">Tắt âm thanh</button>
-                    <button type="button" class="zen-opt-btn" data-sound="rain">Mưa rơi êm đềm</button>
-                    <button type="button" class="zen-opt-btn" data-sound="waves">Sóng biển dạt dào</button>
-                    <button type="button" class="zen-opt-btn" data-sound="alpha">Sóng não Alpha 40Hz</button>
-                    <button type="button" class="zen-opt-btn" data-sound="whitenoise">Tiếng ồn trắng tĩnh lặng</button>
+                  <div class="focus-sound-options">
+                    <button type="button" class="focus-opt-btn active" data-sound="off">Tắt âm thanh</button>
+                    <button type="button" class="focus-opt-btn" data-sound="rain">Mưa rơi</button>
+                    <button type="button" class="focus-opt-btn" data-sound="waves">Sóng biển</button>
+                    <button type="button" class="focus-opt-btn" data-sound="alpha">Âm 40 Hz</button>
+                    <button type="button" class="focus-opt-btn" data-sound="whitenoise">Nhiễu trắng</button>
                   </div>
-                  <div class="zen-volume-control">
+                  <div class="focus-volume-control">
                     <span style="font-size: 0.8rem; color: var(--text-muted);">Âm lượng:</span>
-                    <input type="range" id="zen-volume-slider" min="0" max="1" step="0.05" value="0.5">
+                    <input type="range" id="focus-volume-slider" min="0" max="1" step="0.05" value="0.5">
                   </div>
                 </div>
               </div>
@@ -928,7 +936,7 @@ B. [Đáp án đúng]
 
           <!-- STANDARD MULTIPLE CHOICE VIEW -->
           <div id="standard-question-view">
-            <h3 class="question-text" id="question-text-content">Nội dung câu hỏi hiển thị tại đây...</h3>
+            <h3 class="question-text" id="question-text-content"></h3>
 
             <!-- Question Image Container -->
             <div id="question-image-box" class="question-image-container" style="display: none;">
@@ -944,26 +952,26 @@ B. [Đáp án đúng]
             <div class="explanation-card" id="explanation-container" style="display: none;">
               <div class="explanation-header">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                Giải thích chi tiết:
+                Giải thích
               </div>
               <div class="explanation-text" id="explanation-text-content">
-                Nội dung giải thích đáp án...
+
               </div>
             </div>
 
           </div>
 
-          <!-- FLASHCARD VIEW (Interactive Flip & Tinder Swipe Card) -->
+          <!-- Flashcards -->
           <div id="flashcard-view" style="display: none;">
             <div class="flashcard-swipe-guide">
-              <span>← Vuốt trái: <strong>Ôn lại</strong></span>
+              <span>Vuốt trái để ôn lại</span>
               <span>&bull;</span>
-              <span>Chạm / Space: <strong>Lật 3D</strong></span>
+              <span>Chạm để lật</span>
               <span>&bull;</span>
-              <span>Vuốt phải: <strong>Đã thuộc</strong> →</span>
+              <span>Vuốt phải nếu đã thuộc</span>
             </div>
 
-            <div class="flashcard-container" id="flashcard-element" title="Chạm để lật 3D hoặc kéo vuốt sang trái/phải như Tinder">
+            <div class="flashcard-container" id="flashcard-element" role="button" tabindex="0" aria-label="Lật thẻ" title="Chạm để lật hoặc vuốt ngang để đổi thẻ">
               <!-- Swipe Stamps -->
               <div class="flashcard-stamp stamp-like" id="flashcard-stamp-right">ĐÃ THUỘC ✓</div>
               <div class="flashcard-stamp stamp-nope" id="flashcard-stamp-left">ÔN LẠI ✕</div>
@@ -971,7 +979,7 @@ B. [Đáp án đúng]
               <div class="flashcard-inner">
                 <div class="flashcard-front">
                   <div style="display: flex; justify-content: flex-start; align-items: center; width: 100%; margin-bottom: 1.25rem;">
-                    <span class="badge badge-primary">CÂU HỎI TRẮC NGHIỆM</span>
+                    <span class="badge badge-primary">Câu hỏi</span>
                   </div>
                   <div style="font-size: 1.35rem; font-weight: 700; line-height: 1.6;" id="flashcard-front-text">Nội dung câu hỏi</div>
                   <div id="flashcard-front-img-box" style="display: none; margin: 1rem 0;">
@@ -983,10 +991,10 @@ B. [Đáp án đúng]
                   </div>
                 </div>
                 <div class="flashcard-back">
-                  <span class="badge badge-success" style="margin-bottom: 1rem;">ĐÁP ÁN ĐÚNG</span>
+                  <span class="badge badge-success" style="margin-bottom: 1rem;">Đáp án đúng</span>
                   <div style="font-size: 1.25rem; font-weight: 700; color: var(--success); margin-bottom: 0.75rem;" id="flashcard-back-answer">Đáp án đúng</div>
                   <div style="font-size: 0.95rem; line-height: 1.6; color: var(--text-main); max-width: 500px;" id="flashcard-back-explanation">Giải thích chi tiết</div>
-                  <div class="flashcard-hint">Bấm vào thẻ hoặc nhấn [Space] để lật lại mặt câu hỏi</div>
+                  <div class="flashcard-hint">Chạm hoặc nhấn phím cách để lật lại</div>
                 </div>
               </div>
             </div>
@@ -1009,9 +1017,9 @@ B. [Đáp án đúng]
           <div class="sticky-note-drawer" id="sticky-note-drawer" style="display: none;">
             <div class="sticky-note-header">
               <span style="display: flex; align-items: center; gap: 0.35rem;">
-                <span>✎</span> Ghi chú cá nhân (Tự động lưu)
+                <span>✎</span> Ghi chú · Tự lưu
               </span>
-              <button type="button" class="btn-ghost btn-sm" id="btn-close-note" style="padding: 0.15rem 0.45rem; font-size: 0.75rem;">✕ Đóng</button>
+              <button aria-label="Đóng" type="button" class="btn-ghost btn-sm" id="btn-close-note" style="padding: 0.15rem 0.45rem; font-size: 0.75rem;">Đóng</button>
             </div>
             <div class="sticky-note-quick-tags">
               <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('Nhớ công thức:')">+ Nhớ công thức</button>
@@ -1033,7 +1041,7 @@ B. [Đáp án đúng]
             </button>
 
             <div class="runner-shortcut-hint" style="font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem;">
-              <span>Phím tắt: <strong>A, B, C, D</strong> hoặc <strong>1, 2, 3, 4</strong> để chọn</span>
+              <span>Chọn đáp án bằng A–D hoặc 1–4</span>
             </div>
 
             <button class="btn btn-primary" id="btn-next-question">
@@ -1069,11 +1077,12 @@ B. [Đáp án đúng]
             </div>
             <div class="legend-item">
               <div class="legend-dot dot-flagged"></div>
-              <span>Cắm cờ</span>
+              <span>Đặt cờ</span>
             </div>
           </div>
 
           <!-- Palette Cells Grid -->
+          <div class="answer-track" aria-hidden="true"><div id="answer-progress"></div></div>
           <div class="palette-grid" id="palette-grid-container">
             <!-- Numbers 1..N generated by app.js -->
           </div>
@@ -1089,8 +1098,8 @@ B. [Đáp án đúng]
           <div class="result-score-sub"><span id="result-score-percent">85</span>% Chính xác</div>
         </div>
 
-        <h2 class="result-verdict" id="result-verdict-title">Xuất sắc! Bạn đã vượt qua bài thi</h2>
-        <p style="color: var(--text-muted);" id="result-verdict-desc">Bạn nắm rất vững các kiến thức trọng tâm của đề thi này.</p>
+        <h2 class="result-verdict" id="result-verdict-title">Kết quả</h2>
+        <p style="color: var(--text-muted);" id="result-verdict-desc"></p>
 
         <!-- Stats Breakdown Row -->
         <div class="result-stats-row">
@@ -1124,13 +1133,13 @@ B. [Đáp án đúng]
           </button>
         <button class="btn btn-ai" id="btn-ai-tutor-wrongs" style="display: none; align-items: center; gap: 0.5rem;" title="Nhờ AI phân tích cặn kẽ vì sao các câu trên bạn làm sai và cách khắc phục">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            AI giải thích câu sai
+            Giải thích câu sai
           </button>
           <button class="btn btn-secondary" id="btn-print-result" title="In hoặc lưu kết quả bài thi ra file PDF chuẩn A4">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
             In / PDF
           </button>
-          <button class="btn btn-secondary" id="btn-export-docx-result" title="Xuất toàn bộ đề thi và đáp án ra file Microsoft Word (.docx)">
+          <button class="btn btn-secondary" id="btn-export-docx-result" title="Xuất toàn bộ đề thi và đáp án ra tệp Word (.docx)">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
             Xuất Word
           </button>
@@ -1147,7 +1156,7 @@ B. [Đáp án đúng]
 
       <!-- Detailed Review Filter & List -->
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
-        <h3 style="font-size: 1.35rem; font-weight: 700;">Xem lại chi tiết từng câu hỏi</h3>
+        <h3 style="font-size: 1.35rem; font-weight: 700;">Xem lại bài làm</h3>
         <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
           <div class="filter-group" id="review-filters">
             <button class="filter-chip active" data-review-filter="ALL">Tất cả</button>
@@ -1172,8 +1181,8 @@ B. [Đáp án đúng]
     <div class="modal-dialog">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title" id="setup-modal-title">Cài Đặt Bài Thi & Ôn Tập</h3>
-          <p style="font-size: 0.85rem; color: var(--text-muted);" id="setup-modal-subtitle">Tùy chỉnh chế độ làm bài và xáo trộn câu hỏi</p>
+          <h3 class="modal-title" id="setup-modal-title">Thiết lập bài làm</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted);" id="setup-modal-subtitle"></p>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-setup-modal" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
@@ -1183,40 +1192,40 @@ B. [Đáp án đúng]
       <div class="modal-body">
         <!-- Step 1: Select Mode -->
         <div>
-          <div class="settings-section-title">1. Chọn hình thức làm bài</div>
+          <div class="settings-section-title">Chế độ</div>
           <div class="mode-selection-grid">
             <button type="button" class="mode-card selected" id="mode-card-practice" data-mode="PRACTICE" aria-pressed="true">
               <span class="mode-card-icon" aria-hidden="true"></span>
               <span class="mode-card-title">Ôn tập</span>
-              <span class="mode-card-desc">Xem đáp án và lời giải ngay khi chọn.</span>
+              <span class="mode-card-desc">Xem đáp án ngay sau khi chọn.</span>
             </button>
             <button type="button" class="mode-card" id="mode-card-exam" data-mode="EXAM" aria-pressed="false">
               <span class="mode-card-icon" aria-hidden="true"></span>
               <span class="mode-card-title">Thi thử</span>
-              <span class="mode-card-desc">Làm bài có giới hạn giờ và xem điểm khi nộp.</span>
+              <span class="mode-card-desc">Tính giờ và chấm điểm khi nộp bài.</span>
             </button>
             <button type="button" class="mode-card" id="mode-card-flashcard" data-mode="FLASHCARD" aria-pressed="false">
               <span class="mode-card-icon" aria-hidden="true"></span>
               <span class="mode-card-title">Flashcard</span>
-              <span class="mode-card-desc">Lật thẻ và đánh dấu câu cần ôn lại.</span>
+              <span class="mode-card-desc">Lật thẻ và đánh dấu câu cần ôn.</span>
             </button>
             <button type="button" class="mode-card" id="mode-card-survival" data-mode="SURVIVAL" aria-pressed="false">
               <span class="mode-card-icon" aria-hidden="true"></span>
               <span class="mode-card-title">Sinh tồn</span>
-              <span class="mode-card-desc">Có 3 mạng và 15 giây mỗi câu. Trả lời đúng được thêm 5 giây.</span>
+              <span class="mode-card-desc">3 mạng, 15 giây mỗi câu. Đúng thêm 5 giây.</span>
             </button>
           </div>
         </div>
 
         <!-- Step 2: Randomization Settings -->
         <div>
-          <div class="settings-section-title">2. Xáo trộn và phím tắt</div>
+          <div class="settings-section-title">Tùy chọn</div>
           <div style="display: flex; flex-direction: column; gap: 0.75rem;">
             <!-- Switch 1: Shuffle Questions -->
             <div class="setting-switch-item">
               <div class="setting-switch-info">
-                <h5>Xáo trộn thứ tự câu hỏi</h5>
-                <p>Đổi ngẫu nhiên vị trí các câu hỏi hoặc giữ nguyên theo thứ tự đề gốc</p>
+                <h5>Trộn câu hỏi</h5>
+                <p>Đổi thứ tự câu trong đề.</p>
               </div>
               <label class="switch">
                 <input type="checkbox" id="toggle-shuffle-questions" checked>
@@ -1227,8 +1236,8 @@ B. [Đáp án đúng]
             <!-- Switch 2: Shuffle Options -->
             <div class="setting-switch-item">
               <div class="setting-switch-info">
-                <h5>Xáo trộn các đáp án (A, B, C, D)</h5>
-                <p>Đảo vị trí các phương án lựa chọn ngẫu nhiên để chống học vẹt</p>
+                <h5>Trộn đáp án</h5>
+                <p>Đảo vị trí các lựa chọn trong mỗi câu.</p>
               </div>
               <label class="switch">
                 <input type="checkbox" id="toggle-shuffle-options" checked>
@@ -1239,8 +1248,8 @@ B. [Đáp án đúng]
             <!-- Switch 3: Bàn phím Pro -->
             <div class="setting-switch-item">
               <div class="setting-switch-info">
-                <h5>Phím tắt chọn đáp án</h5>
-                <p>Cho phép bấm nhanh phím chữ/số để chọn đáp án trên bàn phím máy tính</p>
+                <h5>Phím tắt</h5>
+                <p>Dùng A–D hoặc 1–4 để chọn đáp án.</p>
               </div>
               <label class="switch">
                 <input type="checkbox" id="toggle-setup-shortcuts" checked>
@@ -1252,12 +1261,12 @@ B. [Đáp án đúng]
 
         <!-- Step 3: Question Count & Time Limits & Difficulty Filter -->
         <div>
-          <div class="settings-section-title">3. Số câu và thời gian</div>
+          <div class="settings-section-title">Số câu và thời gian</div>
           <div class="form-grid" style="margin-bottom: 0;">
             <div class="form-group">
-              <label class="form-label" for="select-question-limit">Số câu muốn làm</label>
+              <label class="form-label" for="select-question-limit">Số câu</label>
               <select class="form-select" id="select-question-limit">
-                <option value="ALL">Làm toàn bộ câu hỏi trong đề</option>
+                <option value="ALL">Tất cả câu hỏi</option>
                 <option value="5">Làm 5 câu ngẫu nhiên</option>
                 <option value="10">Làm 10 câu ngẫu nhiên</option>
                 <option value="15">Làm 15 câu ngẫu nhiên</option>
@@ -1268,11 +1277,11 @@ B. [Đáp án đúng]
             <div class="form-group" id="group-setup-auto-advance">
               <label class="form-label" for="select-setup-auto-advance">Tự động chuyển câu</label>
               <select class="form-select" id="select-setup-auto-advance">
-                <option value="off">Tắt (Bấm nút Tiếp thủ công)</option>
-                <option value="0">Chuyển ngay lập tức (0s)</option>
+                <option value="off">Tắt</option>
+                <option value="0">Chuyển ngay</option>
                 <option value="0.5">Chuyển sau 0.5 giây</option>
                 <option value="1">Chuyển sau 1.0 giây</option>
-                <option value="1.5" selected>Chuyển sau 1.5 giây (Khuyên dùng ôn tập)</option>
+                <option value="1.5" selected>Sau 1,5 giây</option>
                 <option value="2">Chuyển sau 2.0 giây</option>
                 <option value="3">Chuyển sau 3.0 giây</option>
                 <option value="5">Chuyển sau 5.0 giây</option>
@@ -1280,7 +1289,7 @@ B. [Đáp án đúng]
             </div>
 
             <div class="form-group" id="group-custom-time">
-              <label class="form-label" for="input-custom-duration">Thời gian thi (phút)</label>
+              <label class="form-label" for="input-custom-duration">Thời gian (phút)</label>
               <input type="number" class="form-input" id="input-custom-duration" min="1" max="180" value="15">
             </div>
           </div>
@@ -1293,7 +1302,7 @@ B. [Đáp án đúng]
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             Chỉnh sửa
           </button>
-          <button type="button" class="btn btn-secondary" id="btn-setup-share-quiz" title="Chia sẻ bộ đề thi này qua đường link trực tiếp">
+          <button type="button" class="btn btn-secondary" id="btn-setup-share-quiz" title="Chia sẻ bộ đề thi này qua liên kết">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
             Chia sẻ
           </button>
@@ -1313,16 +1322,16 @@ B. [Đáp án đúng]
   <div class="modal-backdrop" id="modal-confirm-submit">
     <div class="modal-dialog" style="max-width: 440px;">
       <div class="modal-header">
-        <h3 class="modal-title">Xác nhận nộp bài</h3>
+        <h3 class="modal-title">Nộp bài?</h3>
       </div>
       <div class="modal-body" style="padding: 1.5rem;">
         <div id="submit-warning-text" style="font-size: 0.95rem; line-height: 1.6;">
-          Bạn có chắc chắn muốn nộp bài thi không?
+
         </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" id="btn-cancel-submit">Làm tiếp</button>
-        <button class="btn btn-success" id="btn-confirm-submit">Nộp bài ngay</button>
+        <button class="btn btn-success" id="btn-confirm-submit">Nộp bài</button>
       </div>
     </div>
   </div>
@@ -1335,8 +1344,8 @@ B. [Đáp án đúng]
           <div style="width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--danger-light); color: var(--danger); display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
           </div>
           <div>
-            <h3 class="modal-title" style="color: var(--danger);">Xóa Bộ Đề Thi</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Xác nhận xóa khỏi thư viện</p>
+            <h3 class="modal-title" style="color: var(--danger);">Xóa đề?</h3>
+
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-delete-modal" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1345,17 +1354,17 @@ B. [Đáp án đúng]
       </div>
       <div class="modal-body" style="padding: 1.5rem;">
         <div id="delete-quiz-warning-text" style="font-size: 0.95rem; line-height: 1.6; color: var(--text-main);">
-          Bạn có chắc chắn muốn xóa bộ đề thi này không?
+          Xóa đề này khỏi thư viện?
         </div>
         <div style="margin-top: 0.75rem; font-size: 0.825rem; color: var(--danger); background: var(--danger-light); padding: 0.6rem 0.8rem; border-radius: var(--radius-sm); border: 1px solid var(--bg-muted);">
-          ⚠︎ Dữ liệu câu hỏi của đề này sẽ bị xóa khỏi bộ nhớ và không thể khôi phục lại.
+          Bạn không thể hoàn tác thao tác này.
         </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" id="btn-cancel-delete">Hủy</button>
         <button class="btn btn-outline-danger" id="btn-confirm-delete-action" style="background: var(--danger); color: white; border-color: var(--danger);">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-          Xác Nhận Xóa
+          Xóa đề
         </button>
       </div>
     </div>
@@ -1370,7 +1379,7 @@ B. [Đáp án đúng]
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem;">Trợ lý AI</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Sử dụng Google Gemini hoặc DeepSeek AI để nhận diện, giải đề &amp; phân loại</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Kiểm tra câu hỏi và đáp án.</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-gemini-modal" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1379,95 +1388,95 @@ B. [Đáp án đúng]
       </div>
       <div class="modal-body" style="padding: 1.2rem 1.75rem; display: flex; flex-direction: column; gap: 0.95rem; overflow-y: auto; flex: 1;">
         <div style="background: var(--primary-light); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.825rem; line-height: 1.5; color: var(--text-main); border: 1px solid var(--border-subtle);">
-          <strong>Khả năng của AI:</strong> Tự động nhận diện cấu trúc đề thi, bổ sung 4 phương án A/B/C/D, rà soát phát hiện câu sai đáp án và viết lời giải thích chi tiết!
+          <strong>Chọn tác vụ rồi kiểm tra các thay đổi trước khi lưu.</strong>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="select-ai-provider">
-            <span>Nhà cung cấp AI:</span>
+            <span>Nhà cung cấp</span>
           </label>
           <select class="form-select" id="select-ai-provider" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
             <option value="gemini" selected>Google Gemini (AI Studio)</option>
             <option value="deepseek">DeepSeek API</option>
           </select>
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
-            Mỗi nhà cung cấp có API Key và mô hình riêng; ứng dụng lưu riêng từng khóa trong trình duyệt.
+            Khóa API và mô hình được lưu riêng cho từng nhà cung cấp.
           </span>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="input-gemini-api-key">
-            <span id="ai-key-label-text">Google Gemini API Key:</span>
+            <span id="ai-key-label-text">Khóa API</span>
             <span>
-              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Lấy Gemini Key</a>
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Khóa Gemini</a>
               ·
-              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Lấy DeepSeek Key</a>
+              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Khóa DeepSeek</a>
             </span>
           </label>
           <div style="display: flex; gap: 0.5rem;">
             <input type="password" class="form-input" id="input-gemini-api-key" placeholder="Dán API Key (Google Gemini hoặc DeepSeek) tại đây..." style="flex: 1;">
             <button type="button" class="btn btn-secondary" id="btn-test-gemini-key" title="Kiểm tra xem API Key có hoạt động không">
-              Kiểm tra Key
+              Kiểm tra khóa
             </button>
           </div>
           <div id="gemini-key-test-result" style="display: none; font-size: 0.825rem; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); margin-top: 0.4rem;"></div>
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
-            Khóa được lưu cục bộ trên trình duyệt. Gemini: <strong>gemini-4-hydrogen</strong> (mặc định), <strong>gemini-4-neon</strong>, <strong>gemini-4-carbon</strong>... DeepSeek: <strong>deepseek-flash</strong> (mặc định, hỗ trợ ảnh), <strong>deepseek-v4-pro</strong>.
+            Khóa được lưu trong trình duyệt này.
           </span>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="select-gemini-model" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>Mô hình AI:</span>
+            <span>Mô hình</span>
             <span id="gemini-model-badge-info" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Mặc định: Gemini 4 Hydrogen</span>
           </label>
           <select class="form-select" id="select-gemini-model" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
-            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen (Mặc định · Miễn phí · Nhanh &amp; đa năng)</option>
-            <option value="gemini-4-neon">Gemini 4 Neon (Đỉnh cao trí tuệ · Trả phí)</option>
-            <option value="gemini-4-carbon">Gemini 4 Carbon (Suy luận chuyên sâu · Trả phí)</option>
-            <option value="gemini-3.8-flash">Gemini 3.8 Flash (Ổn định · Cân bằng)</option>
-            <option value="gemini-3.6-flash">Gemini 3.6 Flash (Nhanh &amp; linh hoạt)</option>
-            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Siêu nhanh · Tiết kiệm)</option>
-            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Preview · Suy luận sâu)</option>
-            <option value="custom">Nhập mã mô hình tùy chọn khác...</option>
+            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen</option>
+            <option value="gemini-4-neon">Gemini 4 Neon</option>
+            <option value="gemini-4-carbon">Gemini 4 Carbon</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro</option>
+            <option value="custom">Nhập mã mô hình…</option>
           </select>
 
           <div id="container-custom-gemini-model" style="display: none; margin-top: 0.5rem;">
             <input type="text" class="form-input" id="input-custom-gemini-model" placeholder="Nhập mã mô hình, VD: gemini-4-hydrogen, deepseek-flash..." style="font-size: 0.85rem; padding: 0.5rem 0.75rem;">
             <span style="font-size: 0.725rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
-              Nhập trực tiếp tên mã model bất kỳ của nhà cung cấp đang chọn (hỗ trợ cả các bản preview mới ra mắt).
+              Dùng mã mô hình từ nhà cung cấp.
             </span>
           </div>
 
           <label class="form-label" for="select-gemini-thinking" style="display: block; margin-top: 0.75rem;">
-            <span>Mức suy nghĩ của AI (Thinking Level):</span>
+            <span>Mức suy luận</span>
           </label>
           <select class="form-select" id="select-gemini-thinking" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
-            <option value="low" selected>Thấp (low) — Nhanh, tiết kiệm token (khuyến nghị cho trắc nghiệm)</option>
-            <option value="medium">Trung bình (medium)</option>
-            <option value="high">Cao (high) — Suy luận sâu hơn</option>
-            <option value="xhigh">Tối đa (xhigh) — Chỉ Gemini 4 Hydrogen / Neon</option>
-            <option value="minimal">Tối thiểu (minimal) — Dòng Flash/Lite 3.x</option>
-            <option value="auto">Mặc định của mô hình (không gửi tham số)</option>
+            <option value="low" selected>Thấp</option>
+            <option value="medium">Trung bình</option>
+            <option value="high">Cao</option>
+            <option value="xhigh">Tối đa</option>
+            <option value="minimal">Tối thiểu</option>
+            <option value="auto">Mặc định của mô hình</option>
           </select>
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.35rem; line-height: 1.4;">
-            Gemini: hệ thống tự hạ về mức gần nhất mà mô hình hỗ trợ (Hydrogen/Neon tới <strong>xhigh</strong>; Carbon và 3.8 Flash tối đa <strong>high</strong>). DeepSeek: chọn <strong>none</strong> để tắt suy nghĩ, hoặc low/high/max.
+            Mức suy luận khả dụng tùy theo mô hình.
           </span>
 
           <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.35rem; line-height: 1.4;">
-            <em>Lưu ý: Hệ thống luôn giữ cố định mô hình bạn đã chọn. Nếu mô hình hết hạn mức (HTTP 429 Quota Exceeded) hoặc lỗi mạng, hệ thống sẽ hiện thông báo lỗi rõ ràng mà tuyệt đối không tự ý đổi mô hình!</em>
+            <em>Khi hết hạn mức, bạn có thể thử lại sau hoặc chọn mô hình khác.</em>
           </span>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Chọn nhiệm vụ AI:</label>
+          <label class="form-label">Tác vụ</label>
           <div style="display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.875rem;">
             <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.75rem 0.95rem; border-radius: var(--radius-md); border: 2px solid var(--success); box-shadow: 0 3px 12px var(--bg-muted);">
               <input type="radio" name="ai-task" value="fix-spelling-only" checked style="accent-color: var(--success); margin-top: 3px;">
               <span>
-                <strong style="color: var(--success); font-size: 0.95rem;">Sửa lỗi chính tả & OCR (TUYỆT ĐỐI GIỮ NGUYÊN ĐÁP ÁN):</strong><br>
+                <strong style="color: var(--success); font-size: 0.95rem;">Sửa chính tả</strong><br>
                 <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.45; display: block; margin-top: 3px;">
-                  Tự động sửa toàn bộ lỗi chính tả, dãn chữ tiếng Việt, lỗi ngắt dòng OCR, font, xóa watermark rác... nhưng <strong>CAM KẾT BẢO LƯU 100% ĐÁP ÁN ĐÚNG GỐC CỦA BẠN</strong> (không can thiệp hoặc thay đổi bất kỳ đáp án nào)!
+                  Sửa lỗi nhận dạng chữ và ngắt dòng, giữ đáp án gốc.
                 </span>
               </span>
             </label>
@@ -1475,9 +1484,9 @@ B. [Đáp án đúng]
             <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.65rem 0.95rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <input type="radio" name="ai-task" value="audit-correct" style="accent-color: var(--primary); margin-top: 3px;">
               <span>
-                <strong style="font-size: 0.95rem;">Soát lỗi & Sửa đáp án sai (AI Fact-Check):</strong><br>
+                <strong style="font-size: 0.95rem;">Kiểm tra đáp án</strong><br>
                 <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; display: block; margin-top: 2px;">
-                  Rà soát tính chính xác của đề thi, tự động phát hiện câu bị đánh dấu sai đáp án và sửa lại đáp án đúng chuẩn xác, kèm giải thích chi tiết!
+                  Đề xuất sửa đáp án sai và giải thích lý do.
                 </span>
               </span>
             </label>
@@ -1485,9 +1494,9 @@ B. [Đáp án đúng]
             <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.65rem 0.95rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <input type="radio" name="ai-task" value="full-solve" style="accent-color: var(--primary); margin-top: 3px;">
               <span>
-                <strong style="font-size: 0.95rem;">Giải đề toàn diện & Bổ sung phương án:</strong><br>
+                <strong style="font-size: 0.95rem;">Bổ sung đáp án</strong><br>
                 <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; display: block; margin-top: 2px;">
-                  Tự động tạo 4 phương án A, B, C, D cho câu tự luận hoặc thiếu đáp án, xác định đáp án đúng & viết giải thích chi tiết.
+                  Thêm lựa chọn còn thiếu và giải thích đáp án.
                 </span>
               </span>
             </label>
@@ -1495,9 +1504,9 @@ B. [Đáp án đúng]
             <label style="display: flex; align-items: flex-start; gap: 0.65rem; cursor: pointer; background: var(--bg-card); padding: 0.65rem 0.95rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
               <input type="radio" name="ai-task" value="add-explanations" style="accent-color: var(--primary); margin-top: 3px;">
               <span>
-                <strong style="font-size: 0.95rem;">Viết thêm lời giải thích chi tiết:</strong><br>
+                <strong style="font-size: 0.95rem;">Viết lời giải</strong><br>
                 <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; display: block; margin-top: 2px;">
-                  Giữ nguyên 100% câu hỏi và các phương án hiện tại, chỉ viết thêm lời giải thích chi tiết từng bước.
+                  Giữ câu hỏi và đáp án hiện tại.
                 </span>
               </span>
             </label>
@@ -1506,8 +1515,8 @@ B. [Đáp án đúng]
 
         <div id="ai-loading-indicator" style="display: none; text-align: center; padding: 1rem;">
           <div style="font-size: 1.5rem; margin-bottom: 0.5rem; animation: pulse 1s infinite;">✦</div>
-          <div style="font-weight: 600; color: var(--primary);" id="ai-loading-title">AI đang đọc và phân tích đề thi...</div>
-          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" id="ai-loading-sub">Hệ thống đang thẩm định kiến thức, sửa câu sai và tạo lời giải chi tiết.</div>
+          <div style="font-weight: 600; color: var(--primary);" id="ai-loading-title">Đang đọc đề…</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" id="ai-loading-sub"></div>
         </div>
       </div>
       <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; padding: 1rem 1.75rem;">
@@ -1518,7 +1527,7 @@ B. [Đáp án đúng]
           <button class="btn btn-secondary" id="btn-cancel-gemini">Đóng</button>
           <button class="btn btn-ai" id="btn-execute-gemini">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            Xử lý với AI
+            Xử lý
           </button>
         </div>
       </div>
@@ -1533,8 +1542,8 @@ B. [Đáp án đúng]
           <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
           </div>
           <div>
-            <h3 class="modal-title" id="ai-tutor-modal-title">AI giải thích câu sai</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);" id="ai-tutor-modal-subtitle">Phân tích cặn kẽ nguyên nhân làm sai, bẫy trắc nghiệm và phương pháp ghi nhớ</p>
+            <h3 class="modal-title" id="ai-tutor-modal-title">Giải thích câu sai</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted);" id="ai-tutor-modal-subtitle">Xem lại cách giải của từng câu.</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-ai-tutor" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1560,7 +1569,7 @@ B. [Đáp án đúng]
           </div>
           <div>
             <h3 class="modal-title" style="font-size: 1.2rem; font-weight: 800;">Tạo đề bằng AI</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Nhập chủ đề để Gemini hoặc DeepSeek soạn câu hỏi.</p>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Nhập chủ đề và chọn số câu.</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-ai-generator" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1577,7 +1586,7 @@ B. [Đáp án đúng]
           <textarea class="form-textarea" id="ai-gen-topic" rows="3" placeholder="Ví dụ, lịch sử Việt Nam giai đoạn 1945–1975"></textarea>
           <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.45rem;">
             <button type="button" class="btn btn-ghost btn-xs ai-gen-suggestion" data-topic="Lịch sử Việt Nam giai đoạn 1945 - 1975">Lịch sử 1945-1975</button>
-            <button type="button" class="btn btn-ghost btn-xs ai-gen-suggestion" data-topic="Tin học căn bản: Hệ điều hành Windows & Phím tắt Office">Tin học & Office</button>
+            <button type="button" class="btn btn-ghost btn-xs ai-gen-suggestion" data-topic="Tin học căn bản: Hệ điều hành Windows & Phím tắt Office">Tin học văn phòng</button>
             <button type="button" class="btn btn-ghost btn-xs ai-gen-suggestion" data-topic="Ngữ pháp Tiếng Anh: Câu bị động và Câu điều kiện">Tiếng Anh THPT</button>
             <button type="button" class="btn btn-ghost btn-xs ai-gen-suggestion" data-topic="Kiến thức chung: Hiến pháp và Pháp luật Nhà nước">Pháp luật</button>
           </div>
@@ -1586,24 +1595,24 @@ B. [Đáp án đúng]
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
           <!-- Question count -->
           <div class="form-group">
-            <label class="form-label" for="ai-gen-count" style="font-weight: 700;">Số lượng câu hỏi:</label>
+            <label class="form-label" for="ai-gen-count" style="font-weight: 700;">Số câu</label>
             <select class="form-input" id="ai-gen-count">
-              <option value="5">5 câu (Nhanh - ~10s)</option>
-              <option value="10" selected>10 câu (Chuẩn - ~15s)</option>
-              <option value="15">15 câu (Đầy đủ - ~25s)</option>
-              <option value="20">20 câu (Toàn diện - ~35s)</option>
-              <option value="30">30 câu (Đề thi thử lớn)</option>
+              <option value="5">5 câu</option>
+              <option value="10" selected>10 câu</option>
+              <option value="15">15 câu</option>
+              <option value="20">20 câu</option>
+              <option value="30">30 câu</option>
             </select>
           </div>
 
           <!-- Difficulty -->
           <div class="form-group">
-            <label class="form-label" for="ai-gen-level" style="font-weight: 700;">Mức độ phân hóa:</label>
+            <label class="form-label" for="ai-gen-level" style="font-weight: 700;">Độ khó</label>
             <select class="form-input" id="ai-gen-level">
-              <option value="Hỗn hợp cân bằng (Nhận biết 40%, Thông hiểu 30%, Vận dụng 30%)" selected>Cân bằng mọi mức độ</option>
-              <option value="Nhận biết và Thông hiểu (Cơ bản)">Cơ bản (Dễ)</option>
-              <option value="Vận dụng và Vận dụng cao (Nâng cao)">Nâng cao (Khó)</option>
-              <option value="Chuyên sâu / Đề thi học sinh giỏi">Chuyên sâu / Học sinh giỏi</option>
+              <option value="Hỗn hợp cân bằng (Nhận biết 40%, Thông hiểu 30%, Vận dụng 30%)" selected>Kết hợp</option>
+              <option value="Nhận biết và Thông hiểu (Cơ bản)">Cơ bản</option>
+              <option value="Vận dụng và Vận dụng cao (Nâng cao)">Nâng cao</option>
+              <option value="Chuyên sâu / Đề thi học sinh giỏi">Chuyên sâu</option>
             </select>
           </div>
         </div>
@@ -1621,31 +1630,31 @@ B. [Đáp án đúng]
         <div class="form-group" style="margin-top: -0.25rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
             <label class="form-label" for="ai-gen-model-select" style="font-weight: 700; margin: 0; font-size: 0.85rem;">
-              Mô hình AI:
+              Mô hình
             </label>
             <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600;" id="ai-gen-model-badge">Google Gemini · gemini-4-hydrogen</span>
           </div>
           <select class="form-input" id="ai-gen-model-select" style="font-size: 0.875rem; padding: 0.45rem 0.65rem;">
-            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen (Mặc định · Miễn phí · Nhanh &amp; đa năng)</option>
-            <option value="gemini-4-neon">Gemini 4 Neon (Đỉnh cao trí tuệ · Trả phí)</option>
-            <option value="gemini-4-carbon">Gemini 4 Carbon (Suy luận chuyên sâu · Trả phí)</option>
-            <option value="gemini-3.8-flash">Gemini 3.8 Flash (Ổn định · Cân bằng)</option>
-            <option value="gemini-3.6-flash">Gemini 3.6 Flash (Nhanh &amp; linh hoạt)</option>
-            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Siêu nhanh · Tiết kiệm)</option>
-            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Preview · Suy luận sâu)</option>
-            <option value="custom">Nhập mã mô hình tùy chọn khác...</option>
+            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen</option>
+            <option value="gemini-4-neon">Gemini 4 Neon</option>
+            <option value="gemini-4-carbon">Gemini 4 Carbon</option>
+            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro</option>
+            <option value="custom">Nhập mã mô hình…</option>
           </select>
           <div id="ai-gen-custom-model-box" style="display: none; margin-top: 0.4rem;">
             <input type="text" class="form-input" id="ai-gen-custom-model-input" placeholder="Nhập tên mã mô hình, VD: gemini-4-hydrogen, deepseek-flash..." style="font-size: 0.85rem; padding: 0.45rem 0.65rem;">
           </div>
           <div style="margin-top: 0.5rem;">
-            <label class="form-label" for="ai-gen-thinking-level" style="font-weight: 600; font-size: 0.82rem; margin-bottom: 0.2rem;">Mức suy nghĩ (Thinking Level):</label>
+            <label class="form-label" for="ai-gen-thinking-level" style="font-weight: 600; font-size: 0.82rem; margin-bottom: 0.2rem;">Mức suy luận</label>
             <select class="form-input" id="ai-gen-thinking-level" style="font-size: 0.85rem; padding: 0.45rem 0.65rem;">
-              <option value="low" selected>Thấp (low) — Nhanh, tiết kiệm token</option>
-              <option value="medium">Trung bình (medium)</option>
-              <option value="high">Cao (high) — Suy luận sâu hơn</option>
-              <option value="xhigh">Tối đa (xhigh) — Chỉ Gemini 4 Hydrogen / Neon</option>
-              <option value="minimal">Tối thiểu (minimal) — Dòng Flash/Lite 3.x</option>
+              <option value="low" selected>Thấp</option>
+              <option value="medium">Trung bình</option>
+              <option value="high">Cao</option>
+              <option value="xhigh">Tối đa</option>
+              <option value="minimal">Tối thiểu</option>
               <option value="auto">Mặc định của mô hình</option>
             </select>
           </div>
@@ -1655,7 +1664,7 @@ B. [Đáp án đúng]
         <div style="background: var(--bg-muted); padding: 0.85rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
           <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.88rem; font-weight: 600;">
             <input type="checkbox" id="ai-gen-explanation" checked style="width: 17px; height: 17px; accent-color: var(--primary);">
-            <span>Yêu cầu AI viết kèm lời giải thích chi tiết cho từng câu hỏi</span>
+            <span>Kèm lời giải từng câu</span>
           </label>
         </div>
 
@@ -1666,33 +1675,33 @@ B. [Đáp án đúng]
               Khóa API
             </label>
             <span style="font-size: 0.78rem; font-weight: 600;">
-              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Lấy Gemini Key ↗</a>
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Khóa Gemini</a>
               ·
-              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Lấy DeepSeek Key ↗</a>
+              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Khóa DeepSeek</a>
             </span>
           </div>
           <input type="password" class="form-input" id="ai-gen-key-input" placeholder="Dán API Key (Google Gemini hoặc DeepSeek) tại đây...">
           <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.35rem;">
-            Khóa API được lưu trong trình duyệt. Bạn cũng có thể trộn câu hỏi có sẵn trong thư viện mà không cần khóa.
+            Khóa lưu trên trình duyệt này. Trộn đề từ thư viện không cần khóa.
           </small>
         </div>
 
         <!-- Progress Indicator -->
         <div id="ai-gen-progress-box" style="display: none; text-align: center; padding: 1.25rem 0;">
           <div class="spinner-pulse" style="margin: 0 auto 0.75rem; width: 40px; height: 40px; border-width: 3.5px; border-color: var(--primary); border-top-color: transparent;"></div>
-          <div style="font-weight: 700; font-size: 1rem; color: var(--primary);" id="ai-gen-status-text">AI đang tư duy và soạn các câu hỏi trắc nghiệm...</div>
-          <div style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.25rem;">Quá trình mất khoảng 10 - 25 giây tùy theo số câu hỏi</div>
+          <div style="font-weight: 700; font-size: 1rem; color: var(--primary);" id="ai-gen-status-text">Đang soạn câu hỏi…</div>
+          <div style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.25rem;"></div>
         </div>
       </div>
 
       <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-        <button type="button" class="btn btn-secondary" id="btn-cancel-ai-generator">Hủy bỏ</button>
+        <button type="button" class="btn btn-secondary" id="btn-cancel-ai-generator">Hủy</button>
         <button type="button" class="btn btn-secondary" id="btn-submit-ai-offline" title="Trộn các câu hỏi từ thư viện của bạn theo chủ đề, không cần khóa API">
           Trộn từ thư viện
         </button>
         <button type="button" class="btn btn-primary" id="btn-submit-ai-generator">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-          Tạo đề bằng AI
+          Tạo đề
         </button>
       </div>
     </div>
@@ -1706,8 +1715,8 @@ B. [Đáp án đúng]
           <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
           </div>
           <div>
-            <h3 class="modal-title" style="font-size: 1.2rem;">Sổ Tay Câu Hỏi Sai Tích Lũy</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Tự động lưu các câu làm sai từ mọi đề thi để luyện tập lại</p>
+            <h3 class="modal-title" style="font-size: 1.2rem;">Sổ tay câu sai</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Các câu trả lời sai được lưu ở đây để bạn ôn lại.</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-mistake-vault" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1718,15 +1727,15 @@ B. [Đáp án đúng]
       <div class="modal-body" style="padding: 1.25rem 1.75rem; overflow-y: auto; flex: 1;">
         <div id="mistake-vault-empty" style="text-align: center; padding: 2.5rem 1rem; display: none;">
           <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">✓</div>
-          <div style="font-weight: 700; font-size: 1.1rem; color: var(--success);">Sổ tay câu sai đang trống!</div>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">Bạn chưa có câu nào làm sai hoặc đã chinh phục thành công tất cả các câu hỏi!</p>
+          <div style="font-weight: 700; font-size: 1.1rem; color: var(--success);">Chưa có câu sai</div>
+
         </div>
 
         <div id="mistake-vault-content">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
             <span style="font-weight: 700; font-size: 0.95rem;">Danh sách <span id="mistake-vault-modal-count" style="color: var(--danger);">0</span> câu hỏi cần ôn lại:</span>
             <button class="btn btn-outline-danger btn-sm" id="btn-clear-mistake-vault" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">
-              Xóa sạch sổ tay
+              Xóa sổ tay
             </button>
           </div>
           <div id="mistake-vault-list" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 48vh; overflow-y: auto; padding-right: 4px;">
@@ -1753,8 +1762,8 @@ B. [Đáp án đúng]
           <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
           </div>
           <div>
-            <h3 class="modal-title" style="font-size: 1.2rem;">Tiến độ học tập</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Xem lịch sử và xu hướng điểm số.</p>
+            <h3 class="modal-title" style="font-size: 1.2rem;">Thống kê</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Lịch sử làm bài và điểm số.</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-analytics" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1798,7 +1807,7 @@ B. [Đáp án đúng]
           <div class="analytics-canvas-wrapper" style="position: relative; width: 100%; height: 210px; background: rgba(0,0,0,0.02); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: center;">
             <canvas id="analytics-chart-canvas" width="650" height="210" style="width: 100%; height: 100%;" aria-label="Điểm theo từng lượt làm bài, thang 10"></canvas>
             <div id="analytics-chart-empty" style="position: absolute; text-align: center; color: var(--text-muted); font-size: 0.85rem; display: none;">
-              Chưa có dữ liệu làm bài để vẽ biểu đồ.<br>Hãy hoàn thành bài thi đầu tiên để theo dõi tiến độ!
+              Hoàn thành một bài để xem biểu đồ điểm.
             </div>
           </div>
         </div>
@@ -1806,7 +1815,7 @@ B. [Đáp án đúng]
         <!-- Recent Attempts List -->
         <div style="margin-top: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-            <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0;">Lịch sử làm bài gần đây:</h4>
+            <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0;">Lịch sử làm bài</h4>
             <button type="button" class="btn btn-outline-danger btn-xs" id="btn-clear-test-history">
               Xóa lịch sử
             </button>
@@ -1832,8 +1841,8 @@ B. [Đáp án đúng]
             ⌨︎
           </div>
           <div>
-            <h3 class="modal-title" style="font-size: 1.15rem;">Phím Tắt Thao Tác Nhanh (Pro)</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Làm bài trắc nghiệm thần tốc không cần dùng chuột</p>
+            <h3 class="modal-title" style="font-size: 1.15rem;">Phím tắt</h3>
+
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-shortcuts" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1845,8 +1854,8 @@ B. [Đáp án đúng]
         <!-- Bật / Tắt Bàn Phím Pro Toggle Switch -->
         <div class="setting-switch-item" style="margin-bottom: 1.25rem; background: var(--primary-light); border: 1.5px solid var(--border-strong); border-radius: var(--radius-btn); padding: 0.85rem 1rem;">
           <div class="setting-switch-info">
-            <h5 style="color: var(--primary); font-size: 0.95rem; font-weight: 800; margin: 0 0 0.2rem 0;">Chức Năng Bàn Phím Pro</h5>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Bật / Tắt toàn bộ phím tắt chọn đáp án (A, B, C, D, 1, 2, 3, 4, F, Space...)</p>
+            <h5 style="color: var(--primary); font-size: 0.95rem; font-weight: 800; margin: 0 0 0.2rem 0;">Dùng phím tắt</h5>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Chọn đáp án, chuyển câu và lật thẻ bằng bàn phím.</p>
           </div>
           <label class="switch">
             <input type="checkbox" id="toggle-shortcuts-enabled" checked>
@@ -1857,41 +1866,41 @@ B. [Đáp án đúng]
         <div class="shortcuts-grid">
           <div class="shortcut-item">
             <div class="shortcut-keys"><kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd> hoặc <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></div>
-            <div class="shortcut-desc">Chọn nhanh phương án trả lời tương ứng</div>
+            <div class="shortcut-desc">Chọn đáp án</div>
           </div>
           <div class="shortcut-item">
             <div class="shortcut-keys"><kbd>→</kbd> hoặc <kbd>K</kbd></div>
-            <div class="shortcut-desc">Chuyển sang câu hỏi tiếp theo</div>
+            <div class="shortcut-desc">Câu sau</div>
           </div>
           <div class="shortcut-item">
             <div class="shortcut-keys"><kbd>←</kbd> hoặc <kbd>J</kbd></div>
-            <div class="shortcut-desc">Quay lại câu hỏi trước đó</div>
+            <div class="shortcut-desc">Câu trước</div>
           </div>
           <div class="shortcut-item">
             <div class="shortcut-keys"><kbd>F</kbd></div>
-            <div class="shortcut-desc">Cắm cờ đánh dấu câu hỏi xem lại sau</div>
+            <div class="shortcut-desc">Đặt hoặc bỏ cờ</div>
           </div>
           <div class="shortcut-item">
             <div class="shortcut-keys"><kbd>Space</kbd></div>
-            <div class="shortcut-desc">Lật mặt thẻ ghi nhớ (ở chế độ Flashcard)</div>
+            <div class="shortcut-desc">Lật thẻ</div>
           </div>
           <div class="shortcut-item">
             <div class="shortcut-keys"><kbd>Z</kbd></div>
-            <div class="shortcut-desc">Bật / Tắt chế độ Tập trung (Zen Mode)</div>
+            <div class="shortcut-desc">Bật hoặc tắt chế độ tập trung</div>
           </div>
           <div class="shortcut-item">
             <div class="shortcut-keys"><kbd>S</kbd></div>
-            <div class="shortcut-desc">Bật / Tắt âm thanh hiệu ứng (Sound FX)</div>
+            <div class="shortcut-desc">Bật hoặc tắt âm thanh</div>
           </div>
           <div class="shortcut-item">
             <div class="shortcut-keys"><kbd>?</kbd></div>
-            <div class="shortcut-desc">Mở bảng trợ giúp phím tắt này</div>
+            <div class="shortcut-desc">Xem phím tắt</div>
           </div>
         </div>
       </div>
 
       <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: flex-end;">
-        <button class="btn btn-primary" id="btn-close-shortcuts-footer">Đã hiểu</button>
+        <button class="btn btn-primary" id="btn-close-shortcuts-footer">Đóng</button>
       </div>
     </div>
   </div>
@@ -1904,8 +1913,8 @@ B. [Đáp án đúng]
           <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
           </div>
           <div>
-            <h3 class="modal-title" style="font-size: 1.2rem;" id="multi-code-modal-title">Trộn Đề Thi Ra Nhiều Mã Đề (101, 102...)</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Tạo nhiều phiên bản đề thi độc lập &amp; xuất Word kèm Ma trận đáp án chuẩn</p>
+            <h3 class="modal-title" style="font-size: 1.2rem;" id="multi-code-modal-title">Trộn mã đề</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">Xuất đề và bảng đáp án.</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-multi-code" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -1915,12 +1924,12 @@ B. [Đáp án đúng]
 
       <div class="modal-body" style="padding: 1.25rem 1.75rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1rem;">
         <div style="background: var(--primary-light); padding: 0.85rem 1.1rem; border-radius: var(--radius-md); font-size: 0.85rem; line-height: 1.5; color: var(--text-main); border: 1px solid var(--border-subtle);">
-          <strong>Tính năng cao cấp cho Thầy Cô &amp; Nhóm ôn:</strong> Tự động xáo trộn ngẫu nhiên câu hỏi &amp; các phương án lựa chọn, gán mã đề (101, 102, 103, 104...), đồng thời lập sẵn <strong>Ma trận đáp án đối chiếu</strong> đầy đủ giữa các mã đề để chấm thi thần tốc!
+          <strong>Mỗi mã đề có thứ tự câu hỏi hoặc đáp án riêng. Bảng đối chiếu được đặt ở cuối tệp Word.</strong>
         </div>
 
         <div class="form-grid" style="margin-bottom: 0;">
           <div class="form-group">
-            <label class="form-label" for="select-multicode-count">Số lượng mã đề cần tạo:</label>
+            <label class="form-label" for="select-multicode-count">Số mã đề</label>
             <select class="form-select" id="select-multicode-count">
               <option value="2">2 mã đề (101, 102)</option>
               <option value="4" selected>4 mã đề (101, 102, 103, 104)</option>
@@ -1930,7 +1939,7 @@ B. [Đáp án đúng]
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="input-multicode-start">Mã đề bắt đầu:</label>
+            <label class="form-label" for="input-multicode-start">Mã đầu tiên</label>
             <input type="number" class="form-input" id="input-multicode-start" value="101" min="1" max="999">
           </div>
         </div>
@@ -1938,16 +1947,16 @@ B. [Đáp án đúng]
         <div style="display: flex; flex-direction: column; gap: 0.75rem; background: var(--bg-surface); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
           <label style="display: flex; align-items: center; gap: 0.65rem; cursor: pointer; font-size: 0.9rem;">
             <input type="checkbox" id="multicode-opt-shuffle-q" checked style="accent-color: var(--primary); width: 17px; height: 17px;">
-            <span><strong>Xáo trộn thứ tự các câu hỏi</strong> trong từng mã đề</span>
+            <span><strong>Trộn thứ tự câu hỏi</strong> </span>
           </label>
           <label style="display: flex; align-items: center; gap: 0.65rem; cursor: pointer; font-size: 0.9rem;">
             <input type="checkbox" id="multicode-opt-shuffle-opts" checked style="accent-color: var(--primary); width: 17px; height: 17px;">
-            <span><strong>Xáo trộn vị trí đáp án (A, B, C, D)</strong> để chống sao chép</span>
+            <span><strong>Trộn thứ tự đáp án</strong> </span>
           </label>
         </div>
 
         <div id="multicode-preview-section">
-          <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.4rem;">Các mã đề sẽ được tạo:</div>
+          <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.4rem;">Mã đề sẽ tạo</div>
           <div id="multicode-badge-list" style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
             <!-- Generated badges like 101, 102, 103, 104 -->
           </div>
@@ -1975,8 +1984,8 @@ B. [Đáp án đúng]
         <div style="font-size: 3.2rem; animation: pulseTimer 1s infinite;">◆</div>
       </div>
       <div class="modal-body" style="padding: 0.5rem 1.75rem 1.5rem 1.75rem;">
-        <h3 style="font-size: 1.5rem; font-weight: 800; color: var(--danger); margin-bottom: 0.35rem;">HẾT MẠNG - GAME OVER!</h3>
-        <p style="color: var(--text-muted); font-size: 0.875rem;">Bạn đã chiến đấu kiên cường trong chế độ Sinh Tồn!</p>
+        <h3 style="font-size: 1.5rem; font-weight: 800; color: var(--danger); margin-bottom: 0.35rem;">Kết thúc lượt chơi</h3>
+        <p style="color: var(--text-muted); font-size: 0.875rem;">Kết quả sinh tồn</p>
 
         <div style="margin: 1.25rem 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
@@ -1984,11 +1993,11 @@ B. [Đáp án đúng]
             <div style="font-size: 1.6rem; font-weight: 800; color: var(--primary);" id="survival-final-score">0</div>
           </div>
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Chuỗi Combo cao nhất</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Chuỗi đúng dài nhất</div>
             <div style="font-size: 1.6rem; font-weight: 800; color: var(--warning);" id="survival-max-combo">0</div>
           </div>
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Số câu sống sót</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Số câu đã vượt qua</div>
             <div style="font-size: 1.6rem; font-weight: 800; color: var(--success);" id="survival-survived-count">0</div>
           </div>
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
@@ -1998,9 +2007,9 @@ B. [Đáp án đúng]
         </div>
       </div>
       <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: center; gap: 0.75rem; border-top: 1px solid var(--border-subtle);">
-        <button class="btn btn-secondary" id="btn-survival-quit">Về Thư Viện</button>
+        <button class="btn btn-secondary" id="btn-survival-quit">Về thư viện</button>
         <button class="btn btn-survival btn-lg" id="btn-survival-retry">
-          Chơi Lại Ngay
+          Chơi lại
         </button>
       </div>
     </div>
@@ -2015,8 +2024,8 @@ B. [Đáp án đúng]
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
           </div>
           <div>
-            <h3 class="modal-title" style="font-size: 1.2rem; font-weight: 800;">Chia Sẻ Đề Thi Qua Đường Link</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Người nhận chỉ cần nhấp vào link là mở thi ngay, không cần đăng nhập!</p>
+            <h3 class="modal-title" style="font-size: 1.2rem; font-weight: 800;">Chia sẻ đề</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Người nhận có thể mở đề mà không cần đăng nhập.</p>
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-share-quiz" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -2040,14 +2049,14 @@ B. [Đáp án đúng]
         <!-- Share URL Input and Copy Button -->
         <div class="form-group" style="margin-bottom: 0;">
           <label class="form-label" style="font-weight: 700; display: flex; justify-content: space-between; align-items: center;">
-            <span>Đường link chia sẻ trực tiếp:</span>
-            <span id="share-url-size-badge" style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">Đã nén tối ưu</span>
+            <span>Liên kết</span>
+            <span id="share-url-size-badge" style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;"></span>
           </label>
           <div style="display: flex; gap: 0.5rem; align-items: center;">
             <input type="text" class="form-input" id="input-share-quiz-url" readonly style="font-family: monospace; font-size: 0.85rem; background: var(--bg-surface); cursor: text;" onclick="this.select()">
             <button type="button" class="btn btn-primary" id="btn-copy-share-quiz-url" style="white-space: nowrap; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.65rem 1.1rem;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-              <span>Sao Chép</span>
+              <span>Sao chép</span>
             </button>
           </div>
         </div>
@@ -2056,15 +2065,15 @@ B. [Đáp án đúng]
         <div style="display: flex; flex-direction: column; gap: 0.6rem;">
           <button type="button" class="btn btn-secondary" id="btn-native-share-quiz" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.55rem; padding: 0.75rem 1rem; font-weight: 600;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-            <span>Gửi qua Zalo / Messenger / Ứng dụng khác</span>
+            <span>Chia sẻ</span>
           </button>
 
           <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.25rem;">
             <button type="button" class="btn btn-ghost btn-sm" id="btn-share-modal-export-json" style="color: var(--text-muted); font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.35rem;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              <span>Tải file đề thi (.json) để gửi file</span>
+              <span>Tải tệp JSON</span>
             </button>
-            <span id="share-copy-status-text" style="font-size: 0.8rem; color: var(--success); font-weight: 600; display: none;">✓ Đã sao chép vào bộ nhớ đệm!</span>
+            <span id="share-copy-status-text" style="font-size: 0.8rem; color: var(--success); font-weight: 600; display: none;">Đã sao chép.</span>
           </div>
         </div>
 
@@ -2087,8 +2096,8 @@ B. [Đáp án đúng]
           <div style="width: 42px; height: 42px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; box-shadow: 0 4px 12px var(--border-strong);">
           </div>
           <div>
-            <h3 class="modal-title" style="font-size: 1.2rem; font-weight: 800;">Bạn Đã Nhận Được Bộ Đề Thi!</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Bộ đề được chia sẻ trực tiếp qua liên kết</p>
+            <h3 class="modal-title" style="font-size: 1.2rem; font-weight: 800;">Đề được chia sẻ</h3>
+
           </div>
         </div>
         <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-received-quiz" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
@@ -2100,18 +2109,18 @@ B. [Đáp án đúng]
         <div style="background: var(--bg-surface); padding: 1.15rem; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle);">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem;">
             <span id="received-modal-category" class="badge badge-primary">Chung</span>
-            <span style="font-size: 0.8rem; color: var(--success); font-weight: 700;">✓ Sẵn sàng làm bài</span>
+            <span style="font-size: 0.8rem; color: var(--success); font-weight: 700;">Sẵn sàng</span>
           </div>
           <h4 id="received-modal-title" style="font-size: 1.2rem; font-weight: 800; color: var(--primary); margin: 0 0 0.4rem 0;">...</h4>
-          <p id="received-modal-desc" style="font-size: 0.875rem; color: var(--text-muted); margin: 0; line-height: 1.5;">Bộ đề luyện thi trắc nghiệm.</p>
+          <p id="received-modal-desc" style="font-size: 0.875rem; color: var(--text-muted); margin: 0; line-height: 1.5;"></p>
 
           <div style="margin-top: 1rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
             <div style="background: var(--primary-light); padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); text-align: center;">
-              <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Số lượng câu hỏi</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Số câu</div>
               <div id="received-modal-count" style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">0 câu</div>
             </div>
             <div style="background: var(--primary-light); padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); text-align: center;">
-              <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Thời gian tiêu chuẩn</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Thời gian</div>
               <div id="received-modal-time" style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">15 phút</div>
             </div>
           </div>
@@ -2119,7 +2128,7 @@ B. [Đáp án đúng]
 
         <!-- Preview first 2-3 questions -->
         <div>
-          <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-main);">Trích đoạn câu hỏi trong đề:</div>
+          <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-main);">Câu hỏi mẫu</div>
           <div id="received-modal-preview-list" style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 180px; overflow-y: auto; padding-right: 4px;">
             <!-- Questions rendered here -->
           </div>
@@ -2132,10 +2141,10 @@ B. [Đáp án đúng]
         </button>
         <div style="display: flex; gap: 0.65rem;">
           <button class="btn btn-primary" id="btn-received-start-practice" style="background: var(--bg-card); color: var(--text-main); border: 1.5px solid var(--border-subtle);">
-            Ôn Tập
+            Ôn tập
           </button>
           <button class="btn btn-primary" id="btn-received-start-exam">
-            Thi Thử Ngay
+            Thi thử
           </button>
         </div>
       </div>
@@ -2151,8 +2160,24 @@ B. [Đáp án đúng]
   <div class="toast-container" id="toast-container" role="status" aria-live="polite"></div>
 
   <!-- Scripts -->
-  <script src="jszip.min.js"></script>
-  <script src="pdf.min.js"></script>
-  <script src="app.js?v=4.4.4"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/pdf.min.js"></script>
+  <!-- scripts:start -->
+  <script src="src/core.js?v=4.5.0"></script>
+  <script src="src/parser.js?v=4.5.0"></script>
+  <script src="src/creator.js?v=4.5.0"></script>
+  <script src="src/ai.js?v=4.5.0"></script>
+  <script src="src/import.js?v=4.5.0"></script>
+  <script src="src/runner.js?v=4.5.0"></script>
+  <script src="src/results.js?v=4.5.0"></script>
+  <script src="src/export.js?v=4.5.0"></script>
+  <script src="src/platform.js?v=4.5.0"></script>
+  <script src="src/motion.js?v=4.5.0"></script>
+  <script src="src/app.js?v=4.5.0"></script>
+  <script src="src/review.js?v=4.5.0"></script>
+  <script src="src/generator.js?v=4.5.0"></script>
+  <script src="src/interactions.js?v=4.5.0"></script>
+  <script src="src/share.js?v=4.5.0"></script>
+  <!-- scripts:end -->
 </body>
 </html>

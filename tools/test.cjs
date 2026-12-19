@@ -1,0 +1,19 @@
+"use strict";
+
+const { spawnSync } = require("node:child_process");
+const { root } = require("./paths.cjs");
+
+function tests() {
+  for (const args of [
+    ["--test", "tests/pdcquiz.test.js", "tests/release.test.js"],
+    ["tests/gemini.test.js"],
+    ["tests/deepseek.test.js"]
+  ]) {
+    const result = spawnSync(process.execPath, args, { cwd: root, stdio: "inherit" });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw Error("Tests failed: " + args.join(" "));
+  }
+}
+
+if (require.main === module) tests();
+module.exports = { tests };

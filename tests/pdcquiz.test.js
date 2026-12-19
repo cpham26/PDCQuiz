@@ -3,10 +3,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const JSZip = require("../jszip.min.js");
+const JSZip = require("../vendor/jszip.min.js");
 
 const read = name => fs.readFileSync(path.resolve(__dirname, "..", name));
-const app = new vm.Script(read("app.js").toString(), { filename: "app.js" });
+const app = new vm.Script(require("../tools/site.cjs").bundle(), { filename: "app.js" });
 const quizKey = "pdcquiz_quizzes_v3";
 const legacyPrefix = "novaquiz_";
 const testLibrary = Array.from({length: 3}, (_, i) => ({
@@ -86,7 +86,7 @@ function runAppearance(localStorage) {
     localStorage,
     showToast() {}
   });
-  vm.runInContext(read("ui/appearance.js").toString(), ctx);
+  vm.runInContext(read("src/appearance.js").toString(), ctx);
   return { ctx, root, icon, toggle: () => vm.runInContext("Appearance.toggleTheme()", ctx) };
 }
 
@@ -102,7 +102,10 @@ test("PDCQuiz uses the same name in the browser, installer and offline release",
   assert.match(html, /Cài đặt PDCQuiz/);
   assert.ok(html.includes("app.js?v=" + pkg.version));
   assert.ok(worker.includes("app.js?v=" + pkg.version));
-  assert.ok(read("app.js").includes("sw.js?v=" + pkg.version));
+  assert.equal(manifest.version, pkg.version);
+  assert.ok(html.includes(`name="application-version" content="${pkg.version}"`));
+  assert.ok(read("src/platform.js").includes('"./sw.js?v=" + version'));
+  require("../tools/site.cjs").sync();
 });
 
 test("Local and legacy links share via PDCQuiz while self-hosted links keep their path", async () => {
@@ -196,7 +199,7 @@ test("A failed migration keeps the original library and retries on the next load
 test("Switching light and dark keeps monochrome, custom color and glass settings", () => {
   const saved = JSON.stringify({ palette: "mono", accent: "#16a263", intensity: 70, transparency: 80 });
   const { root, icon, store, toggle } = loadAppearance(saved, "dark");
-  assert.equal(icon.href, "ui/mark-mono.svg");
+  assert.equal(icon.href, "assets/mark-mono.svg");
   assert.equal(root.dataset.theme, "dark");
   toggle();
   assert.equal(root.dataset.theme, "light");

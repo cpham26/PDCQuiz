@@ -16,14 +16,14 @@
   padding: 0;
   background: var(--glass-card);
   border: 1px solid var(--glass-border);
-  border-radius: 26px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-3d-card);
 }
 :is(#view-creator, #view-edit-quiz) .creator-header {
-  padding: 1.55rem var(--editor-inset) !important;
+  padding: var(--s5) var(--editor-inset) !important;
   flex-wrap: nowrap;
   gap: var(--editor-gap);
-  background: linear-gradient(110deg, var(--editor-wash), transparent 80%);
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
 }
 :is(#view-creator, #view-edit-quiz) .creator-header h2 {
@@ -46,7 +46,7 @@
   padding: .3rem;
   margin: 0 !important;
   border: 1px solid var(--editor-line);
-  border-radius: 19px;
+  border-radius: var(--radius-md);
   background: var(--editor-wash);
   overflow: visible !important;
   backdrop-filter: none;
@@ -641,4 +641,9 @@ button.parse-issue:focus-visible { outline-offset: -3px; }
   #view-creator .preview-option-item > span:first-of-type { flex: 1 1 70%; }
   #view-edit-quiz .edit-questions-toolbar .btn,
   #view-edit-quiz #btn-edit-sync-from-text { width: 100%; }
+}
+
+@media (max-width: 365px) {
+  #view-creator .ai-toolbar-actions .btn { padding-inline: 2px !important; }
+  #view-creator .ai-toolbar-actions .btn svg { display: none; }
 }

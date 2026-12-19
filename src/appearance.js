@@ -46,19 +46,22 @@ const Appearance = (() => {
   const root = document.documentElement;
   const themeKey = pdcQuizFallbackKeys.get("pdcquiz_theme_v3") ?? "pdcquiz_theme_v3";
   const settingsKey = pdcQuizFallbackKeys.get("pdcquiz_appearance_v1") ?? "pdcquiz_appearance_v1";
-  const defaults = { palette: "color", accent: "#405df5", intensity: 50, transparency: 35 };
+  const defaults = { palette: "color", accent: "#10865c", intensity: 50, transparency: 35, reduceMotion: false, solid: false };
   const swatches = [
-    ["Xanh lam", defaults.accent], ["Tím", "#8754ed"], ["Hồng", "#ea4b9b"],
+    ["Xanh lá", defaults.accent], ["Tím", "#8754ed"], ["Hồng", "#ea4b9b"],
     ["Đỏ", "#e23b4e"], ["Cam", "#f58025"], ["Vàng", "#e9af19"],
-    ["Xanh lá", "#16a263"], ["Xanh ngọc", "#069fae"]
+    ["Xanh lam", "#405df5"], ["Xanh ngọc", "#069fae"]
   ];
   const validHex = /^#[a-f0-9]{6}$/i;
   const settings = { ...defaults };
-  let theme = "light";
+  const systemTheme = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)");
+  let theme = "system";
   try {
     const savedTheme = localStorage.getItem(themeKey) || localStorage.getItem("eduquiz_theme_v2");
-    if (savedTheme === "dark") theme = "dark";
+    if (["light", "dark", "system"].includes(savedTheme)) theme = savedTheme;
     const saved = JSON.parse(localStorage.getItem(settingsKey)) || {};
+    settings.reduceMotion = saved.reduceMotion === true;
+    settings.solid = saved.solid === true;
     if (saved.palette === "mono") settings.palette = "mono";
     if (typeof saved.accent === "string" && validHex.test(saved.accent)) settings.accent = saved.accent.toLowerCase();
     for (const key of ["intensity", "transparency"]) {
@@ -101,53 +104,54 @@ const Appearance = (() => {
     const delta = max - Math.min(r, g, b);
     if (!delta) return "grayscale(1)";
     const hue = max === r ? (g - b) / delta : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
-    return "hue-rotate(" + Math.round(hue * 60 - 230) + "deg) saturate(" + Math.min(1.2, delta / 150) + ")";
+    return "hue-rotate(" + Math.round(hue * 60 - 155) + "deg) saturate(" + Math.min(1.2, delta / 150) + ")";
   }
 
   function render() {
     const { palette, accent, intensity, transparency } = settings;
     const mono = palette === "mono";
-    const dark = theme === "dark";
+    const dark = theme === "dark" || (theme === "system" && systemTheme.matches);
     const custom = !mono && accent !== defaults.accent;
-    root.dataset.theme = theme;
+    root.dataset.theme = dark ? "dark" : "light";
+    root.toggleAttribute("data-reduce-motion", settings.reduceMotion);
+    root.toggleAttribute("data-solid", settings.solid);
     root.dataset.palette = palette;
     root.toggleAttribute("data-custom", custom);
     const style = root.style;
     style.setProperty("--glass-opacity", 100 - transparency + "%");
-    style.setProperty("--glass-blur", "blur(" + (30 - transparency * .22) + "px)");
+    style.setProperty("--glass-blur", "blur(" + (18 - transparency * .08) + "px)");
     const offset = (intensity - 50) / 50;
     const shade = offset > 0 ? "0 0 0 / " + offset * .32 : "255 255 255 / " + -offset * .13;
     style.setProperty("--shade", "rgb(" + shade + ")");
     style.setProperty("--wash-contrast", 1 + offset * .32);
-    if (custom) {
+    style.setProperty("--wash", 4 + intensity * .16 + "%");
+    if (!mono) {
       const rgb = accent.slice(1).match(/../g).map(hex => parseInt(hex, 16));
       const strength = intensity / 100;
-      const tone = mix(rgb, 255, (1 - strength) * .46);
-      const deep = mix(tone, 0, strength * .56);
+      const tone = mix(rgb, 255, Math.max(0, .5 - strength) * .65);
+      const deep = mix(tone, 0, Math.max(0, strength - .45) * .64);
       style.setProperty("--paint", "rgb(" + rgb.join(" ") + ")");
       style.setProperty("--paint-deep", readableTone(deep, false));
       style.setProperty("--paint-light", readableTone(mix(rgb, 255, .8 - strength * .56), true));
-      style.setProperty("--wash", 4 + intensity * .31 + "%");
-      style.setProperty("--art-filter", artworkFilter(rgb));
+      style.setProperty("--art-filter", custom ? artworkFilter(rgb) : "saturate(1)");
     }
 
-    const mark = mono ? "ui/mark-mono.svg" : "ui/mark.svg";
+    const mark = mono ? "assets/mark-mono.svg" : "assets/mark.svg";
     const logo = document.querySelector(".wordmark img");
     if (logo && logo.getAttribute("src") !== mark) logo.src = mark;
     const icon = document.querySelector('link[rel="icon"]');
     if (icon.getAttribute("href") !== mark) icon.href = mark;
     document.querySelector('meta[name="theme-color"]').content = custom
       ? style.getPropertyValue(dark ? "--paint-deep" : "--paint-light")
-      : dark ? (mono ? "#151515" : "#101d40") : (mono ? "#f0f0f0" : "#e7efff");
+      : dark ? (mono ? "#151515" : "#11211d") : (mono ? "#f0f0f0" : "#f4f8f6");
   }
   render();
 
   function toggleTheme() {
-    theme = theme === "dark" ? "light" : "dark";
+    theme = root.dataset.theme === "dark" ? "light" : "dark";
     render();
     save(themeKey, theme);
     if (document.querySelector("#modal-analytics.open")) drawAnalyticsChart(getQuizHistory());
-    showToast(theme === "dark" ? "Đã chuyển sang chế độ tối" : "Đã chuyển sang chế độ sáng", "info");
   }
 
   function init() {
@@ -162,7 +166,12 @@ const Appearance = (() => {
       intensity: document.getElementById("accent-intensity"),
       transparency: document.getElementById("glass-transparency")
     };
+    const reduce = document.getElementById("reduce-motion");
+    const solid = document.getElementById("solid-controls");
     function syncControls() {
+      reduce.checked = settings.reduceMotion;
+      solid.checked = settings.solid;
+      ranges.transparency.disabled = settings.solid;
       for (const button of themes) {
         button.setAttribute("aria-pressed", String(button.dataset.modeTheme === theme));
       }
@@ -187,6 +196,11 @@ const Appearance = (() => {
       render();
       syncControls();
     }
+    reduce.addEventListener("change", () => change({ reduceMotion: reduce.checked }));
+    solid.addEventListener("change", () => change({ solid: solid.checked }));
+    if (systemTheme) systemTheme.addEventListener?.("change", () => {
+      if (theme === "system") render();
+    });
     for (const [name, hex] of swatches) {
       const button = document.createElement("button");
       button.type = "button";
@@ -226,19 +240,24 @@ const Appearance = (() => {
     });
     open.addEventListener("click", () => {
       syncControls();
-      panel.showModal();
+      if (!panel.open) panel.showModal();
+      PdcUI.reveal(panel, open);
     });
     document.getElementById("appearance-reset").addEventListener("click", () => {
-      theme = "light";
+      theme = "system";
       change(defaults);
     });
     for (const id of ["appearance-close", "appearance-done"]) {
-      document.getElementById(id).addEventListener("click", () => panel.close());
+      document.getElementById(id).addEventListener("click", () => PdcUI.dismiss(panel));
     }
     panel.addEventListener("click", event => {
       if (event.target !== panel) return;
       const box = panel.getBoundingClientRect();
-      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) panel.close();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) PdcUI.dismiss(panel);
+    });
+    panel.addEventListener("cancel", event => {
+      event.preventDefault();
+      PdcUI.dismiss(panel);
     });
     const commit = () => {
       save(themeKey, theme);

@@ -1,0 +1,31 @@
+# Hướng dẫn làm việc với PDCQuiz
+
+## Giới hạn dự án
+
+- Chỉ làm việc trong thư mục **PDCQuiz** đã xác minh có `package.json` với tên `pdcquiz`. Giữ nguyên thư mục cha PDCApp, ứng dụng khác, lịch sử Git và thay đổi của người dùng.
+- Đây là ứng dụng Web/PWA thuần HTML, CSS, JavaScript. Giữ `index.html`, `manifest.json` và `sw.js` ở gốc, hỗ trợ mở trực tiếp và chạy trên HTTPS hoặc localhost. Không cần EXE, driver, firmware, gói di động riêng hoặc thư mục dữ liệu cục bộ.
+- Không thay đổi giao diện, dữ liệu, thuật toán chấm, trình phân tích đề hoặc nhà cung cấp AI ngoài yêu cầu. Chỉ push, công bố, triển khai trực tuyến hay cài trên thiết bị khi người dùng cho phép rõ ràng.
+
+## Cấu trúc và tương thích
+
+- `src/appearance.js` chạy trước lần vẽ đầu tiên. Các tệp JS còn lại là script cổ điển dùng chung phạm vi toàn cục. Thứ tự trong `tools/site.cjs` cũng là thứ tự ghép mã trong gói. Chú ý các hàm dùng từ HTML và hai trình xử lý DOMContentLoaded.
+- `src/styles/` chứa CSS theo thứ tự hiện có, `assets/` chứa SVG. `vendor/` giữ JSZip, PDF.js, worker cùng thông báo giấy phép. Đổi thư viện phải kiểm tra nguồn gốc, giấy phép, nhập/xuất Word và PDF, kể cả ngoại tuyến.
+- Đổi tài nguyên phải cập nhật danh sách cho phép ở `tools/site.cjs` và đường dẫn trong mã. Chạy `npm run sync` để sinh lại các khối script, precache và phiên bản. Kiểm tra cả bản mở từ mã nguồn và bản phát hành.
+- Giữ nguyên origin, khóa `pdcquiz_*`, khả năng đọc dữ liệu cũ `novaquiz_*` và `eduquiz_*`. Không dùng dữ liệu thật, hồ sơ trình duyệt thật, khóa API, chứng chỉ hoặc sao lưu của người dùng để thử. Chỉ dọn cache ứng dụng sau khi cache mới đã cài thành công.
+- Tài liệu hỗ trợ ở `docs/`. Giữ tệp Word kiểm thử, hai bộ mô phỏng AI, `package-lock.json`, thông báo bản quyền và `CHANGELOG.md`.
+
+## Giao diện và nhận diện PDC
+
+- Đọc [PDC Design System](docs/design-system.md) trước khi sửa giao diện. Dùng biến chung trong `src/styles/glass.css` và tương tác trong `src/motion.js`. Giữ phần đọc đề trên nền đặc, hiệu ứng kính tập trung ở điều khiển. Không thêm hoạt ảnh chạy khi nghỉ.
+- Dùng tên trung tính hoặc tên riêng PDC. Không đưa tên thương hiệu tham khảo, tên hiệu ứng độc quyền, câu giới thiệu nguồn cảm hứng hay quảng cáo công nghệ giao diện vào sản phẩm. Áp dụng cho văn bản, hình ảnh, biến, hàm, lớp, chú thích, tên tệp, thư mục, hướng dẫn, nhật ký, báo cáo, thông tin phiên bản, gói và bộ cài. Giữ tên API, định danh nền tảng và thông báo giấy phép bắt buộc.
+- Rà quy tắc trên ở mã nguồn và gói trước khi bàn giao. Nếu thêm tương tác, kiểm tra bàn phím, đóng ngoài, Esc, trả tiêu điểm, nhấn nhanh, giảm chuyển động, giảm trong suốt, tương phản cao và ngoại tuyến. Dùng đề giả để chụp ảnh trong `docs/images/`. Không đưa dữ liệu học tập vào gói.
+- Cập nhật ảnh, tài liệu và kiểm thử khi thay đổi hành vi. Kiểm tra cả màn hình nhỏ, nằm ngang, máy tính bảng, máy tính, tên đề dài và các bảng màu. Giữ độ chính xác của đồng hồ, tiến độ và kết quả độc lập với chuyển động.
+
+## Quy trình bắt buộc
+
+1. Kiểm tra `git status --short --branch`, đọc README và [quy trình phát hành](docs/release.md). Chuẩn bị Node.js từ 20, npm, Chrome hoặc Edge và chạy `npm ci --ignore-scripts` khi cần.
+2. Dùng SemVer từ `package.json`. Tăng tối đa một lần mỗi đợt phát hành, cập nhật lock, chạy `npm run sync`, ghi thay đổi trong CHANGELOG. Không sửa ZIP hay tệp sinh tự động để thay phiên bản.
+3. Chạy `npm test`, `npm run test:web`, `npm run build` và `git diff --check`. Nếu thay đổi hiển thị, so sánh giao diện trên điện thoại và máy tính.
+4. Khi được giao phát hành, chạy `npm run release`. Lệnh này chỉ triển khai gói vào `releases/web/` trên máy. Không gửi nội dung lên dịch vụ ngoài.
+5. **Chỉ giữ bản phát hành mới nhất của từng ứng dụng, nền tảng, kiến trúc và loại gói.** Với PDCQuiz, chỉ dọn ZIP web cũ và SHA-256 đi cùng sau khi bản mới qua kiểm thử, xác minh nội dung, chạy được trước và sau triển khai. Xác nhận tên, dấu nhận diện, manifest và checksum. Không suy đoán bằng ngày sửa hoặc đuôi tệp. Không giữ thư mục tích lũy bản cũ. Giữ gói đang dùng nếu có lỗi.
+6. Từ chối liên kết, đường dẫn ngoài phạm vi, tệp không nhận diện và tệp bị khóa. Không ép ghi đè, không dừng tiến trình của người dùng để dọn tệp. Xem trước bằng `npm run clean`. Chỉ áp dụng `npm run clean -- --apply` cho build đã xác thực. Dọn các tệp tạm do lần làm việc tạo ra, kiểm tra lại Git và báo những gì chưa xác minh.

@@ -1,0 +1,854 @@
+// =============================================================================
+// WORD (.DOCX) PARSER WITH IMAGES & COLORED QUESTION RECOGNITION
+// =============================================================================
+
+function readWordText(xml) {
+  const parts = xml.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>|<w:(?:tab|br)\b[^>]*\/>/g);
+  return Array.from(parts, part => part[1] ?? (part[0].startsWith("<w:br") ? "\n" : " ")).join("")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+}
+
+// Bảng ba cột trong đề Word xuất từ PDCQuiz có cả lời giải, không phải câu hỏi mới.
+function extractWordAnswerTable(xml) {
+  const entries = new Map();
+  const body = xml.replace(/<w:tbl\b[^>]*>[\s\S]*?<\/w:tbl>/g, table => {
+    const rows = Array.from(table.matchAll(/<w:tr\b[^>]*>[\s\S]*?<\/w:tr>/g), row =>
+      Array.from(row[0].matchAll(/<w:tc\b[^>]*>[\s\S]*?<\/w:tc>/g), cell => readWordText(cell[0]).trim()));
+    const [header, ...data] = rows;
+    if (!data.length || !/^Câu(?: hỏi)?$/i.test(header[0]) || !/^Đáp án$/i.test(header[1]) ||
+        !data.every(([n, letter]) => /^\d+$/.test(n) && /^[A-H]$/i.test(letter))) return table;
+    for (const [n, letter, explanation] of data) {
+      const number = Number(n);
+      if (!entries.has(number)) entries.set(number, []);
+      entries.get(number).push("Đáp án: " + letter.toUpperCase());
+      if (explanation && explanation !== "Đáp án chuẩn xác") entries.get(number).push("Giải thích: " + explanation);
+    }
+    return "";
+  });
+  return { body, entries };
+}
+
+async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
+  if (typeof JSZip === "undefined") {
+    showToast("Thư viện JSZip chưa sẵn sàng! Vui lòng tải lại trang.", "danger");
+    return;
+  }
+
+  showToast(`Đang đọc tệp Word "${fileName}", quét hình ảnh & định dạng màu sắc...`, "info");
+
+  try {
+    let zip;
+    if (fileOrBuffer instanceof Blob || fileOrBuffer instanceof File) {
+      const arrayBuffer = await fileOrBuffer.arrayBuffer();
+      zip = await JSZip.loadAsync(arrayBuffer);
+    } else {
+      zip = await JSZip.loadAsync(fileOrBuffer);
+    }
+
+    const docXmlFile = zip.file("word/document.xml");
+    if (!docXmlFile) {
+      showToast("Tệp không đúng định dạng Word chuẩn (thiếu word/document.xml)!", "danger");
+      return;
+    }
+
+    // 1. Trích xuất bản đồ hình ảnh đính kèm từ word/_rels/document.xml.rels
+    const mediaMap = {};
+    const relsFile = zip.file("word/_rels/document.xml.rels");
+    if (relsFile) {
+      const relsXml = await relsFile.async("text");
+      const relRegex = /<Relationship\s+[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/gi;
+      let rm;
+      while ((rm = relRegex.exec(relsXml)) !== null) {
+        let target = rm[2];
+        if (!target.startsWith("word/")) {
+          target = "word/" + target.replace(/^\.\.\//, "").replace(/^\//, "");
+        }
+        const mediaFile = zip.file(target);
+        if (mediaFile) {
+          const ext = target.split('.').pop().toLowerCase();
+          let mime = "image/png";
+          if (ext === "jpg" || ext === "jpeg") mime = "image/jpeg";
+          else if (ext === "gif") mime = "image/gif";
+          else if (ext === "svg") mime = "image/svg+xml";
+          else if (ext === "webp") mime = "image/webp";
+          const b64 = await mediaFile.async("base64");
+          mediaMap[rm[1]] = `data:${mime};base64,${b64}`;
+        }
+      }
+    }
+
+    const { body: xmlText, entries } = extractWordAnswerTable(await docXmlFile.async("text"));
+
+    // Lấy tùy chọn nhận diện định dạng từ giao diện
+    const useColor = document.getElementById("docx-opt-color") ? document.getElementById("docx-opt-color").checked : true;
+    const useUnderline = document.getElementById("docx-opt-underline") ? document.getElementById("docx-opt-underline").checked : true;
+    const useBold = document.getElementById("docx-opt-bold") ? document.getElementById("docx-opt-bold").checked : true;
+
+    // Phân tích các khối đoạn văn <w:p>
+    const pRegex = /<w:p\b(?:[\s>][\s\S]*?<\/w:p>|\/>)/g;
+    const rRegex = /<w:r\b(?:[\s>][\s\S]*?<\/w:r>|\/>)/g;
+    const colorRegex = /<w:color\s+[^>]*w:val="([^"]+)"/i;
+    const highlightRegex = /<w:highlight\s+[^>]*w:val="([^"]+)"/i;
+    const uRegex = /<w:u\s+[^>]*w:val="([^"]+)"/i;
+    const boldRegex = /<w:b\b(?![^>]*w:val="(?:false|0|off)")[^>]*>/i;
+
+    const paragraphs = xmlText.match(pRegex) || [];
+    const lines = [];
+    let detectedColoredOptionsCount = 0;
+    let detectedImagesCount = 0;
+    let insideQuestion = false;
+    let optionStyles = [];
+    // Khi mọi nhãn đều đậm hoặc có màu, đó là định dạng chung của đề.
+    function finishOptionGroup() {
+      const uniform = optionStyles.length > 1 && optionStyles.every(option => option.marked);
+      for (const { index, marked } of optionStyles) {
+        if (!uniform && marked && !/^[*+]/.test(lines[index])) {
+          lines[index] = "*" + lines[index];
+          detectedColoredOptionsCount++;
+        }
+      }
+      optionStyles = [];
+    }
+
+    for (const p of paragraphs) {
+      // Kiểm tra xem đoạn văn này có chứa hình ảnh hay không
+      const blipMatches = [...p.matchAll(/(?:r:embed|r:id)="([^"]+)"/gi)];
+      for (const bm of blipMatches) {
+        if (mediaMap[bm[1]]) {
+          lines.push(`[HINHANH:${mediaMap[bm[1]]}]`);
+          detectedImagesCount++;
+        }
+      }
+
+      const runs = p.match(rRegex) || [];
+      let pRuns = [];
+
+      for (const r of runs) {
+        let isColored = false;
+        if (useColor) {
+          const colorMatch = r.match(colorRegex);
+          if (colorMatch) {
+            const c = colorMatch[1].toUpperCase();
+            if (!['AUTO', '000000', '00000000', 'WINDOWTEXT', 'INHERIT'].includes(c)) {
+              isColored = true;
+            }
+          }
+
+          const hMatch = r.match(highlightRegex);
+          if (hMatch && hMatch[1].toLowerCase() !== 'none') {
+            isColored = true;
+          }
+        }
+
+        let isUnderlined = false;
+        if (useUnderline) {
+          const uMatch = r.match(uRegex);
+          if (uMatch && uMatch[1].toLowerCase() !== 'none') {
+            isUnderlined = true;
+          }
+        }
+
+        let isBold = false;
+        if (useBold && boldRegex.test(r)) {
+          isBold = true;
+        }
+
+        const text = readWordText(r);
+
+        if (text) {
+          pRuns.push({
+            text,
+            isSpecial: isColored || isUnderlined || isBold
+          });
+        }
+      }
+
+      if (pRuns.length === 0) continue;
+
+      let fullText = '';
+      const charMeta = [];
+
+      for (const run of pRuns) {
+        for (let i = 0; i < run.text.length; i++) {
+          charMeta.push(run.isSpecial);
+        }
+        fullText += run.text;
+      }
+
+      // Nhận diện xem trong dòng này có các lựa chọn A., B., C., D. hay không (hỗ trợ [A], (A), a., b..., 50a:, b Công nghệ)
+      const optRegex = /(?:^|[\s\t]+)(?:\*|\+|\([xX]\)|\[[xX]\])?\s*(?:\d+[\.\/\-]?\s*)?(?:[\(\[]?([A-Ha-h])(?:[\.\)\:\/\]]|(?=\s+[A-ZÀ-Ỹa-zà-ỹ])))\s*/g;
+      const optMatches = [...fullText.matchAll(optRegex)].filter(m =>
+        m.index === 0 || /[.):/\]]\s*$/.test(m[0]));
+      if (/^(?:Câu|Bài|Question|Part)\s*\d+[.):/\s-]/i.test(fullText.trim()) || ANSWER_PREFIX_TEST_REGEX.test(fullText.trim())) {
+        finishOptionGroup();
+      }
+      if (entries.size && /^BẢNG ĐÁP ÁN(?:\s|$)/i.test(fullText.trim())) continue;
+
+      // Word có thể đặt mỗi phương án trong một đoạn văn hoặc ô bảng riêng.
+      const isValidOptionSequence = optMatches.length >= 2 ||
+        (optMatches.length === 1 && !fullText.slice(0, optMatches[0].index).trim());
+
+      if (optMatches.length > 0 && isValidOptionSequence) {
+        const extractedOpts = [];
+        for (let i = 0; i < optMatches.length; i++) {
+          const curMatch = optMatches[i];
+          const endIdx = (i + 1 < optMatches.length) ? optMatches[i + 1].index : fullText.length;
+          const optChunk = fullText.slice(curMatch.index, endIdx).trim();
+
+          let hasSpecialChar = false;
+          for (let c = curMatch.index; c < endIdx; c++) {
+            if (charMeta[c]) {
+              hasSpecialChar = true;
+              break;
+            }
+          }
+
+          extractedOpts.push({
+            optChunk,
+            hasSpecialChar,
+            letter: curMatch[1].toUpperCase()
+          });
+        }
+
+        for (let i = 0; i < extractedOpts.length; i++) {
+          const opt = extractedOpts[i];
+          const curMatch = optMatches[i];
+          if (opt.letter === "A") finishOptionGroup();
+          if (i === 0 && curMatch.index > 0) {
+            const preText = fullText.slice(0, curMatch.index).trim();
+            if (preText) lines.push(preText);
+          }
+          optionStyles.push({ index: lines.length, marked: opt.hasSpecialChar });
+          lines.push(opt.optChunk);
+        }
+      } else {
+        // Dòng không có A., B., C., D. (có thể là câu hỏi hoặc phương án gạch đầu dòng)
+        const trimmed = fullText.trim();
+        const isQuestionLine = /^(?:Câu|Bài|Question|Part)\s*\d+[.):/\s-]/i.test(trimmed) ||
+                               /^\d+[\.\:\)]\s*[A-Za-zÀ-ỹ]/.test(trimmed) ||
+                               trimmed.endsWith("?") ||
+                               trimmed.endsWith(":?");
+        const isMetadata = ANSWER_PREFIX_TEST_REGEX.test(trimmed) || ANSWER_LINE_REGEX.test(trimmed);
+        if (isQuestionLine) insideQuestion = true;
+        if (isMetadata) insideQuestion = false;
+        const hasSpecialChar = charMeta.some(Boolean);
+
+        // Phương án tô nền trong đề không có nhãn.
+        let prefix = '';
+        if (hasSpecialChar && !isQuestionLine && insideQuestion && trimmed && !trimmed.startsWith("*")) {
+          prefix = '*';
+          detectedColoredOptionsCount++;
+        }
+        lines.push(`${prefix}${trimmed}`);
+      }
+    }
+
+    finishOptionGroup();
+    let extractedText = lines.join("\n");
+    if (entries.size) {
+      const blocks = splitIntoQuestionBlocks(smartPreprocessExamText(extractedText).split("\n"));
+      if (blocks.length) {
+        extractedText = blocks.map((block, i) => {
+          const n = Number(block.match(/^Câu\s*(\d+)/im)?.[1] || i + 1);
+          return [block.trimEnd(), ...(entries.get(n) || [])].join("\n");
+        }).join("\n\n");
+      }
+    }
+
+    // 1. Tự động kiểm tra xem có bảng đáp án riêng ở cuối file không
+    const sepResult = autoDetectAndApplySeparateAnswers(extractedText);
+    let sepApplied = false;
+    if (sepResult.appliedCount > 0) {
+      extractedText = sepResult.text;
+      sepApplied = true;
+    }
+
+    // Tự động chạy bộ lọc AI làm sạch rác và gắn nhãn A, B, C, D cho các phương án chưa có nhãn
+    extractedText = aiFilterAndCleanExam(extractedText);
+
+    // Đưa kết quả vào smart-text-input
+    const textarea = document.getElementById("smart-text-input");
+    if (textarea) {
+      textarea.value = extractedText;
+
+      // Chuyển sang tab Dán văn bản nhanh để người dùng xem preview
+      const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
+      if (tabBtn && typeof tabBtn.click === "function") tabBtn.click();
+
+      // Gợi ý tên đề thi từ tên tệp (bỏ đuôi .docx)
+      const titleInput = document.getElementById("input-quiz-title");
+      if (titleInput && (!titleInput.value || titleInput.value.trim() === "")) {
+        const cleanName = fileName.replace(/\.docx?$/i, '').replace(/[-_]/g, ' ');
+        titleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+      }
+
+      updateSmartParsePreview();
+
+      const parsed = parseRawQuestions(extractedText);
+      let toastMsg = `Đã đọc file Word! Nhận diện ${parsed.totalCount} câu hỏi (${detectedImagesCount} hình ảnh, ${detectedColoredOptionsCount} đáp án tô màu).`;
+      if (sepApplied) {
+        toastMsg += ` Tự động ghép ${sepResult.appliedCount} đáp án từ bảng đáp án riêng!`;
+      }
+      showToast(toastMsg, "success");
+    }
+  } catch (error) {
+    console.error("Lỗi đọc file Word:", error);
+    showToast("Không thể đọc tệp Word. Vui lòng kiểm tra tệp .docx có bị hỏng không!", "danger");
+  }
+}
+
+// =============================================================================
+// SEPARATE ANSWER KEY ENGINE (GHÉP BẢNG ĐÁP ÁN RIÊNG)
+// =============================================================================
+
+// Phân tích và trích xuất danh sách cặp (Câu, Đáp án) từ văn bản bảng đáp án
+function parseAnswerKeyText(text) {
+  const answers = new Map();
+  const add = (number, letter) => {
+    const key = Number(number);
+    if (!answers.has(key)) answers.set(key, new Set());
+    answers.get(key).add(letter.toUpperCase());
+  };
+  const rows = text.split(/\r?\n/).map(row => row.trim()).filter(Boolean);
+  for (let i = 0; i < rows.length; i++) {
+    const numbers = rows[i].split(/[\s,;|]+/);
+    const letters = (rows[i + 1] || "").split(/[\s,;|]+/);
+    if (numbers.length === letters.length && numbers.every(n => /^\d+$/.test(n)) &&
+        letters.every(l => /^[A-H]$/i.test(l))) {
+      numbers.forEach((n, j) => add(n, letters[j]));
+      i++;
+      continue;
+    }
+    for (const match of rows[i].matchAll(/(?:^|[\s,;|])(?:(?:Câu|Q)\s*)?(\d{1,4})[\s.:\-/)|]*([A-H])(?=[\s,;|]|$)/gi)) {
+      add(match[1], match[2]);
+    }
+  }
+  return answers;
+}
+
+// Giữ các dấu đã có trong Word/PDF để trình phân tích phát hiện mâu thuẫn với bảng đáp án.
+function autoDetectAndApplySeparateAnswers(text) {
+  if (!text) return { text, appliedCount: 0 };
+  const section = splitAnswerKeySection(text);
+  if (!section.answers.size) return { text, appliedCount: 0 };
+  const blocks = splitIntoQuestionBlocks(smartPreprocessExamText(section.text).split("\n"));
+  let appliedCount = 0;
+  const updated = blocks.map((block, idx) => {
+    const number = block.match(/^(?:Câu|Bài|Question|Part)\s*(\d+)[.:/\s]/im);
+    const letters = section.answers.get(number ? Number(number[1]) : idx + 1);
+    if (!letters) return block;
+    appliedCount++;
+    return [block.trimEnd(), ...Array.from(letters, letter => "Đáp án: " + letter)].join("\n");
+  });
+  return { text: appliedCount ? updated.join("\n\n") : text, appliedCount };
+}
+
+
+// Dùng cùng kết quả với phần xem trước và chấm điểm, không suy đoán từ lời giải.
+function autoDetectAndLinkAnswers() {
+  const textarea = document.getElementById("smart-text-input");
+  const beforeText = textarea?.value || "";
+  const result = parseRawQuestions(beforeText);
+  if (!result.totalCount || result.skippedCount) {
+    showToast("Hãy kiểm tra các câu hỏi và phương án trước khi ghép đáp án.", "warning");
+    return;
+  }
+  const conflicts = result.questions.some(q => q.hasConflictingAnswers);
+  // Giữ lại các đánh dấu mâu thuẫn để người dùng đối chiếu.
+  if (!conflicts) {
+    textarea.value = convertQuestionsToSmartText(result.questions);
+    updateSmartParsePreview();
+  }
+  processAndShowAiAuditDiff(beforeText, textarea.value);
+  playSound("click");
+  const summary = `Đã nhận diện ${result.validCount}/${result.totalCount} đáp án.`;
+  showToast(result.invalidCount ? summary + " Kiểm tra các câu thiếu hoặc có nhiều đáp án." : summary,
+    result.invalidCount ? "warning" : "success");
+}
+
+// =============================================================================
+// PDF (.PDF) PARSER USING PDF.JS (CLIENT-SIDE OFFLINE CAPABLE)
+// =============================================================================
+
+/**
+ * Chuyển đổi đối tượng hình ảnh từ PDF.js (imgObj / ImageBitmap / Uint8Array) thành Data URL PNG
+ */
+function convertPdfImageToDataUrl(imgObj) {
+  if (!imgObj || !imgObj.width || !imgObj.height) return null;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = imgObj.width;
+    canvas.height = imgObj.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    if (imgObj.bitmap) {
+      ctx.drawImage(imgObj.bitmap, 0, 0);
+    } else if ((typeof HTMLImageElement !== "undefined" && imgObj instanceof HTMLImageElement) || (typeof ImageBitmap !== "undefined" && imgObj instanceof ImageBitmap)) {
+      ctx.drawImage(imgObj, 0, 0);
+    } else if (imgObj.data) {
+      const imgData = ctx.createImageData(imgObj.width, imgObj.height);
+      const src = imgObj.data;
+      const dst = imgData.data;
+      const totalPixels = imgObj.width * imgObj.height;
+
+      if (src.length === totalPixels * 3) {
+        let s = 0, d = 0;
+        for (let i = 0; i < totalPixels; i++) {
+          dst[d++] = src[s++];
+          dst[d++] = src[s++];
+          dst[d++] = src[s++];
+          dst[d++] = 255;
+        }
+      } else if (src.length === totalPixels * 4) {
+        dst.set(src);
+      } else if (src.length === totalPixels) {
+        let s = 0, d = 0;
+        for (let i = 0; i < totalPixels; i++) {
+          const v = src[s++];
+          dst[d++] = v;
+          dst[d++] = v;
+          dst[d++] = v;
+          dst[d++] = 255;
+        }
+      } else {
+        let s = 0, d = 0;
+        for (let i = 0; i < totalPixels && s < src.length; i++) {
+          dst[d++] = src[s++];
+          dst[d++] = src[s++] || 0;
+          dst[d++] = src[s++] || 0;
+          dst[d++] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+    return canvas.toDataURL("image/png");
+  } catch (e) {
+    console.warn("Không thể chuyển ảnh PDF sang DataURL:", e);
+    return null;
+  }
+}
+
+async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
+  if (typeof pdfjsLib === "undefined") {
+    showToast("Thư viện PDF.js chưa sẵn sàng! Vui lòng tải lại trang.", "danger");
+    return;
+  }
+
+  showToast("Đang đọc PDF…", "info");
+
+  try {
+    if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.js";
+    }
+    let arrayBuffer;
+    if (fileOrBuffer instanceof ArrayBuffer) {
+      arrayBuffer = fileOrBuffer;
+    } else if (fileOrBuffer && typeof fileOrBuffer.arrayBuffer === "function") {
+      arrayBuffer = await fileOrBuffer.arrayBuffer();
+    } else if (fileOrBuffer && fileOrBuffer.buffer instanceof ArrayBuffer) {
+      arrayBuffer = fileOrBuffer.buffer;
+    } else if (fileOrBuffer && fileOrBuffer.byteLength !== undefined) {
+      arrayBuffer = fileOrBuffer;
+    } else {
+      throw new Error("Không thể đọc định dạng dữ liệu PDF");
+    }
+
+    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    const pdfDoc = await loadingTask.promise;
+    const numPages = pdfDoc.numPages;
+
+    let fullText = "";
+    const questionImageMap = new Map();
+
+    for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+      const page = await pdfDoc.getPage(pageNum);
+
+      const viewport = page.getViewport({ scale: 1.0 });
+      const pageWidth = viewport.width;
+      const pageHeight = viewport.height;
+
+      // 1. Trích xuất văn bản từ trang
+      const textContent = await page.getTextContent();
+      const rawItems = textContent.items || [];
+
+      // Lọc bỏ Header / Footer / Số trang ở mép trên và dưới trang
+      const validItems = rawItems.filter(item => {
+        const str = (item.str || "").trim();
+        if (!str) return false;
+        const curY = item.transform[5];
+        const isEdge = (curY > pageHeight - 35 || curY < 35);
+        if (isEdge && /^(?:Trang|Page|\d+\s*\/\s*\d+|\d+)$/i.test(str)) {
+          return false;
+        }
+        return true;
+      });
+
+      // Nhận diện bố cục 2 cột (Two-Column Layout) trong đề thi:
+      // Chỉ coi là 2 cột NẾU không có nhiều dòng vắt ngang (dưới 3 dòng) VÀ có các đầu mục độc lập ở cột 2
+      let isTwoColumn = false;
+      const midLeft = pageWidth * 0.42;
+      const midRight = pageWidth * 0.55;
+
+      const lineMap = new Map();
+      for (const item of validItems) {
+        const y = Math.round(item.transform[5] / 6) * 6;
+        if (!lineMap.has(y)) lineMap.set(y, []);
+        lineMap.get(y).push(item);
+      }
+
+      let spanningLinesCount = 0;
+      let col2StartsCount = 0;
+
+      for (const [y, rowItems] of lineMap.entries()) {
+        rowItems.sort((a, b) => a.transform[4] - b.transform[4]);
+        const minX = rowItems[0].transform[4];
+        const lastItem = rowItems[rowItems.length - 1];
+        const maxX = lastItem.transform[4] + (lastItem.width || 20);
+
+        if (minX < midLeft && maxX > midRight) {
+          spanningLinesCount++;
+        }
+
+        for (let idx = 0; idx < rowItems.length; idx++) {
+          const it = rowItems[idx];
+          if (it.transform[4] >= midLeft && it.transform[4] <= midRight + 50) {
+            const str = (it.str || "").trim();
+            if (/^(?:Câu|Bài|[A-Da-d][\.\)\:\/])/i.test(str)) {
+              col2StartsCount++;
+            }
+          }
+        }
+      }
+
+      if (spanningLinesCount < 3 && col2StartsCount >= 2) {
+        isTwoColumn = true;
+      }
+
+      let sortedItems = [];
+      if (isTwoColumn) {
+        // Tách 2 cột: Cột 1 trước, Cột 2 sau
+        const col1 = validItems.filter(item => item.transform[4] < pageWidth * 0.5);
+        const col2 = validItems.filter(item => item.transform[4] >= pageWidth * 0.5);
+
+        const sortCol = (list) => {
+          list.sort((a, b) => {
+            const yDiff = b.transform[5] - a.transform[5];
+            if (Math.abs(yDiff) > 6) return yDiff;
+            return a.transform[4] - b.transform[4];
+          });
+        };
+
+        sortCol(col1);
+        sortCol(col2);
+        sortedItems = [...col1, ...col2];
+      } else {
+        // 1 cột tiêu chuẩn
+        sortedItems = [...validItems];
+        sortedItems.sort((a, b) => {
+          const yDiff = b.transform[5] - a.transform[5];
+          if (Math.abs(yDiff) > 6) return yDiff;
+          return a.transform[4] - b.transform[4];
+        });
+      }
+
+      let lastY = null;
+      let pageText = "";
+
+      for (const item of sortedItems) {
+        const curY = item.transform[5];
+        const str = item.str;
+        const isBold = item.fontName && /(?:bold|black|heavy|mediumbld|w[6-9]|semibold)/i.test(item.fontName);
+
+        let tokenText = str;
+        if (isBold && /^\s*([A-Fa-f])[\.\)\:\/\-]\s*/.test(tokenText) && !tokenText.trim().startsWith('*')) {
+          tokenText = '*' + tokenText.trim();
+        }
+
+        if (lastY === null) {
+          pageText += tokenText;
+        } else if (Math.abs(lastY - curY) > 6) {
+          pageText += "\n" + tokenText;
+        } else {
+          if (!pageText.endsWith(" ") && !tokenText.startsWith(" ") && tokenText.length > 0) {
+            pageText += " " + tokenText;
+          } else {
+            pageText += tokenText;
+          }
+        }
+        lastY = curY;
+      }
+
+      // Tách nếu các phương án A., B., C., D. nằm cùng trên 1 dòng trong PDF
+      pageText = pageText.split('\n').map(line => {
+        const matches = [...line.matchAll(/(?:^|[\s\t]{2,}|\t+)(?:\*|\+)?\s*([A-Ha-h])[\.\)\:\/]\s*/g)];
+        if (matches.length > 1) {
+          const prefix = line.slice(0, matches[0].index).trim();
+          const result = prefix ? [prefix] : [];
+          for (let i = 0; i < matches.length; i++) {
+            const start = matches[i].index;
+            const end = (i + 1 < matches.length) ? matches[i + 1].index : line.length;
+            result.push(line.slice(start, end).trim());
+          }
+          return result.join('\n');
+        }
+        return line;
+      }).join('\n');
+
+      fullText += pageText + "\n\n";
+
+      // 2. Trích xuất hình ảnh (chụp màn hình code, sơ đồ) gắn theo từng câu hỏi
+      try {
+        const opList = await page.getOperatorList();
+        let curQ = null;
+        let pText = "";
+
+        for (let i = 0; i < opList.fnArray.length; i++) {
+          const fn = opList.fnArray[i];
+          const args = opList.argsArray[i];
+
+          if (fn === pdfjsLib.OPS.showText || fn === pdfjsLib.OPS.showSpacedText) {
+            if (Array.isArray(args[0])) {
+              for (const item of args[0]) {
+                if (item && item.unicode) pText += item.unicode;
+                else if (typeof item === "string") pText += item;
+              }
+              const m = pText.match(/(?:Câu|Bài)\s*(\d+)/gi);
+              if (m) {
+                const last = m[m.length - 1];
+                const num = last.match(/\d+/);
+                if (num) curQ = parseInt(num[0], 10);
+              }
+            }
+          } else if (fn === pdfjsLib.OPS.paintImageXObject || fn === pdfjsLib.OPS.paintInlineImageXObject) {
+            const imgName = args[0];
+            // Bỏ qua logo trang 1 trước Câu 1
+            if (pageNum === 1 && i < 100) continue;
+            if (curQ !== null) {
+              await new Promise(resolve => {
+                let resolved = false;
+                const timer = setTimeout(() => {
+                  if (!resolved) {
+                    resolved = true;
+                    resolve();
+                  }
+                }, 300);
+
+                try {
+                  page.objs.get(imgName, imgObj => {
+                    if (!resolved) {
+                      resolved = true;
+                      clearTimeout(timer);
+                      if (imgObj && imgObj.width >= 50 && imgObj.height >= 50) {
+                        const dataUrl = convertPdfImageToDataUrl(imgObj);
+                        if (dataUrl) {
+                          const imgToken = `pdf_img_q${curQ}_${questionImageMap.get(curQ)?.length || 0}`;
+                          pdfImageRegistry.set(imgToken, dataUrl);
+                          if (!questionImageMap.has(curQ)) {
+                            questionImageMap.set(curQ, [imgToken]);
+                          } else {
+                            questionImageMap.get(curQ).push(imgToken);
+                          }
+                        }
+                      }
+                      resolve();
+                    }
+                  });
+                } catch (e) {
+                  if (!resolved) {
+                    resolved = true;
+                    clearTimeout(timer);
+                    resolve();
+                  }
+                }
+              });
+            }
+          }
+        }
+      } catch (errImg) {
+        console.warn(`Lỗi trích xuất ảnh trang ${pageNum}:`, errImg);
+      }
+
+      // Nhường luồng cho giao diện trình duyệt để tránh lag/treo
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    // Chèn các thẻ token [HINHANH:pdf_img_...] vào đúng vị trí câu hỏi (siêu nhẹ, không làm nặng DOM)
+    for (const [qNum, tokens] of questionImageMap.entries()) {
+      const qRegex = new RegExp(`((?:Câu|Bài)\\s*${qNum}[:\\.\\s][^\\n]*\\??)`, "i");
+      if (qRegex.test(fullText)) {
+        const imgTags = tokens.map(u => `\n[HINHANH:${u}]\n`).join("");
+        fullText = fullText.replace(qRegex, `$1${imgTags}`);
+      }
+    }
+
+    let extractedText = fullText;
+
+    // 1. Kiểm tra xem có bảng đáp án riêng ở cuối không
+    const sepResult = autoDetectAndApplySeparateAnswers(extractedText);
+    let sepApplied = false;
+    if (sepResult.appliedCount > 0) {
+      extractedText = sepResult.text;
+      sepApplied = true;
+    }
+
+    // 2. Chạy bộ lọc AI làm sạch rác và chuẩn hóa câu hỏi
+    extractedText = aiFilterAndCleanExam(extractedText);
+
+    // 3. Đưa vào textarea và cập nhật giao diện
+    const textarea = document.getElementById("smart-text-input");
+    if (textarea) {
+      textarea.value = extractedText;
+
+      const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
+      if (tabBtn && typeof tabBtn.click === "function") tabBtn.click();
+
+      const titleInput = document.getElementById("input-quiz-title");
+      if (titleInput && (!titleInput.value || titleInput.value.trim() === "")) {
+        const cleanName = fileName.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ');
+        titleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+      }
+
+      updateSmartParsePreview();
+
+      const parsed = parseRawQuestions(extractedText);
+      let toastMsg = `Đã đọc thành công tệp PDF! Nhận diện ${parsed.totalCount} câu hỏi.`;
+      if (questionImageMap.size > 0) {
+        toastMsg += ` (Giữ nguyên ${questionImageMap.size} ảnh/code snippet minh họa!)`;
+      }
+      if (sepApplied) {
+        toastMsg += ` (Tự động ghép ${sepResult.appliedCount} đáp án từ bảng đáp án riêng!)`;
+      }
+      showToast(toastMsg, "success");
+    }
+  } catch (err) {
+    console.error("Lỗi đọc PDF:", err);
+    showToast("Không đọc được PDF. Hãy chọn tệp có thể bôi đen văn bản hoặc quét ảnh từng trang.", "danger");
+  }
+}
+
+// File dropzone handler
+function handleFileUpload(file) {
+  if (!file) return;
+
+  const fileName = file.name.toLowerCase();
+
+  if (fileName.endsWith(".doc")) {
+    showToast("Hãy mở tệp .doc trong Word và lưu thành .docx trước khi tải lên.", "warning");
+    return;
+  }
+  if (fileName.endsWith(".docx")) {
+    parseDocxFile(file, file.name);
+    return;
+  }
+
+  // Kiểm tra nếu là file PDF (.pdf)
+  if (fileName.endsWith(".pdf")) {
+    parsePdfFile(file, file.name);
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    const content = e.target.result;
+
+    if (fileName.endsWith(".json")) {
+      try {
+        const parsed = JSON.parse(content);
+        const incoming = normalizeQuizLibrary(Array.isArray(parsed) ? parsed : [parsed], AppState.quizzes);
+        if (!incoming.length) throw new Error("Tệp trống.");
+        // Cho phép khôi phục đề cũ thiếu đáp án để sửa, nhưng chặn làm bài đến khi sửa xong.
+        const incomplete = incoming.filter(quiz => validateQuizQuestions(quiz.questions));
+        if (!saveQuizzes([...incoming, ...AppState.quizzes])) return;
+        if (incomplete.length) {
+          showToast(`Đã nhập ${incoming.length} đề. Cần chỉnh sửa ${incomplete.length} đề chưa hợp lệ trước khi làm bài.`, "warning");
+        } else {
+          showToast(`Đã nhập thành công ${incoming.length} đề thi!`, "success");
+        }
+        renderDashboard();
+        switchView("view-dashboard");
+      } catch (err) {
+        showToast("Tệp JSON không đúng cấu trúc!", "danger");
+      }
+    } else {
+      // .txt or .csv text parsing
+      const textarea = document.getElementById("smart-text-input");
+      if (textarea) {
+        textarea.value = content;
+        // switch tab to smart paste
+        const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
+        if (tabBtn) tabBtn.click();
+        updateSmartParsePreview();
+        showToast("Đã nhập nội dung tệp.", "success");
+      }
+    }
+  };
+
+  reader.readAsText(file, "UTF-8");
+}
+
+// Trình tạo đề luôn tạo bản ghi mới. Cập nhật đề cũ thuộc về saveEditedQuiz.
+function saveCurrentQuiz(autoStart = false, saveAsCopy = false) {
+  const title = (document.getElementById("input-quiz-title").value || "").trim();
+  const category = (document.getElementById("input-quiz-category").value || "").trim() || "Chung";
+  const timeLimit = Number(document.getElementById("input-quiz-time").value || 15);
+  const description = (document.getElementById("input-quiz-desc").value || "").trim();
+
+  if (!title) {
+    showToast("Vui lòng nhập Tên bộ đề thi!", "danger");
+    document.getElementById("input-quiz-title").focus();
+    return null;
+  }
+
+  if (!Number.isInteger(timeLimit) || timeLimit < 1 || timeLimit > 180) {
+    showToast("Thời gian làm bài phải là số nguyên từ 1 đến 180 phút.", "warning");
+    return null;
+  }
+  const activeTab = document.querySelector(".creator-tab[data-tab].active")?.dataset.tab;
+  let questions = manualQuestionsList;
+  const input = document.getElementById("smart-text-input");
+  if (activeTab !== "tab-manual-builder" && input.value !== manualTextSnapshot) {
+    const parsed = parseRawQuestions(input.value);
+    if (parsed.issues.length) {
+      document.querySelector('[data-tab="tab-smart-paste"]')?.click();
+      refreshSmartParsePreview(parsed);
+      showParseIssues("parse-issues");
+      showToast("Kiểm tra các câu được liệt kê trước khi lưu đề.", "warning");
+      return null;
+    }
+    questions = parsed.questions;
+  }
+  const error = validateQuizQuestions(questions);
+  if (error) {
+    showToast(error, "warning");
+    return null;
+  }
+  const targetQuizId = `quiz-${Date.now()}`;
+  const newQuiz = {
+    id: targetQuizId,
+    title: saveAsCopy ? `${title} (Bản sao)` : title,
+    category,
+    timeLimit,
+    description: description || `Bộ đề ${category} gồm ${questions.length} câu hỏi.`,
+    createdAt: new Date().toISOString(),
+    isCustom: true,
+    questions
+  };
+  if (!saveQuizzes([newQuiz, ...AppState.quizzes])) return null;
+  showToast(`Đã lưu "${newQuiz.title}" (${questions.length} câu).`, "success");
+
+  // Đặt lại sạch sẽ form tạo đề như lúc reload trang web
+  resetCreatorForm();
+
+  renderDashboard();
+
+  if (autoStart) {
+    openSetupModal(targetQuizId, "PRACTICE");
+  } else {
+    switchView("view-dashboard");
+  }
+
+  return targetQuizId;
+}
