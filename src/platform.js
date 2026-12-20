@@ -17,7 +17,7 @@ function initPwaInstall() {
         AppState.deferredPrompt.prompt();
         const choice = await AppState.deferredPrompt.userChoice;
         if (choice && choice.outcome === "accepted") {
-          showToast("Đang cài đặt ứng dụng PDCQuiz...", "success");
+          showToast("Đang cài đặt ứng dụng PDC Quiz...", "success");
         }
         AppState.deferredPrompt = null;
         btnInstall.style.display = "none";
@@ -28,7 +28,7 @@ function initPwaInstall() {
   }
 
   window.addEventListener("appinstalled", () => {
-    showToast("PDCQuiz đã được cài đặt thành công!", "success");
+    showToast("PDC Quiz đã được cài đặt thành công!", "success");
     if (btnInstall) btnInstall.style.display = "none";
     AppState.deferredPrompt = null;
   });

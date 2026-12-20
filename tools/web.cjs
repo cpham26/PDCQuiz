@@ -29,12 +29,13 @@ async function smoke(files, { direct = false } = {}) {
     if (direct) {
       const local = await context.newPage();
       await local.goto(pathToFileURL(inside(root, "index.html")).href);
-      assert.equal((await local.locator(".wordmark").innerText()).trim(), "PDCQuiz");
+      assert.equal((await local.locator(".wordmark").innerText()).trim(), "PDC Quiz");
+      await local.locator(".wordmark img").evaluate(img => img.decode());
       assert.equal(await local.evaluate(() => typeof openCreator), "function");
       await local.close();
     }
     const pdfPage = await context.newPage();
-    await pdfPage.setContent("<p>Question 1: PDCQuiz PDF</p><p>A. One</p><p>B. Two</p>");
+    await pdfPage.setContent("<p>Question 1: PDC Quiz PDF</p><p>A. One</p><p>B. Two</p>");
     const pdf = await pdfPage.pdf();
     await pdfPage.close();
 
@@ -51,6 +52,9 @@ async function smoke(files, { direct = false } = {}) {
     assert.deepEqual(installabilityErrors, []);
     const manifest = await page.evaluate(async () => (await fetch("manifest.json")).json());
     assert.equal(manifest.version, version);
+    assert.equal(manifest.name, "PDC Quiz");
+    assert.equal((await page.locator(".wordmark").innerText()).trim(), manifest.name);
+    assert.equal(await page.locator("#btn-install-pwa").textContent(), "Cài đặt PDC Quiz");
     assert.equal(manifest.start_url, "./index.html");
     assert.ok(await page.evaluate(async key => (await caches.keys()).includes(key), "pdcquiz-cache-v" + version));
     assert.equal(await page.locator(".quiz-card").count(), 0);
@@ -84,6 +88,16 @@ async function smoke(files, { direct = false } = {}) {
       document.documentElement.dataset.theme, document.documentElement.dataset.palette,
       document.querySelector(".wordmark img").naturalWidth > 0
     ]), [10, "ghi chú", "dark", "mono", true]);
+    await page.evaluate(async () => {
+      const links = ['link[rel="icon"]', 'link[rel="apple-touch-icon"]'];
+      const icons = (await (await fetch("manifest.json")).json()).icons;
+      for (const src of [...icons.map(i => i.src), ...links.map(s => document.querySelector(s).href)]) {
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        if (img.naturalWidth !== img.naturalHeight || !img.naturalWidth) throw Error(src);
+      }
+    });
     for (const width of [320, 375, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 810 });
       assert.ok(await page.evaluate(() => {
@@ -137,12 +151,13 @@ async function smoke(files, { direct = false } = {}) {
     await page.locator("#flashcard-element.flipped").waitFor();
     await page.reload();
     const result = await page.evaluate(async bytes => {
-      await parsePdfFile(Uint8Array.from(bytes).buffer, "PDCQuiz.pdf");
+      await parsePdfFile(Uint8Array.from(bytes).buffer, "PDC Quiz.pdf");
       const text = document.getElementById("smart-text-input").value;
-      return [text.includes("PDCQuiz"), pdfjsLib.GlobalWorkerOptions.workerSrc, JSZip.version];
+      return [text.includes("PDC Quiz"), pdfjsLib.GlobalWorkerOptions.workerSrc, JSZip.version];
     }, Array.from(pdf));
     assert.deepEqual(result, [true, "vendor/pdf.worker.min.js", "3.10.2"]);
     await require("../tests/browser-quality.cjs").checkInteractions(page);
+    await require("../tests/glass.cjs").checkGlass(page);
     assert.deepEqual(errors, []);
     console.log("Browser OK · installability, offline restart, data, layout, search, keyboard, theme, exam, Flashcard, PDF and JSZip");
   } finally {

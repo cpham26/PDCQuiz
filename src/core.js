@@ -1,4 +1,4 @@
-// PDCQuiz · Dữ liệu, thư viện và điều hướng.
+// PDC Quiz · Dữ liệu, thư viện và điều hướng.
 
 // =============================================================================
 // 1. STATE & LOCAL STORAGE MANAGEMENT
@@ -719,7 +719,7 @@ function renderDashboard() {
     if (container.querySelector(hasQuizzes ? '[data-action="reset"]' : '[data-action="create"]')) return;
     container.innerHTML = `
       <div class="library-empty">
-        ${hasQuizzes ? glyph("search") : '<img class="library-art" src="assets/library.svg" alt="">'}
+        ${hasQuizzes ? glyph("search") : '<img class="library-art" src="assets/empty-library.svg" alt="">'}
         <h3>${hasQuizzes ? "Không tìm thấy đề phù hợp" : "Chưa có đề thi"}</h3>
         <p>${hasQuizzes ? "Thử từ khóa khác hoặc chọn lại môn học." : "Tải tệp Word, PDF lên hoặc tự soạn câu hỏi để bắt đầu."}</p>
         <button class="btn btn-primary" data-action="${hasQuizzes ? "reset" : "create"}">

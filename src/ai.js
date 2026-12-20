@@ -1444,7 +1444,7 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
 
   } catch (err) {
     if (!task.current()) return;
-    console.error("[PDCQuiz AI OCR Error]", err);
+    console.error("[PDC Quiz AI OCR Error]", err);
     showToast(aiFeedback(err, "Không đọc được ảnh. Hãy chọn ảnh rõ hơn hoặc thử lại."), "danger");
   } finally {
     task.finish();
@@ -1487,7 +1487,7 @@ Nhiệm vụ của bạn là: TỰ ĐỘNG SỬA TẤT CẢ CÁC LỖI CHÍNH T�
    - Chuẩn hóa cú pháp code nếu có dòng code bị lỗi ngắt dòng ngoặc kép do copy-paste.
 3. BẢO TOÀN THẺ HÌNH ẢNH:
    - Giữ nguyên các thẻ [HINHANH_GOC_0], [HINHANH_GOC_1]... đúng vị trí.
-4. ĐỊNH DẠNG ĐẦU RA (PDCQuiz):
+4. ĐỊNH DẠNG ĐẦU RA (PDC Quiz):
 Câu 1: [Nội dung câu hỏi đã sửa chính tả]
 *A. [Phương án đúng gốc được giữ nguyên vị trí dấu *, chỉ sửa chính tả câu chữ]
 B. [Phương án đã sửa chính tả]
@@ -1513,7 +1513,7 @@ YÊU CẦU BẮT BUỘC:
      "⚠️ [ĐÃ ĐÍNH CHÍNH]: Đáp án gốc bị sai. Đã sửa sang đáp án đúng là [chữ cái] vì [lý do chi tiết]..."
 3. BẢO TOÀN THẺ HÌNH ẢNH:
    - Nếu câu hỏi có thẻ hình ảnh dạng [HINHANH_GOC_0], [HINHANH_GOC_1]..., bạn BẮT BUỘC giữ nguyên thẻ đó đúng vị trí dưới câu hỏi.
-4. ĐỊNH DẠNG ĐẦU RA (PDCQuiz):
+4. ĐỊNH DẠNG ĐẦU RA (PDC Quiz):
 Câu 1: [Nội dung câu hỏi]
 *A. [Phương án đúng có dấu *]
 B. [Phương án]
@@ -1529,7 +1529,7 @@ Giải thích: [Lời giải chi tiết hoặc đính chính]
 3. Xác định đáp án chính xác và đánh dấu * trước chữ cái đáp án đúng (ví dụ: *A. hoặc *B.).
 4. Viết phần Giải thích: ... chi tiết cho từng câu hỏi.
 5. Nếu câu hỏi có thẻ [HINHANH_GOC_X], hãy giữ nguyên đúng vị trí.
-Xuất định dạng chuẩn PDCQuiz:
+Xuất định dạng chuẩn PDC Quiz:
 Câu 1: [Câu hỏi]
 *A. [Đáp án đúng có dấu *]
 B. [Đáp án]

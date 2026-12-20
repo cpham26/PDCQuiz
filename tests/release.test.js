@@ -20,10 +20,10 @@ const noop = () => {};
 function sandbox(t) {
   const parent = inside(root, ".artifacts");
   fs.mkdirSync(parent, { recursive: true });
-  const base = fs.mkdtempSync(path.join(parent, "test-"));
+  const base = fs.mkdtempSync(path.join(parent, "test-Đề PDC Quiz-"));
   t.after(() => {
     assert.equal(path.dirname(base), inside(root, ".artifacts"));
-    assert.match(path.basename(base), /^test-[a-zA-Z0-9]{6}$/);
+    assert.match(path.basename(base), /^test-Đề PDC Quiz-[a-zA-Z0-9]{6}$/);
     assert.equal(fs.realpathSync.native(base), base);
     fs.rmSync(base, { recursive: true });
   });
@@ -32,9 +32,9 @@ function sandbox(t) {
 
 async function seed(base, v = oldVersion, extra = []) {
   const data = new Map([
-    ["index.html", Buffer.from("PDCQuiz")], ["sw.js", Buffer.from("// fixture")],
+    ["index.html", Buffer.from("PDC Quiz")], ["sw.js", Buffer.from("// fixture")],
     ["static/app.js", Buffer.from("// application")],
-    ["manifest.json", Buffer.from(JSON.stringify({ name: "PDCQuiz", version: v }))], ...extra
+    ["manifest.json", Buffer.from(JSON.stringify({ name: "PDC Quiz", version: v }))], ...extra
   ]);
   const archive = await pack(data, v);
   const name = filename(v);
@@ -53,22 +53,46 @@ function untouched(base, bytes) {
 
 test("Only browser files, usage guide and license notices reach the local web server or ZIP", async () => {
   const files = site();
+  assert.equal(filename(version), "PDC Quiz " + version + " Web.zip");
+  const src = files.get("GUIDE.md").toString().match(/<img src="([^"]+)"/)[1];
+  assert.ok(files.has(decodeURIComponent(src)));
+  const { icons } = require("../tools/branding.cjs");
   for (const key of files.keys()) {
+    if (icons.includes(key)) continue;
     assert.match(key, /^(?:index\.html|manifest\.json|sw\.js|GUIDE\.md|vendor\/(?:[a-z.]+\.js|NOTICE\.txt)|static\/(?:styles\/[a-z]+\.css|(?:app|appearance)\.js)|assets\/[a-z-]+\.svg)$/);
   }
   const s = await serve(files);
   try {
     for (const file of files.keys()) {
-      const res = await fetch(s.url + file);
+      const res = await fetch(s.url + encodeURI(file));
+      if (file.endsWith(".png")) assert.equal(res.headers.get("content-type"), "image/png");
       assert.ok(res.ok, file);
       assert.ok(Buffer.from(await res.arrayBuffer()).equals(files.get(file)));
     }
+    assert.equal((await fetch(s.url + "assets/branding/%ZZ")).status, 400);
+    assert.equal((await fetch(s.url + "assets/branding/PDC%2520Quiz.svg")).status, 404);
     for (const file of ["tools/release.cjs", ".git/config", "tests/pdcquiz.test.js", ".env", "src/core.js"]) {
       assert.equal((await fetch(s.url + file)).status, 404);
     }
   } finally {
     await s.close();
   }
+});
+
+test("Previous ZIP naming requires a matching marker, manifest and checksum", async t => {
+  const { base } = sandbox(t);
+  const JSZip = require("../vendor/jszip.min.js");
+  for (const [v, product] of [["0.8.1", "PDCQuiz"], ["0.8.2", "PDC Quiz"]]) {
+    const zip = new JSZip();
+    for (const key of ["index.html", "sw.js", "static/app.js"]) zip.file(key, "fixture", { createFolders: false });
+    zip.file("manifest.json", JSON.stringify({ name: product, version: v }));
+    const bytes = await zip.generateAsync({ type: "nodebuffer", comment: "PDCQuiz web release / 1 / " + v });
+    const name = "PDCQuiz-" + v + "-web.zip";
+    put(base, folder + "/" + name, bytes);
+    put(base, folder + "/" + name + ".sha256", checksum(bytes, name));
+  }
+  const { olderPackages } = require("../tools/package.cjs");
+  assert.deepEqual((await olderPackages(base)).map(p => p.version), ["0.8.1"]);
 });
 
 test("A release retires only verified older web ZIPs after both smoke checks and is repeatable", async t => {
@@ -78,12 +102,12 @@ test("A release retires only verified older web ZIPs after both smoke checks and
   await seed(base, "0.10.1");
   const unknown = await seed(base, "0.10.2", [["saves/keep.json", Buffer.from("{}")]]);
   const extra = [
-    "releases/windows-x64/PDCQuiz-0.9.10-windows-x64.zip", "releases/mobile/quiz.ipa",
-    "releases/source/PDCQuiz-0.9.10-source.zip", "releases/web/PDCKey-0.9.10-web.zip",
-    "releases/web/PDCQuiz-0.5.0-web.zip", "releases/web/notes.txt", "UserData/history.json"
+    "releases/windows-x64/PDC Quiz 0.9.10 Windows x64.zip", "releases/mobile/quiz.ipa",
+    "releases/source/PDC Quiz 0.9.10 Source.zip", "releases/web/Other 0.9.10 Web.zip",
+    "releases/web/PDC Quiz 0.5.0 Web.zip", "releases/web/notes.txt", "UserData/history.json"
   ];
   for (const name of extra) put(base, name, "unrelated");
-  put(base, "releases/web/PDCQuiz-0.5.0-web.zip.sha256", "unverified");
+  put(base, "releases/web/PDC Quiz 0.5.0 Web.zip.sha256", "unverified");
   let checks = 0;
   const hash = await release({ ...options, check: files => {
     assert.ok(files.has("static/app.js"));
@@ -170,7 +194,7 @@ test("Windows locked EXE stays untouched and a locked destination cannot replace
   const options = sandbox(t);
   const { base } = options;
   const bytes = await seed(base);
-  const exe = "releases/windows-x64/PDCQuiz.exe";
+  const exe = "releases/windows-x64/PDC Quiz.exe";
   put(base, exe, "inert fixture");
   put(base, current, "locked fixture");
   const command = [

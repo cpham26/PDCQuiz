@@ -7,7 +7,7 @@ const { site, version } = require("./site.cjs");
 
 const output = ".artifacts/web";
 const receipt = ".artifacts/web.files.json";
-const marker = "PDCQuiz/web-build/1";
+const marker = "pdcquiz/web-build/1";
 
 function writeBuild(base, dir, files) {
   for (const [name, bytes] of files) put(base, dir + "/" + name, bytes);
@@ -26,7 +26,7 @@ function inspectBuild(base) {
   if (!hasDir && !hasReceipt) return [];
   if (!hasDir || !hasReceipt) throw Error("Unmanaged web build. Inspect " + output);
   const recorded = JSON.parse(read(base, receipt));
-  assert.equal(recorded.format, marker);
+  assert.ok(recorded.format === marker || recorded.format === "PDCQuiz/web-build/1");
   const names = Object.keys(recorded.files).sort();
   assert.deepEqual(inventory(base, output), names.map(name => output + "/" + name));
   for (const name of names) {
@@ -56,7 +56,7 @@ function build(base = root) {
     fs.renameSync(inside(base, dir), inside(base, output));
     put(base, receipt, JSON.stringify({ format: marker, version, files: hashes }, null, 2) + "\n");
     inspectBuild(base);
-    if (base === root) console.log("PDCQuiz " + version + " · " + files.size + " files in " + output);
+    if (base === root) console.log("PDC Quiz " + version + " · " + files.size + " files in " + output);
   } finally {
     removeBuildTree(base, dir, new Set(files.keys()));
   }

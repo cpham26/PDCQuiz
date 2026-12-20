@@ -32,7 +32,8 @@ const PdcUI = (() => {
       previous.close = close;
       if (animation.playState === "running") {
         if (close && !animation.currentTime) return settle(panel, previous);
-        animation.playbackRate = close ? -1.4 : 1;
+        const speed = close ? -1.4 : 1;
+        if (animation.playbackRate !== speed) animation.playbackRate = speed;
         return;
       }
       if ((animation.playbackRate < 0) === !!close) return settle(panel, previous);
@@ -62,7 +63,8 @@ const PdcUI = (() => {
       transform: `translate3d(${x - left}px,${y - top}px,0)`,
       opacity: 0
     };
-    const to = { clipPath: "inset(0px 0px 0px 0px round " + getComputedStyle(panel).borderRadius + ")",
+    // Leave room for the contact shadow before clearing the final clip.
+    const to = { clipPath: "inset(-32px -32px -48px -32px round " + getComputedStyle(panel).borderRadius + ")",
       transform: "translate3d(0,0,0)", opacity: 1 };
     const animation = panel.animate([from, to], {
       duration: menu ? timing.menu : timing.dialog, easing: timing.ease, fill: "both"
@@ -85,92 +87,112 @@ const PdcUI = (() => {
   function segment(group) {
     const buttons = Array.from(group.querySelectorAll(":scope > button"));
     if (!buttons.length) return;
+    const shape = group.matches(".site-nav") ? "pill" : group.matches(".library-layout") ? "compact" : "rounded";
     const marker = document.createElement("i");
     marker.className = "selection";
     marker.setAttribute("aria-hidden", "true");
     group.append(marker);
     group.classList.add("segmented");
-    let x, goal, width, targetWidth, basis, last = 0, vx = 0, vw = 0, frame = 0;
-    let pointer, nearest, start, dragging = false;
+    let x, y, goal, row, width, targetWidth, basis, height, last = 0;
+    let vx = 0, vy = 0, vw = 0, running = false;
+    let pointer, nearest, start, grab, rail, centers, dragging = false;
     const paint = () => {
-      const stretch = Math.min(.095, Math.abs(vx) / 17000);
+      const stretch = Math.min(.06, Math.abs(vx) / 20000);
       const ratio = width / basis;
       marker.style.transform = "translate3d(" + (x + (width - basis) / 2) +
-        "px,0,0) scale(" + ratio * (1 + stretch) + "," + (1 - stretch * .48) + ")";
+        "px," + y + "px,0) scale(" + ratio * (1 + stretch) + "," + (1 - stretch * .48) + ")";
     };
+    function stop() {
+      PdcGlass.stop(advance);
+      running = false;
+      vx = vy = vw = 0;
+    }
     function advance(now) {
-      const elapsed = Math.min(48, now - last);
+      const elapsed = Math.min(48, Math.max(0, now - last));
       last = now;
       // Substeps keep the solution stable at irregular refresh rates.
       for (let ms = 0; ms < elapsed; ms += 4) {
         const dt = Math.min(4, elapsed - ms) / 1000;
         vx += (820 * (goal - x) - 44 * vx) * dt;
+        vy += (820 * (row - y) - 44 * vy) * dt;
         vw += (820 * (targetWidth - width) - 44 * vw) * dt;
         x += vx * dt;
+        y += vy * dt;
         width += vw * dt;
       }
-      if (!canMove() || (Math.abs(goal - x) + Math.abs(targetWidth - width) < .12 && Math.abs(vx) + Math.abs(vw) < 5)) {
+      if (!canMove() || (Math.abs(goal - x) + Math.abs(row - y) + Math.abs(targetWidth - width) < .12 &&
+          Math.abs(vx) + Math.abs(vy) + Math.abs(vw) < 5)) {
         x = goal;
+        y = row;
         width = targetWidth;
-        vx = vw = frame = 0;
-      } else frame = requestAnimationFrame(advance);
+        vx = vy = vw = 0;
+        running = false;
+      }
       paint();
+      return running;
     }
     function track(instant = false) {
       const active = buttons.find(b => group.matches(".creator-tabs") ? b.classList.contains("active")
         : b.matches('[aria-pressed="true"], [aria-current="page"]')) || buttons[0];
-      if (instant && dragging) {
+      if (instant && pointer != null) {
+        if (group.hasPointerCapture(pointer)) group.releasePointerCapture(pointer);
         pointer = undefined;
         dragging = false;
       }
       if (dragging) return;
       const newWidth = active.offsetWidth;
       if (!newWidth) {
-        cancelAnimationFrame(frame);
-        frame = vx = vw = 0;
+        stop();
         x = undefined;
         return;
       }
-      const next = active.offsetLeft;
-      const height = active.offsetHeight;
-      const row = active.offsetTop + "px";
+      const next = active.offsetLeft, top = active.offsetTop, h = active.offsetHeight;
       const current = buttons.find(b => b.classList.contains("chosen"));
       if (current !== active) {
         current?.classList.remove("chosen");
         active.classList.add("chosen");
       }
-      const jump = instant || x == null || marker.style.top !== row || !canMove();
+      const jump = instant || x == null || !canMove();
       goal = next;
+      row = top;
       targetWidth = newWidth;
-      if (basis !== targetWidth) {
+      if (basis !== targetWidth || height !== h) {
         basis = targetWidth;
+        height = h;
         marker.style.width = basis + "px";
+        marker.style.height = height + "px";
+        PdcGlass.fit(marker, shape, basis, height);
+        // Rebase the transform in this paint, before the next spring sample.
+        if (!jump) paint();
       }
-      marker.style.height = height + "px";
-      marker.style.top = row;
       if (jump) {
-        cancelAnimationFrame(frame);
-        frame = vx = vw = 0;
+        stop();
         x = goal;
+        y = row;
         width = targetWidth;
         paint();
-      } else if (!frame && (x !== goal || width !== targetWidth)) {
+      } else if (!running && (x !== goal || y !== row || width !== targetWidth)) {
         last = performance.now();
-        frame = requestAnimationFrame(advance);
+        running = true;
+        PdcGlass.schedule(advance);
       }
     }
     segments.set(group, track);
+    const creator = group.matches(".creator-tabs");
     const observer = new MutationObserver(() => track());
     const resize = new ResizeObserver(() => track(true));
     for (const button of buttons) {
-      observer.observe(button, {attributes: true, attributeFilter: ["class", "aria-pressed", "aria-current"]});
+      observer.observe(button, {attributes: true, attributeFilter: creator ? ["class"] : ["aria-pressed", "aria-current"]});
       resize.observe(button);
     }
     resize.observe(group);
     track(true);
 
-    if (group.matches(".creator-tabs")) {
-      const sync = () => buttons.forEach(b => b.setAttribute("aria-pressed", b.classList.contains("active")));
+    if (creator) {
+      const sync = () => buttons.forEach(b => {
+        const value = String(b.classList.contains("active"));
+        if (b.getAttribute("aria-pressed") !== value) b.setAttribute("aria-pressed", value);
+      });
       const state = new MutationObserver(sync);
       buttons.forEach(b => state.observe(b, {attributes: true, attributeFilter: ["class"]}));
       sync();
@@ -180,32 +202,43 @@ const PdcUI = (() => {
       if (!e.isPrimary || e.button !== 0 || !e.target.closest("button")) return;
       pointer = e.pointerId;
       start = e.clientX;
+      if (running) stop();
+      rail = group.getBoundingClientRect();
+      centers = buttons.map(b => b.offsetLeft + b.offsetWidth / 2);
+      const offset = start - rail.left - x;
+      grab = offset >= 0 && offset <= width ? offset : width / 2;
     });
     group.addEventListener("pointermove", e => {
       if (pointer !== e.pointerId || (!dragging && Math.abs(e.clientX - start) < 7)) return;
       if (!dragging) {
         group.setPointerCapture(pointer);
         dragging = true;
-        cancelAnimationFrame(frame);
-        frame = vx = vw = 0;
+        stop();
       }
-      const pos = e.clientX - group.getBoundingClientRect().left;
-      const distance = b => Math.abs(b.offsetLeft + b.offsetWidth / 2 - pos);
-      nearest = buttons.reduce((a,b) => distance(a) < distance(b) ? a : b);
-      x = Math.max(4, Math.min(group.clientWidth - width - 4, pos - width / 2));
+      const pos = e.clientX - rail.left;
+      x = Math.max(4, Math.min(rail.width - width - 4, pos - grab));
+      const center = x + width / 2;
+      let best = 0;
+      for (let i = 1; i < centers.length; i++) {
+        if (Math.abs(centers[i] - center) < Math.abs(centers[best] - center)) best = i;
+      }
+      nearest = buttons[best];
       paint();
     });
     function end(e) {
       if (pointer !== e.pointerId) return;
       pointer = undefined;
-      if (!dragging) return;
+      const commit = dragging && e.type === "pointerup";
       dragging = false;
-      if (e.type === "pointerup") nearest.click();
+      if (commit) nearest.click();
       track();
     }
     group.addEventListener("pointerup", end);
     group.addEventListener("pointercancel", end);
-    group.addEventListener("lostpointercapture", end);
+    // Touch capture transfers from the pressed child to the rail on first drag.
+    group.addEventListener("lostpointercapture", e => {
+      if (e.target === group) end(e);
+    });
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
     window.addEventListener("blur", () => {
@@ -412,6 +445,7 @@ const PdcUI = (() => {
     preferences();
     root.toggleAttribute("data-economy", navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2 ||
       !window.ResizeObserver || !Element.prototype.animate);
+    PdcGlass.init(canMove);
     for (const button of document.querySelectorAll("button[aria-label], button[title]")) {
       if (button.textContent.trim()) continue;
       if (!button.hasAttribute("aria-label")) button.setAttribute("aria-label", button.title);
@@ -443,15 +477,19 @@ const PdcUI = (() => {
     updateDate();
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) updateDate();
-      else {
-        segments.forEach(track => track(true));
-        for (const panel of moving) settle(panel, frames.get(panel));
-        pageAnimation?.cancel();
-        questionAnimation?.cancel();
-        for (const animation of cardMotion.values()) animation.cancel();
-        cardMotion.clear();
-      }
+      else finishMotion();
     });
+    function finishMotion() {
+      segments.forEach(track => track(true));
+      for (const panel of moving) settle(panel, frames.get(panel));
+      pageAnimation?.cancel();
+      questionAnimation?.cancel();
+      for (const animation of cardMotion.values()) animation.cancel();
+      cardMotion.clear();
+    }
+    new MutationObserver(() => {
+      if (!canMove()) finishMotion();
+    }).observe(root, { attributes: true, attributeFilter: ["data-reduce-motion", "data-system-reduce"] });
   }
   return { init, reveal, dismiss, popup, enter, question, canMove, rearrange, snapshot };
 })();

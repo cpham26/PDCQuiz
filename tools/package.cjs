@@ -7,8 +7,13 @@ const { root, inside, read, sha256 } = require("./paths.cjs");
 const { version, semver, verify } = require("./site.cjs");
 
 const folder = "releases/web";
-const filename = v => "PDCQuiz-" + v + "-web.zip";
-const marker = v => "PDCQuiz web release / 1 / " + v;
+const { icons } = require("./branding.cjs");
+const product = "PDC Quiz";
+const filename = v => product + " " + v + " Web.zip";
+const marker = (v, label = product) => label + " web release / 1 / " + v;
+// The previous ZIP format is recognized only for verified retirement.
+const legacyName = /^PDCQuiz-([0-9.]+)-web\.zip$/;
+const currentName = /^PDC Quiz ([0-9.]+) Web\.zip$/;
 const checksum = (bytes, name) => Buffer.from(sha256(bytes) + "  " + name + "\n");
 
 async function pack(files, v = version) {
@@ -52,20 +57,23 @@ function compare(a, b) {
 
 // A matching filename alone is never enough to authorize deletion.
 async function identify(base, name) {
-  const v = /^PDCQuiz-([0-9.]+)-web\.zip$/.exec(name)?.[1];
+  const legacy = legacyName.exec(name);
+  const v = (legacy || currentName.exec(name))?.[1];
   if (!v || !semver.test(v) || v === version) return null;
+  const label = legacy ? "PDCQuiz" : product;
   const relative = folder + "/" + name;
   try {
     const signature = read(base, relative + ".sha256");
     const bytes = read(base, relative);
     if (!signature.equals(checksum(bytes, name))) return null;
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
-    if (zip.comment !== marker(v) || !zip.file("index.html") || !zip.file("sw.js") ||
+    if (zip.comment !== marker(v, label) || !zip.file("index.html") || !zip.file("sw.js") ||
         !zip.file("static/app.js") || !zip.file("manifest.json")) return null;
     const webPath = /^(?:index\.html|sw\.js|manifest\.json|GUIDE\.md|assets\/[\w-]+\.svg|static\/(?:app|appearance)\.js|static\/styles\/[\w-]+\.css|vendor\/(?:NOTICE\.txt|(?:jszip|pdf|pdf\.worker)\.min\.js))$/;
-    if (Object.entries(zip.files).some(([key, file]) => !webPath.test(key) || key !== file.unsafeOriginalName)) return null;
+    if (Object.entries(zip.files).some(([key, file]) =>
+        key !== file.unsafeOriginalName || (!webPath.test(key) && (legacy || !icons.includes(key))))) return null;
     const meta = JSON.parse(await zip.file("manifest.json").async("string"));
-    if (meta.version !== v || meta.name !== "PDCQuiz") return null;
+    if (meta.version !== v || meta.name !== label) return null;
     return { relative, name, version: v, signature };
   } catch {
     // Unknown archives, links and locked files must be preserved.
@@ -80,7 +88,7 @@ async function olderPackages(base) {
   for (const name of fs.readdirSync(dir)) {
     const pkg = await identify(base, name);
     if (!pkg) {
-      if (base === root && name !== filename(version) && /^PDCQuiz-.*-web\.zip$/.test(name)) {
+      if (base === root && name !== filename(version) && (legacyName.test(name) || currentName.test(name))) {
         console.warn("Kept unverified or locked file: " + name);
       }
       continue;

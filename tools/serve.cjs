@@ -6,18 +6,25 @@ const { site } = require("./site.cjs");
 
 const types = {
   ".json": "application/json", ".html": "text/html", ".js": "text/javascript",
-  ".svg": "image/svg+xml", ".css": "text/css", ".md": "text/markdown", ".txt": "text/plain"
+  ".png": "image/png", ".svg": "image/svg+xml", ".css": "text/css", ".md": "text/markdown", ".txt": "text/plain"
 };
 
 // Serve only the runtime map, never the repository, .git or local test files.
 async function serve(files, port = 0) {
   const server = http.createServer((req, res) => {
-    const name = req.url.split("?")[0].slice(1) || "index.html";
+    let name;
+    try {
+      name = decodeURIComponent(req.url.split("?")[0].slice(1)) || "index.html";
+    } catch {
+      res.writeHead(400);
+      return res.end();
+    }
     if (!["HEAD", "GET"].includes(req.method) || !files.has(name)) {
       res.writeHead(404);
       return res.end();
     }
-    res.setHeader("Content-Type", types[path.extname(name)] + "; charset=utf-8");
+    const mime = types[path.extname(name)];
+    res.setHeader("Content-Type", mime === "image/png" ? mime : mime + "; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     res.end(files.get(name));
   });
@@ -38,7 +45,7 @@ async function serve(files, port = 0) {
 
 if (require.main === module) {
   serve(site(false), Number(process.env.PORT || 3000)).then(({ url }) => {
-    console.log("PDCQuiz: " + url.replace("127.0.0.1", "localhost") + " (Ctrl+C to stop)");
+    console.log("PDC Quiz · " + url.replace("127.0.0.1", "localhost") + " (Ctrl+C to stop)");
   });
 }
 

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PDC Quiz">
+  <defs>
+    <linearGradient id="bronze" x1=".16" y1="0" x2=".75" y2="1">
+      <stop stop-color="#b2b2b2"/>
+      <stop offset=".47" stop-color="#6d6d6d"/>
+      <stop offset="1" stop-color="#3d3d3d"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".12" y1="0" x2=".56" y2="1">
+      <stop stop-color="#fcfcfc" stop-opacity=".94"/>
+      <stop offset=".24" stop-color="#dedede" stop-opacity=".32"/>
+      <stop offset=".66" stop-color="#b2b2b2" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#b2b2b2" stop-opacity=".43"/>
+    </linearGradient>
+    <linearGradient id="shine" x1=".25" y1="0" x2=".48" y2=".58">
+      <stop stop-color="#ffffff" stop-opacity=".34"/>
+      <stop offset=".32" stop-color="#fcfcfc" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#fcfcfc" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="champagne" x1=".24" y1="0" x2=".67" y2="1">
+      <stop stop-color="#f5f5f5"/>
+      <stop offset=".46" stop-color="#dedede"/>
+      <stop offset="1" stop-color="#b2b2b2"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1=".17" y1="0" x2=".78" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#fcfcfc"/>
+      <stop offset="1" stop-color="#f2f2f2"/>
+    </linearGradient>
+    <linearGradient id="ink" x1=".48" y1="0" x2=".63" y2="1">
+      <stop stop-color="#6d6d6d"/>
+      <stop offset="1" stop-color="#3d3d3d"/>
+    </linearGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="1" dy="10" stdDeviation="12" flood-color="#2b2b2b" flood-opacity=".28"/>
+    </filter>
+    <style>
+      @media (max-width: 48px) {
+        #glint { display: none }
+        #cards g { filter: none }
+        #back { fill: #dedede; stroke: none }
+        #front { fill: #ffffff; stroke: #6d6d6d; stroke-width: 7 }
+        #check { stroke: #3d3d3d; stroke-width: 6 }
+      }
+    </style>
+  </defs>
+  <g id="tile">
+    <path fill="url(#bronze)" d="M164 0H348C406 0 437 6 465 29C499 57 512 91 512 164V348C512 406 506 437 483 465C455 499 421 512 348 512H164C106 512 75 506 47 483C13 455 0 421 0 348V164C0 106 6 75 29 47C57 13 91 0 164 0Z"/>
+    <path id="glint" fill="url(#shine)" stroke="url(#rim)" stroke-width="4" d="M164 10H348C407 10 434 17 458 37C489 62 502 94 502 164V348C502 407 495 434 475 458C450 489 418 502 348 502H164C105 502 78 495 54 475C23 450 10 418 10 348V164C10 105 17 78 37 54C62 23 94 10 164 10Z"/>
+  </g>
+  <g id="cards">
+    <g filter="url(#lift)">
+      <rect id="back" x="83" y="96" width="260" height="305" rx="44" transform="rotate(-15 213 248.5)" fill="url(#champagne)" fill-opacity=".93" stroke="url(#rim)" stroke-width="4"/>
+    </g>
+    <g filter="url(#lift)">
+      <rect id="front" x="180" y="125" width="256" height="303" rx="44" transform="rotate(11 308 276.5)" fill="url(#pearl)" stroke="#ffffff" stroke-opacity=".8" stroke-width="3"/>
+    </g>
+    <path id="check" fill="url(#ink)" stroke-linejoin="round" d="M222 297Q215 289 223 281L235 270Q243 263 251 271L282 305L383 211Q391 204 399 212L411 224Q418 232 410 240L297 347Q282 361 269 348Z"/>
+  </g>
+</svg>

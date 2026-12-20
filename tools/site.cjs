@@ -12,13 +12,14 @@ assert.match(version, semver);
 // Keep one load order for local development, the ZIP and Node tests.
 const scripts = [
   "core", "parser", "creator", "ai", "import", "runner", "results", "export",
-  "platform", "motion", "app", "review", "generator", "interactions", "share"
+  "platform", "optics", "motion", "app", "review", "generator", "interactions", "share"
 ].map(name => "src/" + name + ".js");
-const styles = ["base", "glass", "creator", "runner", "dialogs", "appearance", "workspace"]
+const styles = ["base", "glass", "creator", "runner", "dialogs", "appearance", "workspace", "material"]
   .map(name => "src/styles/" + name + ".css");
+const { icons } = require("./branding.cjs");
 const shared = [
-  "manifest.json", "assets/mark.svg", "assets/mark-mono.svg", "assets/quiz-art.svg",
-  "assets/library.svg", "vendor/jszip.min.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js"
+  "manifest.json", ...icons, "assets/study-landscape.svg",
+  "assets/empty-library.svg", "vendor/jszip.min.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js"
 ];
 const text = name => read(root, name).toString("utf8").replace(/\r\n/g, "\n");
 const bundle = () => scripts.map(text).join("\n");
@@ -46,7 +47,7 @@ function runtime(packed) {
       attr + versioned((packed ? "static/" : "src/") + name) + '"');
   const precache = ["./", "./index.html",
     ...[early, ...styleFiles, ...main].map(name => "./" + versioned(name)),
-    ...shared.map(name => "./" + name)];
+    ...shared.map(name => "./" + encodeURI(name))];
   const sw = block(text("sw.js"), "// precache:start", "// precache:end",
     'const CACHE_NAME = CACHE_PREFIX + "v' + version + '";\n' +
     "const ASSETS_TO_CACHE = " + JSON.stringify(precache, null, 2) + ";");
@@ -59,14 +60,14 @@ function runtime(packed) {
 
 function sync(write = false) {
   const targets = runtime(false);
-  targets["README.md"] = text("README.md").replace(/^# PDCQuiz v[\d.]+/m, "# PDCQuiz v" + version);
+  targets["README.md"] = text("README.md").replace(/^# PDC Quiz v[\d.]+/m, "# PDC Quiz v" + version);
   for (const [name, body] of Object.entries(targets)) {
     if (body === text(name)) continue;
     if (!write) throw Error(name + " is stale. Run npm run sync.");
     fs.writeFileSync(inside(root, name), body);
   }
   assert.ok(targets["index.html"].includes('name="application-version" content="' + version + '"'));
-  assert.ok(targets["README.md"].startsWith("# PDCQuiz v" + version + "\n"));
+  assert.ok(targets["README.md"].startsWith("# PDC Quiz v" + version + "\n"));
   const lock = JSON.parse(text("package-lock.json"));
   assert.equal(lock.version, version, "Run npm install --package-lock-only");
   assert.equal(lock.packages[""].version, version);
@@ -81,7 +82,8 @@ function site(packed = true) {
   for (const name of [...styles, "src/appearance.js"]) files.set(packed ? shipped(name) : name, read(root, name));
   if (packed) {
     files.set("static/app.js", Buffer.from(bundle()));
-    files.set("GUIDE.md", read(root, "docs/usage.md"));
+    const guide = text("docs/usage.md").replace('src="../assets/', 'src="assets/');
+    files.set("GUIDE.md", Buffer.from(guide));
     files.set("vendor/NOTICE.txt", read(root, "vendor/NOTICE.txt"));
   } else {
     for (const name of scripts) files.set(name, read(root, name));
@@ -94,15 +96,17 @@ function verify(files, packed = true) {
   const html = files.get("index.html").toString();
   const manifest = JSON.parse(files.get("manifest.json"));
   assert.equal(manifest.version, version);
-  assert.equal(manifest.name, "PDCQuiz");
+  assert.equal(manifest.name, "PDC Quiz");
+  assert.equal(manifest.short_name, manifest.name);
+  assert.equal(manifest.start_url, "./index.html");
   const references = [];
   function local(raw, base = "index.html") {
     const url = new URL(raw, "https://localhost/pdcquiz/" + base);
     if (url.origin !== "https://localhost") return;
     assert.ok(url.pathname.startsWith("/pdcquiz/"), "Expected relative path: " + raw);
-    const name = url.pathname.slice("/pdcquiz/".length) || "index.html";
+    const name = decodeURIComponent(url.pathname.slice("/pdcquiz/".length)) || "index.html";
     assert.ok(files.has(name), "Missing " + name + " referenced by " + base);
-    references.push(name + url.search);
+    references.push(encodeURI(name) + url.search);
   }
   local(manifest.start_url, "manifest.json");
   for (const icon of manifest.icons) local(icon.src, "manifest.json");
@@ -118,7 +122,7 @@ function verify(files, packed = true) {
   const precache = JSON.parse(worker.match(/const ASSETS_TO_CACHE = (\[[\s\S]*?\]);/)[1]);
   for (const name of references) assert.ok(precache.includes("./" + name), "Uncached reference: " + name);
   assert.ok(precache.includes("./"));
-  const cached = new Set(precache.map(p => p.slice(2).split("?")[0]).filter(Boolean));
+  const cached = new Set(precache.map(p => decodeURIComponent(p.slice(2).split("?")[0])).filter(Boolean));
   assert.deepEqual(cached, new Set([...files.keys()].filter(k => !["sw.js", "GUIDE.md", "vendor/NOTICE.txt"].includes(k))));
   const actualOrder = [...html.matchAll(/<script src="((?:src|static)\/[^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(actualOrder, (packed ? ["static/appearance.js", "static/app.js"] : ["src/appearance.js", ...scripts]).map(versioned));
@@ -127,7 +131,7 @@ function verify(files, packed = true) {
 if (require.main === module) {
   sync(process.argv.includes("--write"));
   site(false);
-  console.log("PDCQuiz " + version + " · HTML, manifest, scripts and cache verified");
+  console.log("PDC Quiz " + version + " · HTML, manifest, scripts and cache verified");
 }
 
 module.exports = { version, semver, bundle, sync, site, verify };

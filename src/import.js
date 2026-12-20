@@ -9,7 +9,7 @@ function readWordText(xml) {
     .replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 }
 
-// Bảng ba cột trong đề Word xuất từ PDCQuiz có cả lời giải, không phải câu hỏi mới.
+// Bảng ba cột trong đề Word xuất từ PDC Quiz có cả lời giải, không phải câu hỏi mới.
 function extractWordAnswerTable(xml) {
   const entries = new Map();
   const body = xml.replace(/<w:tbl\b[^>]*>[\s\S]*?<\/w:tbl>/g, table => {

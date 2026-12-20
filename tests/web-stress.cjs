@@ -76,6 +76,11 @@ async function run() {
     }
 
     console.log("Release", version, browser.version());
+    if (process.argv.includes("--glass")) {
+      await require("./glass-metrics.cjs").measureGlass(page, server.url, fixture(12, 15), metrics);
+      assert.deepEqual(errors, []);
+      return;
+    }
     const begin = await metrics();
     await page.goto(server.url);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);

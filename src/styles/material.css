@@ -1,0 +1,201 @@
+/* Optical surfaces use the existing accent, transparency and contrast tokens. */
+@media screen {
+  :root {
+    --rim-width: 1px;
+    --edge-light: rgb(255 255 255 / 88%);
+    --edge-shade: color-mix(in srgb, var(--text-main) 17%, transparent);
+    --edge-tone: color-mix(in srgb, var(--primary) 25%, transparent);
+    --edge-fade: color-mix(in srgb, var(--primary) 7%, transparent);
+    --glass-contact: 0 1px 2px #180e091c, 0 4px 9px -5px #24150a30;
+    --glass-float: 0 2px 4px #1b110b0e, 0 14px 32px -10px #24150a36;
+    --glass-edge: inset 0 1px 0 var(--edge-light), inset 0 -1px 1px #20140815;
+    --edge-spectrum: transparent;
+    --edge-complement: transparent;
+    --lens-press: .98;
+    --knob-press: 1.04 .98;
+  }
+  [data-theme="dark"] {
+    --edge-light: rgb(255 255 255 / 30%);
+    --edge-shade: #0006;
+    --glass-contact: 0 1px 2px #0005, 0 5px 10px -5px #0007;
+    --glass-float: 0 2px 5px #0003, 0 16px 34px -10px #0008;
+  }
+  [data-glass="high"][data-palette="color"] {
+    --edge-spectrum: rgb(118 193 237 / 29%);
+    --edge-complement: rgb(255 174 99 / 31%);
+  }
+
+  /* The header scrolls with the document. Only floating panels need diffusion. */
+  .main-header {
+    background-image: linear-gradient(110deg, var(--edge-fade), transparent 32%, transparent 72%, var(--edge-fade));
+    box-shadow: var(--glass-edge), 0 3px 12px -8px #26190924;
+  }
+  .action-sheet, #appearance-panel,
+  #view-runner :is(.focus-ambient-popover, .auto-advance-menu) {
+    background-image: linear-gradient(145deg, var(--edge-fade), transparent 38%),
+      linear-gradient(322deg, var(--edge-fade), transparent 35%);
+    border-color: color-mix(in srgb, var(--glass-border) 66%, transparent);
+    box-shadow: var(--glass-edge), var(--glass-float);
+  }
+  .modal-backdrop .modal-dialog, .modal-backdrop.open .modal-dialog {
+    box-shadow: var(--glass-edge), var(--glass-float);
+  }
+  .modal-backdrop .modal-header, .modal-backdrop .modal-footer {
+    background: linear-gradient(110deg, var(--edge-fade), transparent 70%), var(--bg-surface) !important;
+  }
+  :is(#modal-confirm-submit, #modal-confirm-delete, #modal-survival-gameover) .modal-dialog {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  /* The track is behind the moving lens. The button labels are its siblings. */
+  .segmented:is(.site-nav, .palette-modes, .library-layout),
+  :is(#view-creator,#view-edit-quiz) .creator-tabs.segmented {
+    background:
+      radial-gradient(ellipse 65% 180% at 4% -30%, var(--edge-tone), transparent 85%),
+      linear-gradient(112deg, var(--edge-fade), transparent 50%, var(--edge-fade)),
+      color-mix(in srgb, var(--bg-muted) calc(20% + var(--glass-opacity) * .8), transparent);
+    box-shadow: inset 0 1px 3px #2014091a, inset 0 0 0 1px var(--edge-fade), 0 1px 0 var(--edge-light);
+  }
+  .segmented .selection {
+    background:
+      linear-gradient(165deg, var(--edge-light), transparent 38%, transparent 73%, var(--edge-fade)),
+      color-mix(in srgb, var(--bg-surface-elevated) calc(24% + var(--glass-opacity) * .76), transparent);
+    box-shadow: var(--glass-edge), inset 0 0 0 1px var(--edge-tone), var(--glass-contact);
+    transition: scale var(--release) var(--spring), box-shadow var(--release) var(--ease);
+  }
+  [data-theme="dark"] .segmented .selection {
+    background:
+      linear-gradient(155deg, #ffffff24, transparent 42%, #ffffff06 86%, var(--edge-fade)),
+      color-mix(in srgb, var(--bg-surface-elevated) calc(30% + var(--glass-opacity) * .7), transparent);
+  }
+  .segmented > button:active { scale: 1; }
+  .segmented:active .selection {
+    scale: var(--lens-press);
+    box-shadow: var(--glass-edge), inset 0 0 0 1px var(--edge-tone), inset 0 2px 4px #0002;
+    transition-duration: var(--press);
+  }
+
+  /* Pixel-sized filter inputs are bound only after their field has decoded. */
+  :root:is([data-glass="high"], [data-glass="balanced"]) .selection {
+    backdrop-filter: var(--lens, none);
+  }
+  :root[data-glass="high"] .welcome-actions .btn {
+    backdrop-filter: var(--lens, none);
+  }
+
+  /* Short controls share a contact shadow and light, without a filter per card. */
+  .optical-control {
+    position: relative;
+    isolation: isolate;
+    transition: var(--transition);
+  }
+  .optical-control:is(.btn-primary,.btn-success,.btn-ai,.btn-ai-generator),
+  .welcome-actions .optical-control, .appearance-footer .optical-control {
+    box-shadow: inset 0 1px 1px #fff4, inset 0 -2px 3px #1f0d001b, var(--glass-contact);
+  }
+  .optical-control:is(.btn-primary,.btn-ai,.btn-ai-generator) {
+    background: linear-gradient(170deg, #ffffff0e, transparent 48%, #10050012),
+      color-mix(in srgb, var(--primary) calc(94% + var(--glass-opacity) * .06), transparent);
+  }
+  .welcome-actions .btn-secondary {
+    background: color-mix(in srgb, var(--bg-surface) calc(62% + var(--glass-opacity) * .38), transparent);
+  }
+  .optical-control.icon-control { border-radius: var(--radius-full); }
+  .optical-control.icon-control:not(:hover,:active,:focus-visible)::after { opacity: 0; }
+  @media (hover: hover) {
+    .optical-control:enabled:hover {
+      border-top-color: var(--edge-light);
+      box-shadow: inset 0 1px 1px #fff4, 0 2px 3px #2b1c1118, 0 7px 13px -6px #1c110833;
+      transition-duration: var(--hover);
+      filter: none;
+    }
+  }
+  .optical-control:enabled:active {
+    scale: 1;
+    filter: none;
+    box-shadow: inset 0 2px 4px #130b0629, 0 1px 2px #130b061a;
+    transition-duration: var(--press);
+  }
+  /* A cut-out rim keeps reflections and the two offset tints off the label. */
+  .surface-light { display: none; }
+  @supports (mask-composite: exclude) {
+    .selection::after, .optical-control::after {
+      content: "";
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: var(--rim-width);
+      background: linear-gradient(132deg, var(--edge-light), transparent 35%, var(--edge-shade) 62%, var(--edge-light));
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      opacity: .72;
+      transition: opacity var(--hover);
+    }
+    .optical-control::after {
+      inset: -1px;
+      transition: scale var(--release) var(--spring), opacity var(--hover);
+    }
+    .optical-control:enabled:active::after { scale: var(--lens-press); transition-duration: var(--press); }
+    .surface-light {
+      display: block;
+      position: absolute;
+      pointer-events: none;
+      left: 10%;
+      top: 0;
+      width: 40%;
+      height: var(--rim-width);
+      background: linear-gradient(90deg, transparent, #fff, transparent);
+      will-change: transform;
+      z-index: 1;
+    }
+    .icon-control .surface-light {
+      left: 30%;
+      width: 20%;
+    }
+    .segmented:active .selection::after, .optical-control:is(:hover,:active)::after { opacity: .96; }
+  }
+  [data-glass="high"] .selection::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(ellipse 50% 80% at 24% 0, #ffffff26, transparent);
+    box-shadow: inset .6px .3px .5px var(--edge-spectrum), inset -.6px -.3px .5px var(--edge-complement);
+  }
+  .preference input, .modal-dialog .slider {
+    box-shadow: inset 0 2px 4px #1c100e40, 0 1px 0 var(--edge-light);
+  }
+  .preference input::before, .modal-dialog .slider::before {
+    box-shadow: inset 0 1px 1px #fffb, inset 0 -1px 2px #180d0026, 0 1px 3px #14090042;
+    transition: transform var(--toggle) var(--spring), scale var(--release) var(--spring);
+  }
+  :root:not([data-reduce-motion],[data-system-reduce],[data-economy]) :is(.preference:active input,.switch:active .slider)::before {
+    scale: var(--knob-press);
+    transition-duration: var(--press);
+  }
+  .appearance-range input::-webkit-slider-thumb { box-shadow: inset 0 1px 1px #fff7, var(--glass-contact); border-radius: 50%; }
+  .appearance-range input::-moz-range-thumb { box-shadow: inset 0 1px 1px #fff7, var(--glass-contact); border-radius: 50%; }
+
+  :root:is([data-reduce-motion],[data-system-reduce],[data-economy]) {
+    --lens-press: 1;
+  }
+  :root:is([data-solid],[data-system-solid],[data-economy]) {
+    --glass-opacity: 100% !important;
+    --edge-spectrum: transparent;
+    --edge-complement: transparent;
+  }
+  :root:is([data-solid],[data-system-solid],[data-reduce-motion],[data-system-reduce]) .surface-light { display: none; }
+  :root:is([data-solid],[data-system-solid],[data-economy]) .selection::before { content: none; }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root .glass-preview { --glass-bg: var(--bg-surface) !important; }
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root .selection::before, :root .selection::after, :root .optical-control::after { content: none; }
+  :root .segmented .selection { background: var(--bg-surface); box-shadow: none; }
+  :root .segmented button.chosen { outline: 2px solid currentColor; }
+}

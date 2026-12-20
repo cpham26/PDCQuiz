@@ -46,9 +46,9 @@ const Appearance = (() => {
   const root = document.documentElement;
   const themeKey = pdcQuizFallbackKeys.get("pdcquiz_theme_v3") ?? "pdcquiz_theme_v3";
   const settingsKey = pdcQuizFallbackKeys.get("pdcquiz_appearance_v1") ?? "pdcquiz_appearance_v1";
-  const defaults = { palette: "color", accent: "#10865c", intensity: 50, transparency: 35, reduceMotion: false, solid: false };
+  const defaults = { palette: "color", accent: "#a66236", intensity: 50, transparency: 35, reduceMotion: false, solid: false };
   const swatches = [
-    ["Xanh lá", defaults.accent], ["Tím", "#8754ed"], ["Hồng", "#ea4b9b"],
+    ["Nâu đồng", defaults.accent], ["Xanh lá", "#10865c"], ["Tím", "#8754ed"], ["Hồng", "#ea4b9b"],
     ["Đỏ", "#e23b4e"], ["Cam", "#f58025"], ["Vàng", "#e9af19"],
     ["Xanh lam", "#405df5"], ["Xanh ngọc", "#069fae"]
   ];
@@ -104,7 +104,7 @@ const Appearance = (() => {
     const delta = max - Math.min(r, g, b);
     if (!delta) return "grayscale(1)";
     const hue = max === r ? (g - b) / delta : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
-    return "hue-rotate(" + Math.round(hue * 60 - 155) + "deg) saturate(" + Math.min(1.2, delta / 150) + ")";
+    return "hue-rotate(" + Math.round(hue * 60 - 24) + "deg) saturate(" + Math.min(1.2, delta / 150) + ")";
   }
 
   let colorFrame;
@@ -120,6 +120,7 @@ const Appearance = (() => {
     previousColor = color;
   }
 
+  const diffusion = value => "blur(" + (16 - value * .06).toFixed(1) + "px)";
   let glassPreview = [];
   function previewGlass() {
     if (!glassPreview.length) {
@@ -130,7 +131,7 @@ const Appearance = (() => {
     for (const surface of glassPreview) {
       surface.classList.add("glass-preview");
       surface.style.setProperty("--preview-opacity", 100 - settings.transparency + "%");
-      surface.style.setProperty("--preview-blur", "blur(" + (18 - settings.transparency * .08) + "px)");
+      surface.style.setProperty("--preview-blur", diffusion(settings.transparency));
     }
   }
 
@@ -154,7 +155,7 @@ const Appearance = (() => {
     root.toggleAttribute("data-custom", custom);
     const style = root.style;
     style.setProperty("--glass-opacity", 100 - transparency + "%");
-    style.setProperty("--glass-blur", "blur(" + (18 - transparency * .08) + "px)");
+    style.setProperty("--glass-blur", diffusion(transparency));
     const offset = (intensity - 50) / 50;
     const shade = offset > 0 ? "0 0 0 / " + offset * .32 : "255 255 255 / " + -offset * .13;
     style.setProperty("--shade", "rgb(" + shade + ")");
@@ -167,18 +168,21 @@ const Appearance = (() => {
       const deep = mix(tone, 0, Math.max(0, strength - .45) * .64);
       style.setProperty("--paint", "rgb(" + rgb.join(" ") + ")");
       style.setProperty("--paint-deep", readableTone(deep, false));
-      style.setProperty("--paint-light", readableTone(mix(rgb, 255, .8 - strength * .56), true));
+      const light = custom
+        ? readableTone(mix(rgb, 255, .8 - strength * .56), true)
+        : "rgb(" + mix([223, 171, 119], offset > 0 ? 0 : 255, Math.abs(offset) * (offset > 0 ? .14 : .6)).join(" ") + ")";
+      style.setProperty("--paint-light", light);
       style.setProperty("--art-filter", custom ? artworkFilter(rgb) : "saturate(1)");
     }
 
-    const mark = mono ? "assets/mark-mono.svg" : "assets/mark.svg";
+    const mark = "assets/branding/PDC%20Quiz" + (mono ? "%20Mono" : "") + ".svg";
     const logo = document.querySelector(".wordmark img");
     if (logo && logo.getAttribute("src") !== mark) logo.src = mark;
     const icon = document.querySelector('link[rel="icon"]');
     if (icon.getAttribute("href") !== mark) icon.href = mark;
     document.querySelector('meta[name="theme-color"]').content = custom
       ? style.getPropertyValue(dark ? "--paint-deep" : "--paint-light")
-      : dark ? (mono ? "#151515" : "#11211d") : (mono ? "#f0f0f0" : "#f4f8f6");
+      : dark ? (mono ? "#151515" : "#1a1816") : (mono ? "#f0f0f0" : "#faf8f5");
   }
   render();
 

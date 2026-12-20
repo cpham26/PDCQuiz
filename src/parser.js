@@ -1,5 +1,5 @@
 // =============================================================================
-// 7. SMART TEXT QUESTION PARSER (CHUẨN PDCQuiz & WORD / PDF COPY)
+// 7. SMART TEXT QUESTION PARSER (CHUẨN PDC Quiz & WORD / PDF COPY)
 // =============================================================================
 
 /**

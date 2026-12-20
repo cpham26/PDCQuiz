@@ -1,4 +1,4 @@
-# Kiểm tra chất lượng PDCQuiz 4.5.2
+# Kiểm tra chất lượng PDC Quiz 4.5.2
 
 Đã kiểm tra web và PWA, mã nguồn, gói phát hành và chuyển phiên bản trên máy cục bộ. Giữ nguyên hướng giao diện, cách chấm và định dạng đề. Chỉ dùng hồ sơ tạm, dữ liệu giả và phản hồi AI mô phỏng.
 
@@ -140,13 +140,13 @@ Các số dưới đây từ đợt đo phân tách trên bản dựng trong qu�
 ## Giới hạn
 
 - Chưa tái hiện khung trắng hoặc đen toàn màn hình. Có bằng chứng cho hiện tượng sai màu tạm thời, lộ mặt sau thẻ và lớp phủ đóng sớm. Không có bằng chứng để cam kết tuyệt đối mọi khung hình đều hoàn chỉnh.
-- Chưa kiểm thử trên điện thoại thật, nhiều màn hình vật lý khác DPI, bàn phím ảo hệ điều hành, thao tác Alt + Tab thực hoặc các họ trình duyệt khác. Không có số đo pin, bộ nhớ đồ họa riêng, tải GPU phần cứng hay thử chạy nhiều giờ. PDCQuiz là web và PWA nên không có cửa sổ khay hệ thống riêng.
+- Chưa kiểm thử trên điện thoại thật, nhiều màn hình vật lý khác DPI, bàn phím ảo hệ điều hành, thao tác Alt + Tab thực hoặc các họ trình duyệt khác. Không có số đo pin, bộ nhớ đồ họa riêng, tải GPU phần cứng hay thử chạy nhiều giờ. PDC Quiz là web và PWA nên không có cửa sổ khay hệ thống riêng.
 - Chưa gửi yêu cầu tới nhà cung cấp thật. Đã thử phản hồi giả và trình đọc tệp cục bộ. Khả năng lưu khi trình duyệt chặn truy cập hoặc hết dung lượng vẫn bị giới hạn theo thiết bị. Cần sao chép dữ liệu chưa lưu trước khi đóng trang nếu được cảnh báo.
 - Thử trên máy cục bộ. Chưa xuất bản trực tuyến hoặc đẩy thay đổi lên kho từ xa trong đợt này.
 
 ## Gói bàn giao
 
-Bản web mới nhất nằm tại [PDCQuiz-4.5.2-web.zip](../releases/web/PDCQuiz-4.5.2-web.zip) trên máy. [Mã SHA-256](../releases/web/PDCQuiz-4.5.2-web.zip.sha256) được kiểm tra cùng gói.
+Mã SHA-256 của gói web 4.5.2 tại thời điểm kiểm tra được lưu dưới đây để đối chiếu. Gói hiện hành được quản lý theo [quy trình phát hành](release.md).
 
 `f64a69fc93bd5872a292c20758ac558bafa939eb9a306893be34544af9d92c0d`
 

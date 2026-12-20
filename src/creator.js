@@ -125,7 +125,7 @@ function resetCreatorForm() {
 }
 
 /**
- * Chuyển đổi danh sách câu hỏi dạng Object sang chuỗi văn bản định dạng PDCQuiz Smart Text
+ * Chuyển đổi danh sách câu hỏi dạng Object sang chuỗi văn bản định dạng PDC Quiz Smart Text
  * Giữ nguyên 100% nội dung câu hỏi, hình ảnh [HINHANH:...], các lựa chọn và đáp án đúng (*)
  */
 function convertQuestionsToSmartText(questions) {

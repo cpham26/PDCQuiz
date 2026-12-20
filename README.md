@@ -1,12 +1,14 @@
-# PDCQuiz v4.5.2
+# PDC Quiz v4.6.1
 
-[Mở PDCQuiz trên web](https://pdcquiz.vercel.app/)
+<img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
-PDCQuiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PDF, luyện tập và theo dõi kết quả ngay trong trình duyệt. Ứng dụng dùng HTML, CSS và JavaScript thuần. Thư viện đề và lịch sử làm bài được lưu trên thiết bị.
+[Mở PDC Quiz trên web](https://pdcquiz.vercel.app/)
+
+PDC Quiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PDF, luyện tập và theo dõi kết quả ngay trong trình duyệt. Ứng dụng dùng HTML, CSS và JavaScript thuần. Thư viện đề và lịch sử làm bài được lưu trên thiết bị.
 
 **Chuyển thư viện sang tên miền mới** bằng cách mở [trang cũ](https://web-thi-trac-nghiem-omega.vercel.app/) trong trình duyệt đã lưu đề, chọn **… → Sao lưu thư viện**, rồi chọn **… → Khôi phục từ JSON** trên [trang mới](https://pdcquiz.vercel.app/). Tệp JSON chỉ chứa thư viện đề. Lịch sử, ghi chú, cài đặt và khóa API vẫn ở trình duyệt trên tên miền cũ.
 
-![Thư viện PDCQuiz với dữ liệu minh họa](docs/images/library.png)
+![Thư viện PDC Quiz với dữ liệu minh họa](docs/images/library.png)
 
 [Ảnh trước và sau khi cập nhật](docs/ui-review.md) · [Quy chuẩn giao diện](docs/design-system.md)
 
@@ -14,13 +16,15 @@ PDCQuiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PDF
 
 Dùng trình duyệt hiện đại có JavaScript và bộ nhớ trang web. Bạn có thể mở trực tiếp [index.html](./index.html) để dùng thử. Giữ nguyên cấu trúc thư mục đi kèm. Xem [hướng dẫn sử dụng](docs/usage.md) cho bản ZIP.
 
-Để cài PWA và dùng ngoại tuyến, mở qua HTTPS hoặc máy chủ cục bộ. Với Node.js 20 trở lên và npm, chạy `npm start` từ thư mục PDCQuiz rồi truy cập [localhost trên cổng 3000](http://localhost:3000). Khởi động lại máy chủ sau khi sửa mã. Khi dùng Python, có thể chạy `python -m http.server 3000 --bind 127.0.0.1` trong thư mục đã giải nén. Có thể dùng `npx serve -l 3000` cho cùng thư mục.
+Để cài PWA và dùng ngoại tuyến, mở qua HTTPS hoặc máy chủ cục bộ. Với Node.js 20 trở lên và npm, chạy `npm start` từ thư mục `PDC Quiz` rồi truy cập [localhost trên cổng 3000](http://localhost:3000). Khởi động lại máy chủ sau khi sửa mã. Khi dùng Python, có thể chạy `python -m http.server 3000 --bind 127.0.0.1` trong thư mục đã giải nén. Có thể dùng `npx serve -l 3000` cho cùng thư mục.
 
 ## Vị trí lưu dữ liệu
 
 Trình duyệt lưu đề, lịch sử, sổ câu sai, ghi chú, tùy chọn và khóa AI trong `localStorage` theo từng địa chỉ. Cache Storage giữ các tệp cần để chạy PWA. Thư mục dự án không chứa dữ liệu học tập. Hãy mở lại cùng trình duyệt, giao thức, tên miền và cổng. Với tệp mở trực tiếp, đổi đường dẫn có thể khiến trình duyệt dùng vùng lưu trữ khác.
 
-Từ bản 4.4.4, PDCQuiz tự chuyển dữ liệu cũ trên cùng địa chỉ. Trước khi đổi máy hoặc xóa dữ liệu trang, hãy xuất thư viện đề thành JSON. Bản sao lưu JSON cũ vẫn dùng được. AI trực tuyến cần mạng. Khi ngoại tuyến, công thức có thể hiện dạng văn bản.
+Khi mở trực tiếp bằng `file://`, trình duyệt có thể tách dữ liệu theo đường dẫn. Hãy sao lưu thư viện trước khi di chuyển tệp. Cập nhật PWA trên cùng địa chỉ để giữ thư viện và lịch sử.
+
+Từ bản 4.4.4, PDC Quiz tự chuyển dữ liệu cũ trên cùng địa chỉ. Trước khi đổi máy hoặc xóa dữ liệu trang, hãy xuất thư viện đề thành JSON. Bản sao lưu JSON cũ vẫn dùng được. AI trực tuyến cần mạng. Khi ngoại tuyến, công thức có thể hiện dạng văn bản.
 
 Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ ba đề mẫu còn nguyên nội dung. Các đề đã chỉnh sửa vẫn được giữ lại.
 
@@ -53,7 +57,7 @@ Sau khi nộp bài, bạn có thể xem điểm trên thang 10, tỷ lệ đúng
 
 ## Thư viện và chia sẻ
 
-- Tìm theo tên, mô tả hoặc môn học, kể cả khi gõ không dấu. Chọn **Dạng lưới** hoặc **Danh sách** cạnh bộ lọc. PDCQuiz ghi nhớ lựa chọn trên thiết bị. Mở **…** cạnh bộ lọc để sao lưu, khôi phục, xem phím tắt hoặc xóa thư viện.
+- Tìm theo tên, mô tả hoặc môn học, kể cả khi gõ không dấu. Chọn **Dạng lưới** hoặc **Danh sách** cạnh bộ lọc. PDC Quiz ghi nhớ lựa chọn trên thiết bị. Mở **…** cạnh bộ lọc để sao lưu, khôi phục, xem phím tắt hoặc xóa thư viện.
 - Mở **…** trên từng thẻ đề để chia sẻ, trộn mã, xuất hoặc xóa đề. Bạn cũng có thể xuất Word hoặc in đề.
 - **Liên kết chia sẻ có cả đáp án và lời giải.** Nếu cần gửi kèm ảnh nhúng, hãy xuất JSON.
 
@@ -61,9 +65,9 @@ Sau khi nộp bài, bạn có thể xem điểm trên thang 10, tỷ lệ đúng
 
 Bấm biểu tượng bảng màu để mở **Giao diện**. Chọn **Hệ thống**, **Sáng** hoặc **Tối** độc lập với **Có màu** hoặc **Đen trắng**. Ảnh trong đề giữ nguyên màu gốc.
 
-Chọn một trong tám màu, dùng bộ chọn màu hoặc nhập mã HEX. Kéo **Độ đậm màu** và **Độ trong suốt** để xem thay đổi. Bật **Giảm độ trong suốt** để dùng nền đặc, hoặc **Giảm chuyển động** để chuyển mục ngay. **Đặt lại** khôi phục chế độ theo hệ thống, xanh lá `#10865C`, độ đậm 50% và độ trong suốt 35%. Chọn **Xong** để đóng.
+Màu mặc định là nâu đồng (`#A66236`). Màu đã lưu được giữ khi nâng cấp. Chọn một trong chín màu, dùng bộ chọn màu hoặc nhập mã HEX. Kéo **Độ đậm màu** và **Độ trong suốt** để xem thay đổi. Bật **Giảm độ trong suốt** để dùng nền đặc, hoặc **Giảm chuyển động** để chuyển mục ngay. **Đặt lại** khôi phục chế độ theo hệ thống, nâu đồng `#A66236`, độ đậm 50% và độ trong suốt 35%. Chọn **Xong** để đóng.
 
-[Xem bảng tùy chỉnh](docs/images/appearance.png) · [Thư viện trên điện thoại](docs/images/compact.png) · [Đen trắng](docs/images/mono.png)
+[Kiểm tra 4.6.1](docs/glass-4.6.0.md) · [Giao diện](docs/ui-review.md) · [Xem bảng tùy chỉnh](docs/images/appearance.png) · [Thư viện trên điện thoại](docs/images/compact.png) · [Đen trắng](docs/images/mono.png)
 
 Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút âm thanh để vào hoặc thoát toàn màn hình.
 
@@ -87,7 +91,7 @@ Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút â
 | --- | --- |
 | `index.html`, `manifest.json`, `sw.js` | Điểm vào, cấu hình cài PWA và bộ nhớ đệm |
 | `src/`, `src/styles/` | Mã JavaScript theo chức năng và các lớp CSS |
-| `assets/` | Biểu tượng, hình minh họa, nền SVG |
+| `assets/` | Hình minh họa và [bộ nhận diện](assets/branding/) của PDC Quiz |
 | `vendor/` | JSZip, PDF.js, worker PDF và [thông báo giấy phép](vendor/NOTICE.txt) |
 | `docs/` | Hướng dẫn sử dụng, quy chuẩn giao diện, ảnh và phát hành |
 | `tools/` | Phục vụ cục bộ, đồng bộ, build, kiểm thử và tạo gói |
@@ -102,6 +106,7 @@ Cài Node.js từ 20, npm và Chrome. Có thể dùng Edge bằng cách đặt `
 | Lệnh | Mục đích |
 | --- | --- |
 | `npm start` | Phục vụ ứng dụng tại máy, chỉ mở những tệp trong danh sách cho phép |
+| `npm run icons` | Tạo lại PNG và SVG đơn sắc từ `assets/branding/PDC Quiz.svg` |
 | `npm run sync` | Đồng bộ chỉ mục HTML, manifest, phiên bản và cache từ cấu hình |
 | `npm test` | Kiểm thử ứng dụng, nhập/xuất, lưu trữ, AI giả lập và chính sách phát hành |
 | `npm run test:web` | Mở trực tiếp, thử Chrome hoặc Edge, kiểm tra PWA và ngoại tuyến |
@@ -110,12 +115,14 @@ Cài Node.js từ 20, npm và Chrome. Có thể dùng Edge bằng cách đặt `
 | `npm run clean` | Xem trước tệp có thể dọn |
 | `npm run clean -- --apply` | Dọn build đã kiểm tra theo biên nhận |
 
-Nếu môi trường chỉ có Node.js, dùng `node tools/serve.cjs`, `node tools/test.cjs`, `node tools/build.cjs` và `node tools/clean.cjs`. Có thể dùng `node tools/web.cjs` và `node tools/release.cjs` khi môi trường Node đã kèm `playwright-core` và máy có Chrome hoặc Edge. Ưu tiên `npm ci --ignore-scripts` để dùng đúng phiên bản đã khóa.
+Nếu môi trường chỉ có Node.js, dùng `node tools/serve.cjs`, `node tools/test.cjs`, `node tools/build.cjs` và `node tools/clean.cjs`. Có thể dùng `node tools/branding.cjs`, `node tools/web.cjs` và `node tools/release.cjs` khi môi trường Node đã kèm `playwright-core` và máy có Chrome hoặc Edge. Ưu tiên `npm ci --ignore-scripts` để dùng đúng phiên bản đã khóa.
+
+Sau khi tạo ZIP cục bộ, chạy `node tests/web-stress.cjs` để kiểm tra thư viện lớn và làm bài. Thêm `--glass` để đo riêng vùng chọn, phản sáng và menu trên cùng gói.
 
 ## Phiên bản và phát hành
 
 Phiên bản web duy nhất nằm trong `package.json`, theo SemVer. Tăng PATCH cho sửa lỗi nhỏ, MINOR cho tính năng lớn, MAJOR cho thay đổi lớn hoặc mất tương thích. Tăng một lần mỗi đợt và cập nhật [lịch sử thay đổi](CHANGELOG.md).
 
-Chạy `npm run release` để nhận `releases/web/PDCQuiz-<phiên bản>-web.zip` và tệp `.zip.sha256`. Chỉ xóa các gói web cũ đã nhận diện sau khi bản mới hoạt động đúng. Cấu hình Vercel dùng thư mục build web. Quy trình trên máy không xuất bản ra Internet.
+Chạy `npm run release` để nhận `releases/web/PDC Quiz <phiên bản> Web.zip` và tệp `.zip.sha256`. Chỉ xóa các gói web cũ đã nhận diện sau khi bản mới hoạt động đúng. Cấu hình Vercel dùng thư mục build web. Quy trình trên máy không xuất bản ra Internet.
 
 Đọc [quy trình phát hành](docs/release.md) và [quy ước bảo trì](AGENTS.md) trước khi thay đổi cấu trúc hay thư viện.

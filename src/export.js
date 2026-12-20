@@ -6,7 +6,7 @@ function exportAllQuizzes() {
   const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(AppState.quizzes, null, 2));
   const downloadAnchor = document.createElement("a");
   downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", `PDCQuiz_Backup_${new Date().toISOString().slice(0, 10)}.json`);
+  downloadAnchor.setAttribute("download", `PDC Quiz Backup ${new Date().toISOString().slice(0, 10)}.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();

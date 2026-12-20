@@ -1,9 +1,10 @@
 {
   "name": "pdcquiz",
-  "version": "4.5.2",
+  "version": "4.6.1",
   "description": "Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, AI sinh đề theo yêu cầu, PWA ngoại tuyến",
   "scripts": {
     "start": "node tools/serve.cjs",
+    "icons": "node tools/branding.cjs",
     "sync": "node tools/site.cjs --write",
     "version": "node tools/site.cjs --write",
     "test": "node tools/test.cjs",

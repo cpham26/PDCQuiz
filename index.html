@@ -3,30 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PDCQuiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="4.5.2">
-  <meta name="application-name" content="PDCQuiz">
-  <meta name="apple-mobile-web-app-title" content="PDCQuiz">
+  <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
+  <meta name="application-version" content="4.6.1">
+  <meta name="application-name" content="PDC Quiz">
+  <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
-  <meta name="theme-color" content="#f4f8f6">
+  <meta name="theme-color" content="#faf8f5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <script src="src/appearance.js?v=4.5.2"></script>
+  <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
+  <script src="src/appearance.js?v=4.6.1"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=4.5.2">
-  <link rel="stylesheet" href="src/styles/glass.css?v=4.5.2">
-  <link rel="stylesheet" href="src/styles/creator.css?v=4.5.2">
-  <link rel="stylesheet" href="src/styles/runner.css?v=4.5.2">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.5.2">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=4.5.2">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=4.5.2">
+  <link rel="stylesheet" href="src/styles/base.css?v=4.6.1">
+  <link rel="stylesheet" href="src/styles/glass.css?v=4.6.1">
+  <link rel="stylesheet" href="src/styles/creator.css?v=4.6.1">
+  <link rel="stylesheet" href="src/styles/runner.css?v=4.6.1">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.6.1">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=4.6.1">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=4.6.1">
+  <link rel="stylesheet" href="src/styles/material.css?v=4.6.1">
 </head>
 <body>
 
@@ -82,8 +84,8 @@
   <header class="main-header">
     <div class="topbar">
       <button class="wordmark" id="btn-nav-home" title="Về thư viện">
-        <img src="assets/mark.svg" width="46" height="46" alt="">
-        <span>PDC<span>Quiz</span></span>
+        <img src="assets/branding/PDC%20Quiz.svg" width="39" height="39" alt="">
+        <span><strong>PDC</strong> <span>Quiz</span></span>
       </button>
       <nav class="site-nav" aria-label="Điều hướng chính">
         <button id="btn-nav-library" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-library"/></svg>Thư viện</button>
@@ -163,7 +165,7 @@
   </dialog>
 
   <div class="action-sheet" id="library-menu" hidden>
-    <button id="btn-install-pwa" style="display:none"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Cài đặt PDCQuiz</button>
+    <button id="btn-install-pwa" style="display:none"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Cài đặt PDC Quiz</button>
     <button id="btn-export-all"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Sao lưu thư viện</button>
     <button id="btn-import-all"><svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>Khôi phục từ JSON</button>
     <button id="btn-open-shortcuts"><svg class="glyph" aria-hidden="true"><use href="#i-keys"/></svg>Phím tắt</button>
@@ -186,7 +188,7 @@
     <section class="view active" id="view-dashboard">
       <p id="connection-hint" role="status" hidden>Đang ngoại tuyến. Bạn vẫn có thể ôn tập và nhập đề từ tệp. Tạo đề bằng AI cần kết nối mạng.</p>
       <div class="welcome">
-        <img class="quiz-art" src="assets/quiz-art.svg" alt="" fetchpriority="high">
+        <img class="quiz-art" src="assets/study-landscape.svg" alt="" fetchpriority="high">
         <div class="welcome-content">
           <div class="welcome-date"><svg class="glyph" aria-hidden="true"><use href="#i-calendar"/></svg><time id="local-date"></time></div>
           <h1>Hôm nay bạn ôn gì?</h1>
@@ -2163,21 +2165,22 @@ B. [Đáp án đúng]
   <script src="vendor/jszip.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
   <!-- scripts:start -->
-  <script src="src/core.js?v=4.5.2"></script>
-  <script src="src/parser.js?v=4.5.2"></script>
-  <script src="src/creator.js?v=4.5.2"></script>
-  <script src="src/ai.js?v=4.5.2"></script>
-  <script src="src/import.js?v=4.5.2"></script>
-  <script src="src/runner.js?v=4.5.2"></script>
-  <script src="src/results.js?v=4.5.2"></script>
-  <script src="src/export.js?v=4.5.2"></script>
-  <script src="src/platform.js?v=4.5.2"></script>
-  <script src="src/motion.js?v=4.5.2"></script>
-  <script src="src/app.js?v=4.5.2"></script>
-  <script src="src/review.js?v=4.5.2"></script>
-  <script src="src/generator.js?v=4.5.2"></script>
-  <script src="src/interactions.js?v=4.5.2"></script>
-  <script src="src/share.js?v=4.5.2"></script>
+  <script src="src/core.js?v=4.6.1"></script>
+  <script src="src/parser.js?v=4.6.1"></script>
+  <script src="src/creator.js?v=4.6.1"></script>
+  <script src="src/ai.js?v=4.6.1"></script>
+  <script src="src/import.js?v=4.6.1"></script>
+  <script src="src/runner.js?v=4.6.1"></script>
+  <script src="src/results.js?v=4.6.1"></script>
+  <script src="src/export.js?v=4.6.1"></script>
+  <script src="src/platform.js?v=4.6.1"></script>
+  <script src="src/optics.js?v=4.6.1"></script>
+  <script src="src/motion.js?v=4.6.1"></script>
+  <script src="src/app.js?v=4.6.1"></script>
+  <script src="src/review.js?v=4.6.1"></script>
+  <script src="src/generator.js?v=4.6.1"></script>
+  <script src="src/interactions.js?v=4.6.1"></script>
+  <script src="src/share.js?v=4.6.1"></script>
   <!-- scripts:end -->
 </body>
 </html>

@@ -90,16 +90,16 @@ function runAppearance(localStorage) {
   return { ctx, root, icon, toggle: () => vm.runInContext("Appearance.toggleTheme()", ctx) };
 }
 
-test("PDCQuiz uses the same name in the browser, installer and offline release", () => {
+test("PDC Quiz uses the same name in the browser, installer and offline release", () => {
   const pkg = JSON.parse(read("package.json"));
   const manifest = JSON.parse(read("manifest.json"));
   const html = read("index.html").toString();
   const worker = read("sw.js").toString();
   assert.equal(pkg.name, "pdcquiz");
-  assert.equal(manifest.name, "PDCQuiz");
-  assert.equal(manifest.short_name, "PDCQuiz");
-  assert.match(html, /<title>PDCQuiz\b/);
-  assert.match(html, /Cài đặt PDCQuiz/);
+  assert.equal(manifest.name, "PDC Quiz");
+  assert.equal(manifest.short_name, "PDC Quiz");
+  assert.match(html, /<title>PDC Quiz\b/);
+  assert.match(html, /Cài đặt PDC Quiz/);
   assert.ok(html.includes("app.js?v=" + pkg.version));
   assert.ok(worker.includes("app.js?v=" + pkg.version));
   assert.equal(manifest.version, pkg.version);
@@ -108,14 +108,52 @@ test("PDCQuiz uses the same name in the browser, installer and offline release",
   require("../tools/site.cjs").sync();
 });
 
-test("Local and legacy links share via PDCQuiz while self-hosted links keep their path", async () => {
+test("Brand icons match the vector, installation metadata and offline cache", () => {
+  const { images, icons, mono, prefix } = require("../tools/branding.cjs");
+  const svg = read(prefix + ".svg").toString().replace(/\r\n/g, "\n");
+  assert.equal(read(prefix + " Mono.svg").toString().replace(/\r\n/g, "\n"), mono(svg));
+  for (const hex of ["#DFAB77", "#A66236", "#62351E", "#F5DCA8", "#FFFCF7", "#FFFFFF"]) {
+    assert.ok(svg.includes(hex), hex);
+  }
+  for (const { suffix, size } of images) {
+    const png = read(prefix + suffix + ".png");
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(png.readUInt32BE(16), size);
+    assert.equal(png.readUInt32BE(20), size);
+  }
+  const html = read("index.html").toString();
+  for (const key of ["application-name", "apple-mobile-web-app-title"]) {
+    assert.ok(html.includes('name="' + key + '" content="PDC Quiz"'));
+  }
+  assert.ok(html.includes('rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png"'));
+  const manifest = JSON.parse(read("manifest.json"));
+  for (const [size, purpose] of [["192x192", "any"], ["512x512", "any"], ["512x512", "maskable"]]) {
+    const icon = manifest.icons.find(i => i.sizes === size && i.purpose === purpose);
+    assert.equal(icon.type, "image/png");
+    assert.ok(icons.includes(decodeURIComponent(icon.src)));
+  }
+  const worker = read("sw.js").toString();
+  for (const icon of icons) assert.ok(worker.includes("./" + encodeURI(icon)));
+});
+
+test("Bronze is the initial color, while a saved green accent survives upgrades", () => {
+  const initial = loadAppearance(null);
+  assert.equal(initial.root.style["--paint"], "rgb(166 98 54)");
+  assert.equal(initial.icon.href, "assets/branding/PDC%20Quiz.svg");
+  const pref = JSON.stringify({ accent: "#10865c", intensity: 50, transparency: 35 });
+  const { root, store } = loadAppearance(pref);
+  assert.equal(root.style["--paint"], "rgb(16 134 92)");
+  assert.equal(store.get("pdcquiz_appearance_v1"), pref);
+});
+
+test("Local and legacy links share via PDC Quiz while self-hosted links keep their path", async () => {
   const { ctx, element } = boot();
   Object.assign(ctx, { TextEncoder, TextDecoder, btoa, atob });
   const input = element("input-share-quiz-url");
   Object.assign(input, { focus() {}, select() {} });
   const publicUrl = "https://pdcquiz.vercel.app/";
   for (const [from, expected] of [
-    ["file:///C:/PDCQuiz/index.html", publicUrl],
+    ["file:///C:/PDC%20Quiz/index.html", publicUrl],
     ["http://localhost:3000/", publicUrl],
     ["http://192.168.1.2:3000/", publicUrl],
     ["https://web-thi-trac-nghiem-omega.vercel.app/", publicUrl],
@@ -131,7 +169,7 @@ test("Local and legacy links share via PDCQuiz while self-hosted links keep thei
   }
 });
 
-test("PDCQuiz migrates saved data before the first render and library load", () => {
+test("PDC Quiz migrates saved data before the first render and library load", () => {
   const values = {
     theme_v3: "dark", appearance_v1: '{"palette":"mono","transparency":80}',
     quizzes_v3: JSON.stringify(testLibrary),
@@ -159,7 +197,7 @@ test("PDCQuiz migrates saved data before the first render and library load", () 
   assert.equal(state.quizzes[0].title, testLibrary[0].title);
 });
 
-test("Migration preserves existing PDCQuiz values and ignores unrelated storage on every load", () => {
+test("Migration preserves existing PDC Quiz values and ignores unrelated storage on every load", () => {
   const data = new Map([
     [legacyPrefix + "quizzes_v3", JSON.stringify(testLibrary)], [quizKey, "[]"],
     [legacyPrefix + "gemini_api_key", "old-key"], ["pdcquiz_gemini_api_key", ""],
@@ -199,7 +237,7 @@ test("A failed migration keeps the original library and retries on the next load
 test("Switching light and dark keeps monochrome, custom color and glass settings", () => {
   const saved = JSON.stringify({ palette: "mono", accent: "#16a263", intensity: 70, transparency: 80 });
   const { root, icon, store, toggle } = loadAppearance(saved, "dark");
-  assert.equal(icon.href, "assets/mark-mono.svg");
+  assert.equal(icon.href, "assets/branding/PDC%20Quiz%20Mono.svg");
   assert.equal(root.dataset.theme, "dark");
   toggle();
   assert.equal(root.dataset.theme, "light");

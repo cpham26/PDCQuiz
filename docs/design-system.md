@@ -1,4 +1,4 @@
-# PDC Design System cho PDCQuiz
+# PDC Design System cho PDC Quiz
 
 Ưu tiên câu hỏi, đáp án và thao tác tiếp theo. Dùng cùng quy ước cho thư viện, trình soạn đề, bài làm, kết quả, cài đặt và hộp thoại. Mọi hình minh họa chỉ mang tính trang trí. Đề trong ảnh hướng dẫn là dữ liệu thử.
 
@@ -13,17 +13,31 @@
 | `index.html`, `assets/` | Biểu tượng nét SVG, dấu hiệu nhận diện và hình minh họa |
 | `src/styles/creator.css`, `runner.css`, `dialogs.css`, `appearance.css` | Bố cục theo chức năng, dùng lại biến chung |
 
+## Nhận diện
+
+Tên hiển thị là **PDC Quiz**. Chữ PDC có độ đậm 800, chữ Quiz có độ đậm 620. Biểu tượng luôn vuông và không chứa chữ. Chỉ dùng bản đơn sắc khi người dùng chọn Đen trắng. Khi đổi màu chủ đạo, giữ nguyên màu logo.
+
+![Biểu tượng PDC Quiz](../assets/branding/PDC%20Quiz%20192.png)
+
+| Thành phần | Màu |
+| --- | --- |
+| Nâu đồng sáng, chính và sâu | `#DFAB77` · `#A66236` · `#62351E` |
+| Thẻ trước và ánh sáng | `#FFFFFF` · `#FFFCF7` |
+| Thẻ sau | `#F5DCA8` |
+
+Chỉnh [bản vector](../assets/branding/PDC%20Quiz.svg) rồi chạy `npm run icons`. Bản 1024 px dùng cho tài liệu. Bản 192 và 512 px dùng khi cài đặt. Bản 180 px và bản có thể cắt hình 512 px dùng nền tràn cạnh. Giữ hình chính trong vòng tròn có đường kính 80% cạnh ở bản có thể cắt hình.
+
 ## Màu và bề mặt
 
-Màu chủ đạo mặc định là `#10865C`. Độ đậm 50%, độ trong suốt 35%. Nút và chữ được điều chỉnh độ sáng riêng để duy trì độ tương phản. Luôn dùng cặp `--primary` và `--on-primary`. Đừng đặt chữ trực tiếp lên mã HEX tùy chọn.
+Màu chủ đạo mặc định là `#A66236`. Độ đậm 50%, độ trong suốt 35%. Nút và chữ được điều chỉnh độ sáng riêng để duy trì độ tương phản. Luôn dùng cặp `--primary` và `--on-primary`. Đừng đặt chữ trực tiếp lên mã HEX tùy chọn.
 
 | Vai trò | Sáng | Tối |
 | --- | --- | --- |
-| Nền trang | `#F5F8F7` | `#101816` |
-| Bề mặt đọc | `#FFFFFF` | `#192421` |
-| Chữ chính | `#192E29` | `#EEF5F1` |
-| Chữ phụ | `#546862` | `#AFC2BB` |
-| Đường phân cách | `#DCE5E1` | `#32433E` |
+| Nền trang | `#FAF8F5` | `#1A1816` |
+| Bề mặt đọc | `#FFFFFF` | `#24211F` |
+| Chữ chính | `#2F251F` | `#F7F3EE` |
+| Chữ phụ | `#6A6058` | `#C7BCB3` |
+| Đường phân cách | `#E7E1DA` | `#463E37` |
 
 1. Giữ nền yên tĩnh. Giới hạn minh họa ở thư viện.
 2. Dùng nền đặc cho nội dung đề, đáp án, vùng soạn và kết quả. Giữ nguyên ảnh trong đề khi đổi bảng màu.
@@ -51,6 +65,24 @@ Chế độ Hệ thống, Sáng và Tối hoạt động độc lập với Có 
 | Lật thẻ | 390 ms |
 
 Vùng chọn chuyển động theo vị trí và vận tốc hiện tại bằng `requestAnimationFrame`. Đổi đích khi có thao tác mới. Dừng khi ổn định. Đo lại vị trí sau khi đổi kích thước. Menu mở từ hình chữ nhật của nút, dùng vùng cắt và dịch chuyển để giữ chữ rõ. Đảo hướng khi người dùng đổi ý. Chỉ di chuyển các đề đang nhìn thấy. Tôn trọng thiết lập giảm chuyển động và trạng thái ẩn. Không gắn bộ đếm thời gian, chấm điểm hay lưu dữ liệu với thời điểm kết thúc hiệu ứng.
+
+## Bề mặt kính
+
+Đặt thông số quang học và nhịp cập nhật ở `src/optics.js`. Dùng `src/styles/material.css` cho viền, phản chiếu và bóng. Bộ lọc chỉ tác động lên nền. Chữ và biểu tượng của các tab là phần tử cùng cấp với vùng chọn.
+
+| Bề mặt | Cách xử lý |
+| --- | --- |
+| Thanh đầu trang, khung hộp thoại | Nền pha theo màu chủ đạo, đường phản sáng mảnh. Thanh đầu trang cuộn cùng nội dung nên không cần lớp làm mờ lồng nhau. |
+| Nút, công tắc và bảng nổi | Bóng tiếp xúc ngắn, ánh sáng trên mép. Menu và bảng nổi khuếch tán nền khi cần. Vùng đọc dài vẫn có nền đặc. |
+| Vùng chọn trượt và hai nút trên hình minh họa | Lấy mẫu nền bên dưới theo trường dịch chuyển. Dùng lại ba bản đồ cho dạng viên thuốc, chữ nhật bo góc và nút gọn. |
+
+Khoảng cách đến đường biên xác định hướng pháp tuyến. Biên độ giảm dần trong dải 17% cạnh ngắn ở hình mẫu, có độ dốc đảo nhẹ gần phần phẳng. Độ dịch chuyển tối đa đặt ở 7,4% cạnh ngắn, giới hạn 3,4 px. Kích thước đầu vào của `feImage` dùng đơn vị CSS, được cập nhật khi đổi kích thước. Dải màu bù ở viền rộng dưới 1 px, chỉ dùng ở mức cao và chế độ có màu. Đây là phép xấp xỉ màu viền.
+
+Từ 4.6.1, một dải sáng cao 1 px dùng chung di chuyển bằng phép tịnh tiến. Đổi nút sẽ chuyển dải sáng sang nút mới. Đo lần tương tác đầu trên một tiến trình trình duyệt mới và so sánh với lần lặp lại.
+
+Trên thiết bị đủ khả năng, các vùng chọn và nút nổi dùng bộ lọc nền. Mức cân bằng giới hạn khúc xạ ở vùng chọn. Mức nhẹ dùng màu, viền và bóng. Sau hai nhóm liên tiếp, mỗi nhóm có ít nhất 12 trong 48 khoảng khung hình vượt 25 ms, hệ thống giảm một mức khi cử động kết thúc. Tải trang lần tới sẽ đánh giá lại. Thao tác không phải chờ mức chất lượng mới.
+
+Với thiết lập giảm độ trong suốt hoặc tương phản cao, dùng nền đặc. Khi người dùng bật giảm chuyển động, kết thúc chuyển tiếp ở đúng đích. Đo thời gian và tài nguyên theo [quy trình kiểm tra 4.6.1](glass-4.6.0.md).
 
 ## Nội dung, trợ năng và kiểm thử
 

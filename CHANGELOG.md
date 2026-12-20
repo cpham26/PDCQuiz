@@ -1,4 +1,23 @@
-# Lịch sử thay đổi PDCQuiz
+# Lịch sử thay đổi PDC Quiz
+
+## 4.6.1
+
+- Giảm chi phí lần đầu rê chuột trên nút tác vụ. Một dải sáng rộng 1 px di chuyển theo con trỏ, dùng chung giữa các nút và nằm ngoài phần chữ.
+- Thêm kiểm tra kích thước lớp phản sáng và khả năng nhận thao tác của nút bên dưới. Xem [kết quả đo trên gói web](docs/glass-4.6.0.md).
+
+## 4.6.0
+
+- Nâng cấp lớp kính ở thanh điều hướng, vùng chọn, nút tác vụ, công tắc, bảng giao diện và menu. Trình duyệt hỗ trợ có thể uốn nhẹ nền gần mép vùng chọn. Chữ, biểu tượng và nội dung bài làm vẫn rõ.
+- Giữ điểm bám khi kéo vùng chọn từ mép. Sửa lỗi ngón tay đang kéo bị ngắt khi chuyển quyền nhận sự kiện từ nút sang thanh điều khiển. Cho phép đổi hướng giữa hai hàng thẻ khi soạn đề.
+- Cải thiện bóng khi mở đóng menu, tôn trọng cài đặt giảm hiệu ứng ngay khi chuyển trạng thái và giảm tải khi thiết bị liên tục vẽ chậm.
+- Thêm kiểm tra điều khiển bằng chuột, chạm, tương phản cao và mở ngoại tuyến. Xem [kết quả kiểm tra](docs/glass-4.6.0.md).
+
+## 4.5.3
+
+- Thống nhất tên **PDC Quiz** trên trang web, bản cài PWA, liên kết chia sẻ, bản sao lưu và gói phát hành.
+- Thay biểu tượng bằng hai thẻ đáp án và dấu tích nâu đồng. Thêm bản đơn sắc, biểu tượng màn hình chính và bản có vùng an toàn cho thiết bị tự cắt hình.
+- Dùng màu nâu đồng mặc định, giữ màu người dùng đã chọn và các thiết lập giao diện hiện có.
+- Cập nhật kiểm thử đường dẫn có khoảng trắng, Unicode, biểu tượng ngoại tuyến và khả năng nhận diện gói web đời trước.
 
 ## 4.5.2
 
@@ -30,7 +49,7 @@
 
 ## 4.4.4
 
-- Đổi thương hiệu thành PDCQuiz. Giữ khả năng đọc thư viện, lịch sử, ghi chú, cài đặt và bản sao lưu cũ.
+- Chuyển ứng dụng sang thương hiệu PDC. Giữ khả năng đọc thư viện, lịch sử, ghi chú, cài đặt và bản sao lưu cũ.
 - Cập nhật liên kết chia sẻ sang `pdcquiz.vercel.app` cho bản chạy trên máy và địa chỉ cũ.
 
 ## 4.4.3

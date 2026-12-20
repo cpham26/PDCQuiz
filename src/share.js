@@ -193,7 +193,7 @@ async function triggerNativeShare() {
   if (navigator.share) {
     try {
       await navigator.share({
-        title: currentShareQuiz.title + " - PDCQuiz",
+        title: currentShareQuiz.title + " - PDC Quiz",
         text: `Mời bạn làm thử đề thi "${currentShareQuiz.title}" (${(currentShareQuiz.questions || []).length} câu - ${currentShareQuiz.timeLimit || 15} phút):`,
         url: currentShareUrl
       });

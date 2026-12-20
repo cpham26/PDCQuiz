@@ -6,6 +6,7 @@
   pointer-events: none;
   z-index: -1;
   left: 0;
+  top: 0;
   border-radius: var(--radius-btn);
   background: var(--glass-bg);
   box-shadow: var(--glass-specular), 0 1px 4px #18262218, 0 0 0 1px #172e2610;
