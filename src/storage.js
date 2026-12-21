@@ -201,11 +201,12 @@ async function saveQuizzes(next, draft) {
   const protect = event => { event.preventDefault(); event.returnValue = true; };
   window.addEventListener?.("beforeunload", protect);
   try {
-    await commitCollection(quizCollection, next);
+    if (QuizCloud.active) next = await QuizCloud.save(next);
+    else await commitCollection(quizCollection, next);
     AppState.quizzes = next;
     return true;
   } catch (err) {
-    const reason = storageReason(err);
+    const reason = QuizCloud.active ? QuizCloud.explain(err) : storageReason(err);
     if (draft) offerDraftDownload(draft, reason);
     else showToast("Thư viện chưa thay đổi. " + reason, "danger");
     return false;

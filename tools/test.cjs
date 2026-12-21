@@ -6,6 +6,7 @@ const { root } = require("./paths.cjs");
 function tests() {
   for (const args of [
     ["--test", "tests/pdcquiz.test.js", "tests/release.test.js"],
+    ["tests/cloud.cjs"],
     ["tests/gemini.test.js"],
     ["tests/deepseek.test.js"]
   ]) {

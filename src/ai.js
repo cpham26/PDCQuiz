@@ -1296,7 +1296,7 @@ function renderOcrThumbnails() {
   grid.innerHTML = AppState.ocrImages.map((img, idx) => `
     <div class="ocr-thumb-card" data-index="${idx}">
       <div class="ocr-thumb-img-wrapper">
-        <img src="${img.dataUrl}" alt="Trang ${idx + 1}" />
+        <img src="${escapeHtml(img.dataUrl)}" alt="Trang ${idx + 1}" />
         <span class="ocr-thumb-badge">Trang ${idx + 1}</span>
         <button type="button" class="ocr-thumb-btn-remove" onclick="removeOcrImage(${idx})" title="Xóa ảnh này">×</button>
       </div>

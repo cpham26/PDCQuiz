@@ -7,7 +7,7 @@ function downloadQuizJson(data, name) {
 }
 
 function exportAllQuizzes() {
-  if (!quizCollection.items) return showToast("Chưa đọc được thư viện để sao lưu.", "warning");
+  if (!QuizCloud.active && !quizCollection.items) return showToast("Chưa đọc được thư viện để sao lưu.", "warning");
   downloadQuizJson(AppState.quizzes, "PDC Quiz Backup " + new Date().toISOString().slice(0, 10) + ".json");
 }
 

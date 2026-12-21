@@ -629,3 +629,37 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
 .storage-warning::backdrop { background: #12100f66; }
 .storage-warning p { line-height: 1.55; margin-bottom: 12px; }
 .storage-warning button { margin: 6px 6px 0 0; }
+
+#sync-panel {
+  margin: auto;
+  width: min(440px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: clamp(16px,4vw,24px);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  box-shadow: var(--shadow-lg);
+  overflow-wrap: anywhere;
+}
+#sync-panel::backdrop { background: #150e0959; }
+#sync-panel .sync-head { display:flex; align-items:center; justify-content:space-between; }
+#sync-panel h2 { font-size: 1.25rem; }
+#sync-close { font-size: 1.5rem; }
+#sync-panel p:not(:empty) { margin: 12px 0; line-height:1.55; }
+#sync-account { font-weight: 650; }
+#sync-info, #sync-message { color: var(--text-muted); font-size:.92rem; }
+#sync-message[data-error] { color: var(--danger); }
+#sync-actions:not([hidden]) { display:grid; gap:10px; }
+#sync-panel summary { cursor:pointer; font-weight:600; padding:12px 0; }
+#sync-list { overflow:auto; max-height:26dvh; margin-bottom:10px; }
+#sync-list label { display:flex; gap:12px; align-items:center; padding:10px 4px; }
+#sync-list input { flex:0 0 18px; height:18px; accent-color:var(--primary); }
+#sync-send { width:100%; }
+#sync-banner:not([hidden]) { display:flex; width:100%; text-align:left; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; margin-bottom:12px; border-radius:var(--radius-btn); background:var(--primary-light); color:var(--primary); font-weight:600; }
+#sync-banner span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+[data-cloud] #quiz-menu [data-action="share"] { display:none; }
+#sync-panel [hidden], #sync-open[hidden], #sync-banner[hidden] { display: none !important; }
+.privacy-link { display:flex; width:fit-content; align-items:center; min-height:44px; margin:12px auto 0; color:var(--text-muted); font-size:.9rem; text-decoration:underline; text-underline-offset:.22em; }
+#sync-panel .privacy-link { margin:0 0 6px; }

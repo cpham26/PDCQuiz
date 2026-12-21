@@ -54,3 +54,8 @@
 4. Khi được giao phát hành, chạy `npm run release`. Lệnh này chỉ triển khai gói vào `releases/web/` trên máy. Không gửi nội dung lên dịch vụ ngoài.
 5. **Chỉ giữ bản phát hành mới nhất của từng ứng dụng, nền tảng, kiến trúc và loại gói.** Với PDC Quiz, chỉ dọn ZIP web cũ và SHA-256 đi cùng sau khi bản mới qua kiểm thử, xác minh nội dung, chạy được trước và sau triển khai. Xác nhận tên, dấu nhận diện, manifest và checksum. Không suy đoán bằng ngày sửa hoặc đuôi tệp. Không giữ thư mục tích lũy bản cũ. Giữ gói đang dùng nếu có lỗi.
 6. Từ chối liên kết, đường dẫn ngoài phạm vi, tệp không nhận diện và tệp bị khóa. Không ép ghi đè, không dừng tiến trình của người dùng để dọn tệp. Xem trước bằng `npm run clean`. Chỉ áp dụng `npm run clean -- --apply` cho build đã xác thực. Dọn các tệp tạm do lần làm việc tạo ra, kiểm tra lại Git và báo những gì chưa xác minh.
+
+## Đồng bộ đề
+
+- Đọc [cấu hình](docs/sync.md). Giữ API và dữ liệu tài khoản ngoài bộ nhớ đệm, thư viện máy và ZIP. Chỉ máy chủ xác định chủ đề từ phiên. Không ghi log nội dung, token hay cookie.
+- Chạy `node tests/cloud.cjs` với kho, khóa và tài khoản giả khi sửa đồng bộ. Kiểm tra cả quyền truy cập, hạn mức và xung đột.

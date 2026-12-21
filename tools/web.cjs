@@ -43,7 +43,7 @@ async function smoke(files, { direct = false } = {}) {
     const url = server.url;
     const page = await context.newPage();
     page.on("response", res => {
-      if (res.url().startsWith(url) && !res.ok()) errors.push(res.status() + " " + res.url());
+      if (res.url().startsWith(url) && !res.ok() && !(res.url() === url + "api/sync" && res.status() === 404)) errors.push(res.status() + " " + res.url());
     });
     await page.goto(url);
     await page.evaluate(() => libraryReady);

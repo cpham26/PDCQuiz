@@ -1,5 +1,14 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.8.1
+
+- Thêm trang Quyền riêng tư trong Thư viện và trước khi đăng nhập, hỗ trợ đọc ngoại tuyến.
+
+## 4.8.0
+
+- Thêm đăng nhập Google và đồng bộ đề có ảnh theo lựa chọn. Tách thư viện tài khoản khỏi dữ liệu học trên máy.
+- Kiểm tra phiên, quyền sở hữu, phiên bản và dung lượng ở máy chủ. Bổ sung kiểm thử với hai tài khoản giả, mạng lỗi và kho đầy.
+
 ## 4.7.0
 
 - Lưu từng đề và từng mục sổ câu sai trong IndexedDB. Chuyển thư viện cũ trên cùng địa chỉ, giữ ID, lịch sử, ghi chú và dữ liệu ảnh.

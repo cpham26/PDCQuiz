@@ -666,7 +666,7 @@ function renderDashboard() {
   const total = document.getElementById("quiz-count");
   if (total.textContent !== String(filtered.length)) total.textContent = filtered.length;
   if (!filtered.length) {
-    if (!quizCollection.items && quizCollection.error) {
+    if (!QuizCloud.active && !quizCollection.items && quizCollection.error) {
       total.textContent = "–";
       container.innerHTML = '<div class="library-empty"><h3>Chưa mở được thư viện</h3><p></p></div>';
       container.querySelector("p").textContent = storageReason(quizCollection.error);

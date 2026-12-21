@@ -217,6 +217,7 @@ function validMistake(item) {
 let vaultWrites = Promise.resolve();
 
 function getMistakeVault() {
+  if (QuizCloud.active) return QuizCloud.records.get("mistakes") || [];
   return mistakeCollection.items || [];
 }
 
@@ -225,7 +226,8 @@ function changeMistakes(change) {
   vaultWrites = vaultWrites.then(async () => {
     try {
       const next = change(getMistakeVault().slice());
-      await commitCollection(mistakeCollection, next);
+      if (QuizCloud.active) QuizCloud.records.set("mistakes", next);
+      else await commitCollection(mistakeCollection, next);
       updateMistakeVaultBadge();
       if (document.querySelector("#modal-mistake-vault.open")) renderMistakeVaultModal();
       return true;
@@ -399,10 +401,11 @@ function renderMathInElementSafe(el) {
           { left: "\\(", right: "\\)", display: false },
           { left: "\\[", right: "\\]", display: true }
         ],
-        throwOnError: false
+        trust: false, strict: "ignore", maxExpand: 500, maxSize: 30,
+        errorCallback() {}, throwOnError: false
       });
     } catch (e) {
-      console.warn("KaTeX note:", e.message);
+      console.warn("Không hiển thị được công thức.");
     }
   }
 }
@@ -476,7 +479,7 @@ async function printQuizPaper(quiz, includeAnswers = true) {
       <div>
         <div style="font-weight: bold; font-size: 11pt; text-transform: uppercase;">KỲ THI TRẮC NGHIỆM ĐÁNH GIÁ NĂNG LỰC</div>
         <div style="font-size: 9.5pt;">Môn thi: <strong>${escapeHtml(cat)}</strong></div>
-        <div style="font-size: 9.5pt;">Thời gian làm bài: <strong>${time} phút</strong></div>
+        <div style="font-size: 9.5pt;">Thời gian làm bài: <strong>${escapeHtml(String(time))} phút</strong></div>
       </div>
       <div style="text-align: right; font-size: 9.5pt; line-height: 1.6;">
         <div>Họ và tên: ..............................................................</div>

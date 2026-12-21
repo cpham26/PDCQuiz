@@ -59,6 +59,7 @@ function decodeRecords(raw, validate) {
 }
 
 function saveRecords(key, next, validate) {
+  if (QuizCloud.active) return QuizCloud.records.set(key, next);
   const raw = localStorage.getItem(key);
   if (decodeRecords(raw, validate).damaged) {
     localStorage.setItem(key + "_recovery_" + Date.now(), raw);
@@ -76,6 +77,7 @@ function validHistoryEntry(item) {
 }
 
 function getQuizHistory() {
+  if (QuizCloud.active) return QuizCloud.records.get(STORAGE_KEYS.HISTORY) || [];
   return decodeRecords(readPreference(STORAGE_KEYS.HISTORY), validHistoryEntry).entries;
 }
 

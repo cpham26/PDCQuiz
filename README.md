@@ -1,4 +1,4 @@
-# PDC Quiz v4.7.0
+# PDC Quiz v4.8.1
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -11,6 +11,12 @@ PDC Quiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PD
 ![Thư viện PDC Quiz với dữ liệu minh họa](docs/images/library.png)
 
 [Ảnh trước và sau khi cập nhật](docs/ui-review.md) · [Quy chuẩn giao diện](docs/design-system.md)
+
+[Quyền riêng tư](https://pdcquiz.vercel.app/privacy.html)
+
+## Đồng bộ tùy chọn
+
+Xem [hướng dẫn dùng và cấu hình đồng bộ](docs/sync.md). Thư viện trên máy vẫn dùng được ngoại tuyến. Chạy `npm ci --ignore-scripts` trước khi kiểm thử để cài cả thư viện máy chủ. ZIP chỉ chứa phần web tĩnh.
 
 ## Yêu cầu và khởi chạy
 

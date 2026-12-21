@@ -69,7 +69,7 @@ async function identify(base, name) {
     const zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
     if (zip.comment !== marker(v, label) || !zip.file("index.html") || !zip.file("sw.js") ||
         !zip.file("static/app.js") || !zip.file("manifest.json")) return null;
-    const webPath = /^(?:index\.html|sw\.js|manifest\.json|GUIDE\.md|assets\/[\w-]+\.svg|static\/(?:app|appearance)\.js|static\/styles\/[\w-]+\.css|vendor\/(?:NOTICE\.txt|(?:jszip|pdf|pdf\.worker)\.min\.js))$/;
+    const webPath = /^(?:index\.html|privacy\.html|sw\.js|manifest\.json|GUIDE\.md|assets\/[\w-]+\.svg|static\/(?:app|appearance)\.js|static\/styles\/[\w-]+\.css|vendor\/(?:NOTICE\.txt|(?:jszip|pdf|pdf\.worker)\.min\.js))$/;
     if (Object.entries(zip.files).some(([key, file]) =>
         key !== file.unsafeOriginalName || (!webPath.test(key) && (legacy || !icons.includes(key))))) return null;
     const meta = JSON.parse(await zip.file("manifest.json").async("string"));

@@ -11,14 +11,14 @@ assert.match(version, semver);
 // Classic scripts also work when index.html is opened via file://.
 // Keep one load order for local development, the ZIP and Node tests.
 const scripts = [
-  "core", "storage", "parser", "creator", "ai", "import", "runner", "results", "export",
+  "core", "sync-schema", "cloud", "storage", "parser", "creator", "ai", "import", "runner", "results", "export",
   "platform", "optics", "motion", "app", "review", "generator", "interactions", "share"
 ].map(name => "src/" + name + ".js");
 const styles = ["base", "glass", "creator", "runner", "dialogs", "appearance", "workspace", "material"]
   .map(name => "src/styles/" + name + ".css");
 const { icons } = require("./branding.cjs");
 const shared = [
-  "manifest.json", ...icons, "assets/study-landscape.svg",
+  "manifest.json", "privacy.html", ...icons, "assets/study-landscape.svg",
   "assets/empty-library.svg", "vendor/jszip.min.js", "vendor/pdf.min.js", "vendor/pdf.worker.min.js"
 ];
 const text = name => read(root, name).toString("utf8").replace(/\r\n/g, "\n");

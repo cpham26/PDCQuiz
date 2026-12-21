@@ -1,0 +1,275 @@
+// Account quizzes never enter device storage. Reloading discards the whole private workspace.
+const QuizCloud = (() => {
+  const el = id => document.getElementById("sync-" + id);
+  const records = new Map();
+  let session, revision, panel, channel, expiry, active = false, busy = false, closed = false;
+  let script, loginAttempt = 0;
+  const messages = {
+    401: "Phiên đã kết thúc. Vui lòng đăng nhập lại.",
+    403: "Địa chỉ trang chưa được phép đồng bộ.",
+    409: "Dữ liệu đã thay đổi. Hãy tải bản soạn về, đồng bộ lại rồi kiểm tra trước khi sửa tiếp.",
+    412: "Đề trùng ID có nội dung khác. Hãy tạo bản sao trên máy rồi gửi bản sao để giữ cả hai.",
+    413: "Tối đa 500 đề, 24 MB sau nén và 80 MB trước nén.",
+    422: "Hãy kiểm tra đáp án và ảnh nhúng. Chỉ đồng bộ đề hợp lệ có ảnh PNG, JPEG, GIF, WebP, BMP hoặc AVIF.",
+    429: "Đã đạt giới hạn. Hãy thử lại sau một phút hoặc sau 0 giờ UTC nếu đã hết lượt trong ngày.",
+    503: "Kho riêng đang không khả dụng hoặc đã hết hạn mức. Vui lòng thử lại sau."
+  };
+  const explain = error => messages[error.status] || (error.message === "format" ? messages[422] :
+    "Không kết nối được. Hãy kiểm tra mạng và đồng bộ lại trước khi tiếp tục.");
+  function problem(status) { return Object.assign(new Error("sync"), {status}); }
+  function tell(message, failed = false) {
+    el("message").textContent = message;
+    el("message").toggleAttribute("data-error", failed);
+  }
+  function leave() {
+    if (closed) return;
+    closed = true;
+    document.documentElement.style.visibility = "hidden";
+    if (active) { AppState.quizzes = []; records.clear(); }
+    location.reload();
+  }
+  function invalidate() {
+    channel?.postMessage("end");
+    leave();
+  }
+  async function call(action, payload = {}) {
+    const response = await fetch("/api/sync", {
+      method: "POST", credentials: "same-origin", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
+      headers: { "Content-Type": "application/json", "X-PDC-Sync": "1" },
+      body: JSON.stringify({action, binding: session?.binding, ...payload}),
+      signal: AbortSignal.timeout(60000)
+    });
+    if (response.status === 401 && session) leave();
+    if (!response.ok || closed) throw problem(response.status);
+    if (response.headers.get("content-type")?.startsWith("application/octet-stream")) {
+      const version = response.headers.get("x-pdc-version");
+      if (!version || action !== "pull") throw problem(503);
+      const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+      return {version, quizzes: await new Response(stream).json()};
+    }
+    return response.json();
+  }
+  async function upload(quizzes, version) {
+    if (quizzes.length > 500) throw problem(413);
+    const safe = syncQuizzes(quizzes);
+    const raw = new Blob([JSON.stringify(safe)]);
+    if (raw.size > 80000000) throw problem(413);
+    const stream = raw.stream().pipeThrough(new CompressionStream("gzip"));
+    const data = new Uint8Array(await new Response(stream).arrayBuffer());
+    if (data.length > 24000000) throw problem(413);
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),
+      byte => byte.toString(16).padStart(2,"0")).join("");
+    const count = Math.ceil(data.length / 3000000);
+    let inline;
+    for (let index = 0; index < count; index++) {
+      const part = data.subarray(index * 3000000, (index + 1) * 3000000);
+      const strings = [];
+      for (let p = 0; p < part.length; p += 24000) strings.push(String.fromCharCode(...part.subarray(p,p+24000)));
+      const encoded = btoa(strings.join(""));
+      if (count === 1) inline = encoded;
+      else await call("part", {index, data: encoded});
+    }
+    const result = await call("commit", {version, digest, count, data:inline});
+    if (!result.version) throw problem(503);
+    return result.version;
+  }
+  function showRows(quizzes, version) {
+    if (closed) return;
+    active = true;
+    for (const node of document.querySelectorAll("input, textarea")) node.autocomplete = "off";
+    revision = version;
+    document.documentElement.dataset.cloud = "";
+    el("banner").hidden = false;
+    el("banner").querySelector("span").textContent = "Tài khoản · " + session.account;
+    AppState.quizzes = quizzes;
+    AppState.searchQuery = "";
+    AppState.activeFilter = "ALL";
+    document.getElementById("search-input").value = "";
+    pendingNotes.clear();
+    updateMistakeVaultBadge();
+    renderDashboard();
+    present();
+    tell("Đã đồng bộ " + quizzes.length + " đề.");
+  }
+  async function sync(selected) {
+    if (libraryBusy || closed) return;
+    if (!active && !confirm((selected.length ? "Gửi " + selected.length + " đề đã chọn cùng ảnh. " : "") +
+        "Mở thư viện tài khoản? Khi ở đây, lưu, sửa và xóa đề sẽ cập nhật lên tài khoản. Lịch sử, ghi chú và sổ câu sai chỉ giữ trong phiên.")) return;
+    tell("Đang đồng bộ…");
+    const result = await call("pull", {version:revision});
+    if (result.unchanged) return tell("Đang dùng bản mới nhất.");
+    const rows = syncQuizzes(result.quizzes);
+    let version = result.version;
+    if (selected.length) {
+      const byId = new Map(rows.map(row => [row.id,row]));
+      const incoming = syncQuizzes(selected).filter(row => {
+        const prev = byId.get(row.id);
+        if (!prev) return true;
+        if (JSON.stringify(prev) !== JSON.stringify(row)) throw problem(412);
+        return false;
+      });
+      if (incoming.length) {
+        rows.unshift(...incoming);
+        version = await upload(rows,version);
+      }
+    }
+    for (const quiz of rows) for (const q of quiz.questions) q.image = q.images[0] || null;
+    showRows(rows, version);
+  }
+  async function perform(fn) {
+    if (busy || libraryBusy || closed) return;
+    busy = true;
+    el("actions").inert = true;
+    el("login").inert = true;
+    el("close").disabled = true;
+    try { await fn(); }
+    catch (error) { tell(explain(error), true); }
+    finally {
+      el("actions").inert = false;
+      el("login").inert = false;
+      el("close").disabled = false;
+      busy = false;
+    }
+  }
+  function present() {
+    el("account").textContent = session.account;
+    el("login").replaceChildren();
+    el("actions").hidden = false;
+    el("local").hidden = !active;
+    el("choose").hidden = active;
+    el("choose").open = false;
+    el("send").disabled = true;
+    el("info").textContent = active ?
+      "Bạn đang dùng thư viện tài khoản. Lưu đề sẽ cập nhật trực tuyến. Bấm Đồng bộ để nhận thay đổi từ máy khác. Điểm, ghi chú và câu sai chỉ giữ trong phiên." :
+      "Đồng bộ để mở thư viện tài khoản hoặc chọn đề để gửi. Đề trên máy vẫn dùng được ngoại tuyến và mọi người dùng chung trình duyệt đều có thể xem.";
+    const list = el("list");
+    list.replaceChildren();
+    if (active) return;
+    AppState.quizzes.forEach((quiz, index) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = index;
+      label.append(box,document.createTextNode(quiz.title));
+      list.append(label);
+    });
+    if (!list.childElementCount) list.textContent = "Chưa có đề trên máy.";
+  }
+
+  function bind(info) {
+    session = info;
+    clearTimeout(expiry);
+    expiry = setTimeout(() => {
+      if (active || panel.open) leave();
+      else {
+        session = null;
+        el("account").textContent = "";
+        el("actions").hidden = true;
+        el("open").textContent = "Đăng nhập Google";
+      }
+    }, Math.max(0,info.expires - Date.now()));
+    el("open").textContent = "Tài khoản và đồng bộ";
+    present();
+  }
+  async function login(client) {
+    const attempt = ++loginAttempt;
+    tell("Đang chuẩn bị đăng nhập…");
+    const {nonce} = await call("challenge");
+    if (!script) {
+      script = new Promise((resolve,reject) => {
+        const node = document.createElement("script");
+        node.src = "https://accounts.google.com/gsi/client";
+        node.referrerPolicy = "strict-origin";
+        node.onload = resolve;
+        node.onerror = reject;
+        document.head.append(node);
+      }).catch(error => { script = null; throw error; });
+    }
+    await script;
+    if (!panel.open || attempt !== loginAttempt) return;
+    const identity = window.google.accounts.id;
+    identity.initialize({client_id:client, nonce, auto_select:false, ux_mode:"popup",
+      callback: ({credential}) => {
+        if (!panel.open || session || attempt !== loginAttempt) return;
+        perform(async () => {
+          tell("Đang xác minh…");
+          await call("login",{credential});
+          const info = await call("status");
+          if (!info.binding) throw problem(401);
+          channel?.postMessage("end");
+          bind(info);
+          tell("Đã đăng nhập. Chưa gửi đề nào.");
+        });
+      }
+    });
+    identity.renderButton(el("login"), {locale:"vi",type:"standard",size:"large",theme:"outline",text:"signin_with"});
+    tell("");
+  }
+  async function check() {
+    const info = await call("status");
+    if (session && info.binding !== session.binding) { leave(); return; }
+    return info;
+  }
+  async function init() {
+    if (location.protocol !== "https:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") return;
+    if (location.protocol === "file:" || !window.CompressionStream || !window.DecompressionStream || !window.crypto?.subtle) return;
+    panel = el("panel");
+    if ("BroadcastChannel" in window) {
+      channel = new BroadcastChannel("pdcquiz-session");
+      channel.onmessage = () => { if (session) leave(); };
+    }
+    const open = async () => {
+      if (busy || libraryBusy || panel.open) return;
+      panel.showModal();
+      tell("");
+      try {
+        const info = await check();
+        if (!panel.open) return;
+        if (info?.binding) bind(info);
+        else if (info?.client) await login(info.client);
+      } catch (error) { tell(explain(error),true); }
+    };
+    el("open").onclick = el("banner").onclick = open;
+    el("close").onclick = () => panel.close();
+    panel.oncancel = event => { if (busy) event.preventDefault(); };
+    panel.onclose = () => { loginAttempt++; el("login").replaceChildren(); };
+    el("pull").onclick = () => perform(() => sync([]));
+    el("send").onclick = () => perform(() => sync(Array.from(el("list").querySelectorAll(":checked"),
+      box => AppState.quizzes[Number(box.value)])));
+    el("list").onchange = () => { el("send").disabled = !el("list").querySelector(":checked"); };
+    el("local").onclick = leave;
+    el("logout").onclick = () => perform(async () => {
+      try { await call("logout"); }
+      catch (error) { tell("Chưa đăng xuất được. Hãy kết nối mạng và thử lại trước khi rời máy.", true); return; }
+      try { window.google?.accounts.id.disableAutoSelect?.(); } catch { /* The server session has ended. */ }
+      invalidate();
+    });
+    window.addEventListener("pageshow", event => { if (session && event.persisted) leave(); });
+    document.addEventListener("visibilitychange", () => {
+      if (!session || (!active && !panel.open)) return;
+      if (document.hidden) document.documentElement.style.visibility = "hidden";
+      else check().then(info => {
+        if (info && !closed) document.documentElement.style.visibility = "";
+      }).catch(leave);
+    });
+    async function discover() {
+      try {
+        const info = await check();
+        if (info?.binding) bind(info);
+        if (info?.client || info?.binding) el("open").hidden = false;
+      } catch { /* Missing configuration must leave local workflows intact. */ }
+    }
+    await discover();
+    window.addEventListener("online", () => { if (!session) discover(); });
+  }
+  return {
+    init, records, explain, get active() { return active; },
+    async save(next) {
+      if (busy || closed) throw problem(409);
+      const safe = syncQuizzes(next);
+      revision = await upload(safe,revision);
+      for (const row of safe) for (const q of row.questions) q.image = q.images[0] || null;
+      return safe;
+    }
+  };
+})();

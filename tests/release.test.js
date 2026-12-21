@@ -54,12 +54,16 @@ function untouched(base, bytes) {
 test("Only browser files, usage guide and license notices reach the local web server or ZIP", async () => {
   const files = site();
   assert.equal(filename(version), "PDC Quiz " + version + " Web.zip");
+  const privacy = files.get("privacy.html").toString();
+  assert.match(privacy, /<h1>Quyền riêng tư<\/h1>/);
+  assert.doesNotMatch(privacy, /<(script|iframe|form)\b/i);
+  assert.equal(files.get("index.html").toString().split('href="./privacy.html"').length, 3);
   const src = files.get("GUIDE.md").toString().match(/<img src="([^"]+)"/)[1];
   assert.ok(files.has(decodeURIComponent(src)));
   const { icons } = require("../tools/branding.cjs");
   for (const key of files.keys()) {
     if (icons.includes(key)) continue;
-    assert.match(key, /^(?:index\.html|manifest\.json|sw\.js|GUIDE\.md|vendor\/(?:[a-z.]+\.js|NOTICE\.txt)|static\/(?:styles\/[a-z]+\.css|(?:app|appearance)\.js)|assets\/[a-z-]+\.svg)$/);
+    assert.match(key, /^(?:index\.html|privacy\.html|manifest\.json|sw\.js|GUIDE\.md|vendor\/(?:[a-z.]+\.js|NOTICE\.txt)|static\/(?:styles\/[a-z]+\.css|(?:app|appearance)\.js)|assets\/[a-z-]+\.svg)$/);
   }
   const s = await serve(files);
   try {

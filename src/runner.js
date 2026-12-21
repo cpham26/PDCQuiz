@@ -1005,6 +1005,7 @@ function getQuestionNoteKey(quizId, qId, qIndex) {
 
 // Những bản ghi hỏng được sao lưu trước khi ghi bản thay thế.
 function readRunnerRecords(key) {
+  if (QuizCloud.active) return { ...QuizCloud.records.get(key) };
   const raw = readPreference(key);
   if (raw === null) return {};
   try {
@@ -1017,6 +1018,7 @@ function readRunnerRecords(key) {
 }
 
 function writeRunnerRecords(key, records) {
+  if (QuizCloud.active) { QuizCloud.records.set(key, records); return true; }
   if (!readRunnerRecords(key)) {
     const raw = readPreference(key);
     if (!writePreference(key + "_recovery_" + Date.now(), raw)) return false;

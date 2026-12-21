@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Quyền riêng tư · PDC Quiz</title>
+  <link rel="canonical" href="https://pdcquiz.vercel.app/privacy.html">
+  <link rel="icon" href="assets/branding/PDC%20Quiz.svg">
+  <style>
+    :root { color-scheme: light dark; --bg:#f6f3ef; --paper:#fff; --ink:#30251f; --accent:#85451c; --rule:#e8dfd8 }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#181512; --paper:#24201c; --ink:#f8f3ed; --accent:#efb680; --rule:#4d4138 }
+    }
+    * { box-sizing:border-box }
+    body { margin:auto; max-width:49rem; padding:0 1rem 3rem; background:var(--bg); color:var(--ink); font:1rem/1.65 system-ui,sans-serif }
+    header,header a:first-child { display:flex; align-items:center; gap:.55rem }
+    header { justify-content:space-between; padding:1.3rem 0; flex-wrap:wrap }
+    a { color:var(--accent); text-underline-offset:.22em }
+    header a:first-child { text-decoration:none; color:inherit; font-size:1.15rem; font-weight:600 }
+    main { background:var(--paper); border:1px solid var(--rule); border-radius:1.5rem; padding:clamp(1.2rem,5vw,3rem) }
+    h1,h2 { line-height:1.28; margin:0; text-wrap:balance }
+    h1 { font-size:clamp(1.8rem,6vw,2.6rem); letter-spacing:-.035em }
+    h2 { color:var(--accent); font-size:1.17rem; border-top:1px solid var(--rule); padding-top:1.3rem; margin-top:1.4rem }
+    p { margin:.65rem 0 0 }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./index.html"><img src="assets/branding/PDC%20Quiz.svg" width="38" height="38" alt=""><span><strong>PDC</strong> Quiz</span></a>
+    <a href="./index.html">Về Thư viện</a>
+  </header>
+  <main>
+    <h1>Quyền riêng tư</h1>
+    <p>Bạn có thể dùng PDC Quiz trên máy mà không cần tài khoản. Đăng nhập Google để đồng bộ đề là tùy chọn. Chỉ đăng nhập sẽ không gửi thư viện trên máy lên máy chủ.</p>
+
+    <h2>Dữ liệu trên máy</h2>
+    <p>Trình duyệt lưu đề cục bộ, lịch sử, ghi chú, câu sai và tùy chọn để bạn học ngoại tuyến. Người dùng chung hồ sơ trình duyệt có thể xem các bản này. Bạn có thể xóa đề trong Thư viện hoặc xóa dữ liệu trang trong trình duyệt. Hãy sao lưu trước khi xóa. Tệp đã tải về cần được xóa riêng.</p>
+
+    <h2>Đăng nhập Google</h2>
+    <p>Khi bạn mở đăng nhập, trình duyệt kết nối với Google. Máy chủ xác minh thông tin đăng nhập, dùng mã băm SHA-256 của định danh Google để phân biệt tài khoản và dùng email đã xác minh, nếu có, để hiển thị tài khoản trong phiên. PDC Quiz không nhận mật khẩu Google.</p>
+    <p>Cookie bảo mật dùng cho bước xác minh có hiệu lực 5 phút và cookie phiên có hiệu lực tối đa 2 giờ. Máy chủ dùng địa chỉ IP và mã phiên để giới hạn tần suất, đồng thời đếm lượt sử dụng và dung lượng theo tài khoản để hạn chế lạm dụng.</p>
+
+    <h2>Khi bạn đồng bộ</h2>
+    <p>Khi bạn xác nhận gửi, PDC Quiz sao chép các đề đã chọn, gồm thông tin đề, câu hỏi, lựa chọn, đáp án, lời giải và ảnh. Trong thư viện tài khoản, mỗi lần lưu, sửa hoặc xóa sẽ cập nhật toàn bộ thư viện tài khoản đã nén trong kho riêng Vercel Blob tại Singapore. Nhấn <strong>Đồng bộ</strong> để nhận thay đổi trên thiết bị khác.</p>
+    <p>Đồng bộ đề không gửi khóa AI, lịch sử, ghi chú hoặc sổ câu sai. Khi học trong thư viện tài khoản, các kết quả, ghi chú và câu sai chỉ giữ trong bộ nhớ của trang đến khi tải lại hoặc thoát.</p>
+
+    <h2>Thời hạn lưu và cách xóa</h2>
+    <p>Đề đã đồng bộ được giữ cho đến khi bạn xóa. Mở thư viện tài khoản, xóa đề và chờ lưu thành công. Thao tác này không xóa bản trên máy. Các phần tải lên tạm, dấu xác minh đã dùng, bộ đếm hạn mức và bản ghi phiên chứa email được đặt thời hạn lưu một ngày kể từ lần ghi tương ứng.</p>
+    <p>Chọn <strong>Đăng xuất</strong> khi còn mạng để xóa phiên hiện tại. Bạn cũng có thể <a href="https://support.google.com/accounts/answer/13533235?hl=vi" rel="noreferrer">thu hồi liên kết trong Tài khoản Google</a>. Nếu muốn xóa đề, hãy thực hiện trước khi ngắt liên kết. Ngắt liên kết không tự xóa dữ liệu đã lưu hay kết thúc các phiên đang mở.</p>
+
+    <h2>Khi bạn chọn dùng AI</h2>
+    <p>Khi bạn yêu cầu tạo đề hoặc giải thích bằng AI, trình duyệt gửi nội dung liên quan và khóa API để xác thực với nhà cung cấp bạn chọn, Google Gemini hoặc DeepSeek. Nhà cung cấp xử lý yêu cầu theo chính sách riêng. Tránh gửi thông tin cá nhân hoặc tài liệu nhạy cảm.</p>
+
+    <h2>Liên hệ</h2>
+    <p>Để hỏi về quyền riêng tư hoặc yêu cầu hỗ trợ xóa dữ liệu tài khoản, hãy dùng địa chỉ email hỗ trợ hiển thị trên màn hình đăng nhập Google của PDC Quiz. Đừng gửi mật khẩu, mã xác minh hoặc khóa API.</p>
+  </main>
+</body>
+</html>

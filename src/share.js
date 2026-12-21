@@ -94,6 +94,7 @@ async function decompressQuizFromShare(payload) {
 }
 
 async function openShareQuizModal(quizId, event) {
+  if (QuizCloud.active) return;
   if (event) {
     if (typeof event.stopPropagation === "function") event.stopPropagation();
     if (typeof event.preventDefault === "function") event.preventDefault();

@@ -58,3 +58,7 @@ Get-Content -LiteralPath ($zip + '.sha256')
 Để kiểm tra thủ công, giải nén vào một thư mục riêng, mở `index.html` hoặc phục vụ thư mục đó qua localhost. Không đưa thư mục dự án đầy đủ lên máy chủ tĩnh. Cấu hình `vercel.json` dùng `node tools/build.cjs` và thư mục đầu ra `.artifacts/web`. Việc phát hành trực tuyến cần được cho phép riêng.
 
 Giữ nguyên giao thức, tên miền, cổng và đường dẫn vào PWA khi cập nhật. Các tài nguyên dùng URL tương đối. Service worker dùng mạng trước, chỉ lưu tài nguyên cục bộ của ứng dụng và đọc cache khi mất mạng. Khóa trình duyệt và dữ liệu người dùng không nằm trong thư mục build.
+
+## Máy chủ đồng bộ
+
+Cài cả phụ thuộc máy chủ bằng `npm ci --ignore-scripts`. ZIP chỉ chứa ứng dụng tĩnh. Triển khai từ mã nguồn theo [cấu hình đồng bộ](sync.md). Kiểm thử cục bộ dùng kho và đăng nhập mô phỏng. Trước khi mở công khai, kiểm tra phiên, ghi có điều kiện và tải hai chiều trên 4,5 MB trong môi trường được cấp phép.
