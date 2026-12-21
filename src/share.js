@@ -94,7 +94,8 @@ async function decompressQuizFromShare(payload) {
 }
 
 async function openShareQuizModal(quizId, event) {
-  if (QuizCloud.active) return;
+  if (String(quizId).startsWith("public:")) return QuizCloud.copy(String(quizId).slice(7));
+  if (QuizCloud.active) return QuizCloud.manage(quizId);
   if (event) {
     if (typeof event.stopPropagation === "function") event.stopPropagation();
     if (typeof event.preventDefault === "function") event.preventDefault();

@@ -4,7 +4,9 @@ const QuizCloud = (() => {
   const records = new Map();
   let session, revision, panel, channel, expiry, active = false, busy = false, closed = false;
   let script, loginAttempt = 0;
+  let access, links = new Map();
   const messages = {
+    414: "Mỗi tài khoản được công khai tối đa 12 đề. Hãy chuyển một đề về riêng tư trước.",
     401: "Phiên đã kết thúc. Vui lòng đăng nhập lại.",
     403: "Địa chỉ trang chưa được phép đồng bộ.",
     409: "Dữ liệu đã thay đổi. Hãy tải bản soạn về, đồng bộ lại rồi kiểm tra trước khi sửa tiếp.",
@@ -24,6 +26,7 @@ const QuizCloud = (() => {
   function leave() {
     if (closed) return;
     closed = true;
+    access?.avatar(null);
     document.documentElement.style.visibility = "hidden";
     if (active) { AppState.quizzes = []; records.clear(); }
     location.reload();
@@ -43,13 +46,16 @@ const QuizCloud = (() => {
     if (!response.ok || closed) throw problem(response.status);
     if (response.headers.get("content-type")?.startsWith("application/octet-stream")) {
       const version = response.headers.get("x-pdc-version");
-      if (!version || action !== "pull") throw problem(503);
+      if (action !== "readPublic" && (!version || action !== "pull")) throw problem(503);
       const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
-      return {version, quizzes: await new Response(stream).json()};
+      const value = await new Response(stream).json();
+      if (action === "readPublic") return value;
+      return {version, quizzes:value,links:JSON.parse(atob(response.headers.get("x-pdc-links") || "W10="))};
     }
     return response.json();
   }
-  async function upload(quizzes, version) {
+  async function upload(quizzes, version, publish) {
+    if (publish.length > 12) throw problem(414);
     if (quizzes.length > 500) throw problem(413);
     const safe = syncQuizzes(quizzes);
     const raw = new Blob([JSON.stringify(safe)]);
@@ -69,9 +75,9 @@ const QuizCloud = (() => {
       if (count === 1) inline = encoded;
       else await call("part", {index, data: encoded});
     }
-    const result = await call("commit", {version, digest, count, data:inline});
+    const result = await call("commit", {version, digest, count, data:inline, publish, confirmPublic:publish.length>0});
     if (!result.version) throw problem(503);
-    return result.version;
+    return result;
   }
   function showRows(quizzes, version) {
     if (closed) return;
@@ -80,7 +86,8 @@ const QuizCloud = (() => {
     revision = version;
     document.documentElement.dataset.cloud = "";
     el("banner").hidden = false;
-    el("banner").querySelector("span").textContent = "Tài khoản · " + session.account;
+    el("banner").querySelector("span").textContent = "Thư viện tài khoản";
+    document.querySelector('#quiz-menu [data-action="share"]').lastChild.textContent = "Quyền riêng tư và liên kết";
     AppState.quizzes = quizzes;
     AppState.searchQuery = "";
     AppState.activeFilter = "ALL";
@@ -91,15 +98,17 @@ const QuizCloud = (() => {
     present();
     tell("Đã đồng bộ " + quizzes.length + " đề.");
   }
-  async function sync(selected) {
+  async function sync(selected, approved = []) {
     if (libraryBusy || closed) return;
     if (!active && !confirm((selected.length ? "Gửi " + selected.length + " đề đã chọn cùng ảnh. " : "") +
         "Mở thư viện tài khoản? Khi ở đây, lưu, sửa và xóa đề sẽ cập nhật lên tài khoản. Lịch sử, ghi chú và sổ câu sai chỉ giữ trong phiên.")) return;
+    if (approved.length && !access.confirmPublic(approved.length)) return;
     tell("Đang đồng bộ…");
     const result = await call("pull", {version:revision});
     if (result.unchanged) return tell("Đang dùng bản mới nhất.");
     const rows = syncQuizzes(result.quizzes);
     let version = result.version;
+    let published = new Map(result.links);
     if (selected.length) {
       const byId = new Map(rows.map(row => [row.id,row]));
       const incoming = syncQuizzes(selected).filter(row => {
@@ -110,11 +119,22 @@ const QuizCloud = (() => {
       });
       if (incoming.length) {
         rows.unshift(...incoming);
-        version = await upload(rows,version);
+        const ids = incoming.filter(row=>approved.includes(row.id)).map(row=>row.id);
+        const saved = await upload(rows,version,[...published.keys(),...ids]);
+        version = saved.version;
+        published = new Map(saved.links);
       }
     }
     for (const quiz of rows) for (const q of quiz.questions) q.image = q.images[0] || null;
+    links = published;
     showRows(rows, version);
+    const kept = selected.filter(row=>approved.includes(row.id)!==links.has(row.id));
+    if (kept.length) {
+      const open = kept.filter(row=>links.has(row.id)).length;
+      const summary = [open && (open + " đề vẫn công khai"), kept.length-open && ((kept.length-open) + " đề vẫn riêng tư")].filter(Boolean);
+      tell("Đã đồng bộ. Giữ quyền của đề đã có trong tài khoản. " + summary.join(", ") +
+        ". Để đổi, mở menu … trên từng đề → Quyền riêng tư và liên kết.",true);
+    }
   }
   async function perform(fn) {
     if (busy || libraryBusy || closed) return;
@@ -135,34 +155,44 @@ const QuizCloud = (() => {
     el("account").textContent = session.account;
     el("login").replaceChildren();
     el("actions").hidden = false;
-    el("local").hidden = !active;
-    el("choose").hidden = active;
+    const dashboard = document.getElementById("view-dashboard").classList.contains("active");
+    el("pull").hidden = !dashboard;
+    el("local").hidden = !active || !dashboard;
+    el("choose").hidden = active || !dashboard;
     el("choose").open = false;
     el("send").disabled = true;
     el("info").textContent = active ?
       "Bạn đang dùng thư viện tài khoản. Lưu đề sẽ cập nhật trực tuyến. Bấm Đồng bộ để nhận thay đổi từ máy khác. Điểm, ghi chú và câu sai chỉ giữ trong phiên." :
       "Đồng bộ để mở thư viện tài khoản hoặc chọn đề để gửi. Đề trên máy vẫn dùng được ngoại tuyến và mọi người dùng chung trình duyệt đều có thể xem.";
+    if (!dashboard) el("info").textContent = "Về Thư viện để đồng bộ. Đăng xuất sẽ đóng trang hiện tại và bỏ các thay đổi chưa lưu.";
     const list = el("list");
     list.replaceChildren();
-    if (active) return;
+    if (active || !dashboard) return;
     AppState.quizzes.forEach((quiz, index) => {
       const label = document.createElement("label");
       const box = document.createElement("input");
       box.type = "checkbox";
       box.value = index;
       label.append(box,document.createTextNode(quiz.title));
-      list.append(label);
+      const choice = document.createElement("select");
+      choice.setAttribute("aria-label","Quyền xem · "+quiz.title);
+      choice.append(new Option("Riêng tư","private"),new Option("Công khai","public"));
+      choice.hidden = true;
+      box.onchange = () => { choice.hidden = !box.checked; choice.value = "private"; };
+      list.append(label,choice);
     });
     if (!list.childElementCount) list.textContent = "Chưa có đề trên máy.";
   }
 
   function bind(info) {
+    if (session?.binding !== info.binding) access.avatar(info);
     session = info;
     clearTimeout(expiry);
     expiry = setTimeout(() => {
       if (active || panel.open) leave();
       else {
         session = null;
+        access.avatar(null);
         el("account").textContent = "";
         el("actions").hidden = true;
         el("open").textContent = "Đăng nhập Google";
@@ -214,12 +244,15 @@ const QuizCloud = (() => {
     if (location.protocol !== "https:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") return;
     if (location.protocol === "file:" || !window.CompressionStream || !window.DecompressionStream || !window.crypto?.subtle) return;
     panel = el("panel");
+    access = createQuizAccess(call,explain);
     if ("BroadcastChannel" in window) {
       channel = new BroadcastChannel("pdcquiz-session");
       channel.onmessage = () => { if (session) leave(); };
     }
     const open = async () => {
       if (busy || libraryBusy || panel.open) return;
+      const studying = !document.getElementById("view-dashboard").classList.contains("active");
+      for (const id of ["choose","pull","local"]) el(id).inert = studying;
       panel.showModal();
       tell("");
       try {
@@ -229,16 +262,20 @@ const QuizCloud = (() => {
         else if (info?.client) await login(info.client);
       } catch (error) { tell(explain(error),true); }
     };
-    el("open").onclick = el("banner").onclick = open;
+    el("avatar").onclick = el("open").onclick = el("banner").onclick = open;
     el("close").onclick = () => panel.close();
     panel.oncancel = event => { if (busy) event.preventDefault(); };
     panel.onclose = () => { loginAttempt++; el("login").replaceChildren(); };
     el("pull").onclick = () => perform(() => sync([]));
-    el("send").onclick = () => perform(() => sync(Array.from(el("list").querySelectorAll(":checked"),
-      box => AppState.quizzes[Number(box.value)])));
-    el("list").onchange = () => { el("send").disabled = !el("list").querySelector(":checked"); };
+    el("send").onclick = () => perform(() => {
+      const boxes = Array.from(el("list").querySelectorAll("input:checked"));
+      const quiz = box => AppState.quizzes[Number(box.value)];
+      return sync(boxes.map(quiz),boxes.filter(box=>box.parentNode.nextElementSibling.value==="public").map(box=>quiz(box).id));
+    });
+    el("list").onchange = () => { el("send").disabled = !el("list").querySelector("input:checked"); };
     el("local").onclick = leave;
     el("logout").onclick = () => perform(async () => {
+      if (!document.getElementById("view-dashboard").classList.contains("active") && !confirm("Đăng xuất và bỏ các thay đổi chưa lưu?")) return;
       try { await call("logout"); }
       catch (error) { tell("Chưa đăng xuất được. Hãy kết nối mạng và thử lại trước khi rời máy.", true); return; }
       try { window.google?.accounts.id.disableAutoSelect?.(); } catch { /* The server session has ended. */ }
@@ -256,7 +293,7 @@ const QuizCloud = (() => {
       try {
         const info = await check();
         if (info?.binding) bind(info);
-        if (info?.client || info?.binding) el("open").hidden = false;
+        if (info?.client || info?.binding) { el("open").hidden = false; access.init(); }
       } catch { /* Missing configuration must leave local workflows intact. */ }
     }
     await discover();
@@ -264,10 +301,41 @@ const QuizCloud = (() => {
   }
   return {
     init, records, explain, get active() { return active; },
-    async save(next) {
+    link:id=>links.get(id),
+    copy:key=>access?.copy(key),
+    choose:quiz=>access.choose(quiz,links.get(quiz.id),true),
+    async manage(id) {
+      if (!active || busy || libraryBusy || closed) return;
+      const quiz = AppState.quizzes.find(row=>row.id===id);
+      if (!quiz) return;
+      const key = links.get(id);
+      const prior = revision;
+      const decision = await access.choose(quiz,key,false);
+      if (!decision || closed || busy || libraryBusy || prior!==revision || decision.visible===!!key) return;
+      busy = true;
+      try {
+        const result = key ? await call("revoke",{version:prior,key}) :
+          await upload(AppState.quizzes,prior,[...links.keys(),id]);
+        revision = result.version;
+        links = new Map(result.links);
+        AppState.quizzes = AppState.quizzes.map(row=>row === quiz ? {...row} : row);
+        renderDashboard();
+        showToast(key ? "Đã gỡ liên kết. Đề hiện ở chế độ riêng tư." : "Đã đăng công khai.", "success");
+
+      } catch (err) { showToast(explain(err),"danger"); }
+      finally { busy = false; }
+    },
+    async save(next,decision) {
       if (busy || closed) throw problem(409);
       const safe = syncQuizzes(next);
-      revision = await upload(safe,revision);
+      const ids = new Set(safe.filter(row=>links.has(row.id)).map(row=>row.id));
+      if (decision) {
+        if (decision.visible) ids.add(decision.id);
+        else ids.delete(decision.id);
+      }
+      const result = await upload(safe,revision,[...ids]);
+      revision = result.version;
+      links = new Map(result.links);
       for (const row of safe) for (const q of row.questions) q.image = q.images[0] || null;
       return safe;
     }

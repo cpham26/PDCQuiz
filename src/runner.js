@@ -5,13 +5,15 @@
 let targetQuizForSetup = null;
 let currentSetupMode = "PRACTICE"; // PRACTICE or EXAM
 
-function openSetupModal(quizId, defaultMode = "PRACTICE") {
-  const quiz = AppState.quizzes.find(q => q.id === quizId);
+function openSetupModal(quizId, defaultMode = "PRACTICE", guestQuiz = null) {
+  const quiz = guestQuiz || AppState.quizzes.find(q => q.id === quizId);
   if (!quiz) {
     showToast("Không tìm thấy đề thi được chọn!", "danger");
     return;
   }
 
+  const edit = document.getElementById("btn-setup-edit-quiz");
+  if (edit) edit.style.display = guestQuiz ? "none" : "";
   targetQuizForSetup = quiz;
   currentSetupMode = defaultMode;
 
@@ -1004,7 +1006,9 @@ function getQuestionNoteKey(quizId, qId, qIndex) {
 }
 
 // Những bản ghi hỏng được sao lưu trước khi ghi bản thay thế.
+const guestRecords = new Map();
 function readRunnerRecords(key) {
+  if (AppState.session?.quizId?.startsWith?.("public:")) return {...guestRecords.get(key)};
   if (QuizCloud.active) return { ...QuizCloud.records.get(key) };
   const raw = readPreference(key);
   if (raw === null) return {};
@@ -1018,6 +1022,7 @@ function readRunnerRecords(key) {
 }
 
 function writeRunnerRecords(key, records) {
+  if (AppState.session?.quizId?.startsWith?.("public:")) { guestRecords.set(key,records); return true; }
   if (QuizCloud.active) { QuizCloud.records.set(key, records); return true; }
   if (!readRunnerRecords(key)) {
     const raw = readPreference(key);
@@ -1165,7 +1170,7 @@ function markFlashcardNeedReview() {
   cancelAutoAdvance();
   if (AppState.session.userAnswers[curIdx] !== -1) {
     const session = AppState.session;
-    addMistakesToVault([q], session.quizTitle || "Flashcard").then(saved => {
+    if (!session.quizId?.startsWith?.("public:")) addMistakesToVault([q], session.quizTitle || "Flashcard").then(saved => {
       if (saved && AppState.session === session) showToast("Đã lưu câu " + (curIdx + 1) + " vào sổ câu sai.", "info");
     });
   }

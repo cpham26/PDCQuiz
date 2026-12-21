@@ -56,7 +56,7 @@ function renderResultsScreen() {
   }
 
   // Save attempt to Learning Analytics History
-  saveQuizHistory({
+  if (!AppState.session.quizId?.startsWith?.("public:")) saveQuizHistory({
     id: `hist_${Date.now()}`,
     quizId: AppState.session.quizId,
     quizTitle: AppState.session.quizTitle || "Bài kiểm tra",
@@ -73,7 +73,7 @@ function renderResultsScreen() {
   });
 
   // Flashcards are saved as soon as the user marks them for review.
-  if (wrongCount > 0 && AppState.session.mode !== "FLASHCARD") {
+  if (!AppState.session.quizId?.startsWith?.("public:") && wrongCount > 0 && AppState.session.mode !== "FLASHCARD") {
     addMistakesToVault(wrongQuestions, AppState.session.quizTitle || "Bài kiểm tra");
   }
 

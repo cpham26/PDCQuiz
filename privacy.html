@@ -42,9 +42,16 @@
     <p>Khi bạn mở đăng nhập, trình duyệt kết nối với Google. Máy chủ xác minh thông tin đăng nhập, dùng mã băm SHA-256 của định danh Google để phân biệt tài khoản và dùng email đã xác minh, nếu có, để hiển thị tài khoản trong phiên. PDC Quiz không nhận mật khẩu Google.</p>
     <p>Cookie bảo mật dùng cho bước xác minh có hiệu lực 5 phút và cookie phiên có hiệu lực tối đa 2 giờ. Máy chủ dùng địa chỉ IP và mã phiên để giới hạn tần suất, đồng thời đếm lượt sử dụng và dung lượng theo tài khoản để hạn chế lạm dụng.</p>
 
+    <p>PDC Quiz dùng ảnh đại diện và chữ đầu của tên từ thông tin đăng nhập đã xác minh để giúp bạn nhận ra tài khoản. Trình duyệt tải ảnh từ Google khi có địa chỉ hợp lệ. Địa chỉ ảnh và chữ viết tắt thuộc bản ghi phiên. Chúng không đi kèm đề công khai. Khi đăng xuất hoặc hết phiên, ảnh được gỡ khỏi giao diện.</p>
+
     <h2>Khi bạn đồng bộ</h2>
     <p>Khi bạn xác nhận gửi, PDC Quiz sao chép các đề đã chọn, gồm thông tin đề, câu hỏi, lựa chọn, đáp án, lời giải và ảnh. Trong thư viện tài khoản, mỗi lần lưu, sửa hoặc xóa sẽ cập nhật toàn bộ thư viện tài khoản đã nén trong kho riêng Vercel Blob tại Singapore. Nhấn <strong>Đồng bộ</strong> để nhận thay đổi trên thiết bị khác.</p>
     <p>Đồng bộ đề không gửi khóa AI, lịch sử, ghi chú hoặc sổ câu sai. Khi học trong thư viện tài khoản, các kết quả, ghi chú và câu sai chỉ giữ trong bộ nhớ của trang đến khi tải lại hoặc thoát.</p>
+
+    <h2>Ai có thể xem đề?</h2>
+    <p>Đề tài khoản mặc định là <strong>Riêng tư</strong>. Khi bạn xác nhận <strong>Công khai</strong>, mọi người, kể cả khách chưa đăng nhập, có thể tìm thấy đề trong Thư viện, mở qua liên kết, đọc và sao chép nội dung, ảnh, lựa chọn, đáp án và lời giải. Các thay đổi bạn lưu công khai cũng hiện trên liên kết đó.</p>
+    <p>Máy chủ tạo mã liên kết ngẫu nhiên và lưu liên hệ giữa mã này với tài khoản trong kho riêng. Người xem không nhận email, ảnh đại diện hay mã tài khoản từ chức năng chia sẻ. Hãy kiểm tra thông tin cá nhân trong đề và chỉ đăng nội dung bạn có quyền chia sẻ.</p>
+    <p>Trong menu từng đề, chọn <strong>Quyền riêng tư và liên kết</strong> rồi chuyển sang <strong>Riêng tư</strong>, hoặc xóa đề. Sau khi lưu thành công, liên kết cũ không mở lại được. Đăng lại sẽ tạo liên kết mới. Người đã mở đề có thể tiếp tục xem bản đã tải và giữ các bản sao. Link chia sẻ từ thư viện trên máy chứa bản sao riêng và không thể thu hồi.</p>
 
     <h2>Thời hạn lưu và cách xóa</h2>
     <p>Đề đã đồng bộ được giữ cho đến khi bạn xóa. Mở thư viện tài khoản, xóa đề và chờ lưu thành công. Thao tác này không xóa bản trên máy. Các phần tải lên tạm, dấu xác minh đã dùng, bộ đếm hạn mức và bản ghi phiên chứa email được đặt thời hạn lưu một ngày kể từ lần ghi tương ứng.</p>

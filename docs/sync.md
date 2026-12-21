@@ -36,3 +36,20 @@ Máy chủ xác minh chữ ký, thời gian, bên phát hành, ứng dụng nh�
 Mỗi lần lưu gửi toàn bộ thư viện tài khoản đã nén, chia tối đa 8 phần, mỗi phần 3 MB. Máy chủ kiểm tra nội dung, mã băm và phiên bản trước khi thay thế. Tải về theo luồng. Giới hạn bổ sung mỗi ngày UTC gồm 8 lần đăng nhập và 32 phần tải lên. Yêu cầu thất bại sau khi giữ lượt vẫn tính hạn mức. Tệp tạm có thời hạn một ngày. Bộ đếm theo phút chỉ áp dụng trên từng tiến trình.
 
 Hạn mức dịch vụ dùng chung cho toàn dự án. Tài khoản mới cũng tiêu thụ lượt đọc ghi. Theo dõi dung lượng, lượt thao tác và lưu lượng. Nên giới hạn tần suất tại cổng vào cho /api/sync trước khi mở rộng. Kiểm thử giả không xác nhận hạn mức, xác thực hoặc truyền theo luồng trên dịch vụ thật.
+
+## Đề công khai và quyền xem
+
+- Từ **Thư viện → Đề công khai**, chọn đề để xem câu hỏi, ảnh và đáp án hoặc bấm **Làm bài**. Dùng **Xem thêm** để đọc tiếp đề dài. Khách có thể mở liên kết trực tiếp khi có mạng, không cần đăng nhập hay thêm đề vào máy.
+- Ảnh tròn hoặc chữ viết tắt trên thanh trên cùng mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
+- Nếu gửi lại đề giống hệt, quyền đã có trong tài khoản được giữ nguyên. Để đổi, mở **… → Quyền riêng tư và liên kết** trên thẻ đề. Tại đây bạn cũng có thể sao chép liên kết công khai.
+- Đề công khai có thể được bất kỳ ai đọc và sao chép, gồm cả ảnh và đáp án. Chuyển lại thành riêng tư hoặc xóa để ngăn lượt mở mới. Đăng lại tạo liên kết khác. Các bản sao đã tải và liên kết nhúng từ thư viện trên máy không thể thu hồi.
+
+![Quyền riêng tư trên điện thoại](images/access.png)
+![Danh sách mở cho khách](images/public.png)
+![Xem đề với ảnh thử nghiệm](images/public-preview.png)
+
+### Vận hành
+
+Không cần biến mới. Mã ngẫu nhiên 128 bit trong `#p=…` trỏ tới một mục trong kho riêng. Máy chủ đối chiếu với quyền và nội dung trong cùng phiên bản thư viện. Gỡ quyền qua menu không cần gửi lại ảnh và không tiêu tốn lượt lưu đề hằng ngày. Khi ghi thất bại, hãy đồng bộ lại để kiểm tra trạng thái. Nếu dọn chỉ mục gặp lỗi, mã cũ không có trong phiên bản hiện hành vẫn bị từ chối. Có thể còn mục chỉ dẫn dư trong kho.
+
+Danh sách phân trang 6 đề mỗi lần. Mỗi lượt đọc trang dùng một lệnh liệt kê và tối đa 12 lần đọc kho. Lượt mở một đề đọc mục chỉ dẫn và thư viện nén của chủ sở hữu trên máy chủ, chỉ trả dữ liệu đề được phép. Giới hạn mỗi phút trên một IP ở từng tiến trình là 20 yêu cầu công khai, trong đó tối đa 10 lượt tải đề. Đây không phải giới hạn toàn hệ thống. Nhiều người cùng mạng có thể bị giới hạn. Theo dõi chi phí lưu lượng, lượt đọc và lượt liệt kê của cả dự án. Thư viện có đề công khai yêu cầu máy khách từ 4.9.0.

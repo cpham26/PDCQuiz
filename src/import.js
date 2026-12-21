@@ -820,6 +820,7 @@ function handleFileUpload(file) {
         if (!incoming.length) throw new Error("Tệp trống.");
         // Cho phép khôi phục đề cũ thiếu đáp án để sửa, nhưng chặn làm bài đến khi sửa xong.
         const incomplete = incoming.filter(quiz => validateQuizQuestions(quiz.questions));
+        if (QuizCloud.active && !confirm("Gửi " + incoming.length + " đề từ tệp này vào tài khoản ở chế độ riêng tư? Hủy để giữ nguyên thư viện.")) return;
         if (!await saveQuizzes([...incoming, ...AppState.quizzes])) return;
         if (incomplete.length) {
           showToast(`Đã nhập ${incoming.length} đề. Cần chỉnh sửa ${incomplete.length} đề chưa hợp lệ trước khi làm bài.`, "warning");
@@ -901,7 +902,7 @@ async function saveCurrentQuiz(autoStart = false, saveAsCopy = false) {
     isCustom: true,
     questions
   };
-  if (!await saveQuizzes([newQuiz, ...AppState.quizzes], newQuiz)) return null;
+  if (!await saveQuizzes([newQuiz, ...AppState.quizzes], newQuiz, true)) return null;
   showToast(`Đã lưu "${newQuiz.title}" (${questions.length} câu).`, "success");
 
   // Đặt lại sạch sẽ form tạo đề như lúc reload trang web

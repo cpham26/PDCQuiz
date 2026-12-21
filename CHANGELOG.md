@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.9.0
+
+- Thêm ảnh tài khoản, lựa chọn quyền xem khi gửi và lưu đề, danh sách đề công khai và liên kết có thể thu hồi.
+- Giữ đề cũ riêng tư. Khách xem và làm đề công khai ngay trên trang. Kiểm tra lại quyền ở máy chủ và đồng bộ nhãn quyền ở cả dạng lưới và danh sách.
+
 ## 4.8.1
 
 - Thêm trang Quyền riêng tư trong Thư viện và trước khi đăng nhập, hỗ trợ đọc ngoại tuyến.

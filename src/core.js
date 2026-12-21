@@ -630,6 +630,7 @@ function cardMarkup(quiz) {
       <h3 class="quiz-card-title" title="${title}">${title}</h3>
       <p class="quiz-card-desc">${escapeHtml(quiz.description || "")}</p>
       <div class="quiz-facts">
+        ${QuizCloud.active ? "<strong>" + (QuizCloud.link(quiz.id) ? "Công khai" : "Riêng tư") + "</strong>" : ""}
         <span>${glyph("list")}${quiz.questions.length} câu</span>
         <span>${glyph("clock")}${quiz.timeLimit || 15} phút</span>
       </div>

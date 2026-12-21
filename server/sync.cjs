@@ -29,16 +29,34 @@ async function verifyGoogle(token, audience, nonce, keys) {
   });
   ensure(payload.nonce === nonce && typeof payload.sub === "string" && payload.sub.length > 0 &&
     payload.aud === audience && (!payload.azp || payload.azp === audience), 401);
-  return { owner: hash("google:" + payload.sub),
+  const picture = typeof payload.picture === "string" && payload.picture.length <= 1024 &&
+    /^https:\/\/lh3\.googleusercontent\.com\/[A-Za-z0-9_.=/-]+$/.test(payload.picture) ? payload.picture : "";
+  const initials = [payload.given_name,payload.family_name].filter(v=>typeof v==="string" && v.trim())
+    .map(v=>Array.from(v.trim())[0]).join("").toLocaleUpperCase("vi");
+  return { picture, initials:initials || "P", owner: hash("google:" + payload.sub),
     label: payload.email_verified === true && typeof payload.email === "string" ? payload.email.slice(0, 254) : "Google" };
 }
 
 function privateStore(blob) {
   return {
-    async read(path) {
+    list(cursor) { return blob.list({prefix:"public/",limit:6,cursor}); },
+    async read(path,headerOnly=false) {
       const result = await blob.get(path, { access: "private", useCache: false });
       if (!result) return null;
       ensure(result.statusCode === 200 && result.blob.etag, 503);
+      if (headerOnly) {
+        const reader = result.stream.getReader();
+        let bytes = Buffer.alloc(0);
+        try {
+          while (bytes.length < 65536) {
+            const {done,value} = await reader.read();
+            if (done) break;
+            bytes = Buffer.concat([bytes,Buffer.from(value.subarray(0,65536-bytes.length))]);
+            if (bytes[48]===31 || bytes.indexOf(10,48)!==-1) break;
+          }
+        } finally { await reader.cancel(); }
+        return {bytes};
+      }
       return { bytes: Buffer.from(await new Response(result.stream).arrayBuffer()), etag: result.blob.etag };
     },
     async write(path, bytes, options) {
@@ -81,6 +99,70 @@ function limiter() {
     ensure(count < max && (count || counters.size < 5000), 429);
     counters.set(id, count + 1);
   };
+}
+
+// A link is a lookup hint only. Publication and contents share one conditional write.
+// Old snapshots start with the gzip signature at byte 48 and have no public entries.
+const publicKey = /^[A-Za-z0-9_-]{22}$/;
+function snapshot(bytes) {
+  const version = bytes.subarray(0,48).toString();
+  ensure(/^[0-9a-f]{48}$/.test(version),503);
+  if (bytes[48] === 31) return {version, links:[], data:bytes.subarray(48)};
+  const end = bytes.indexOf(10,48);
+  ensure(end > 48 && end < 65536,503);
+  return {version, links:JSON.parse(bytes.subarray(48,end)), data:bytes.subarray(end+1)};
+}
+const pairs = links => links.map(({id,key}) => [id,key]);
+function stream(res, data) {
+  res.setHeader("Content-Type","application/octet-stream");
+  for (let pos = 0; pos < data.length; pos += 65536) res.write(data.subarray(pos,pos+65536));
+  return res.end();
+}
+
+async function publish(store, library, owner, old, data, links, guard) {
+  const previous = old ? snapshot(old.bytes).links : [];
+  const fresh = links.filter(link => !link.key);
+  const version = random();
+  const created = [];
+  try {
+    for (const link of fresh) {
+      link.key = randomBytes(16).toString("base64url");
+      const path = "public/" + link.key;
+      await store.write(path,Buffer.from(owner),{allowOverwrite:false});
+      created.push(path);
+    }
+    await guard();
+    const bytes = Buffer.concat([Buffer.from(version + JSON.stringify(links) + "\n"), data]);
+    await store.write(library,bytes,old ? {allowOverwrite:true,ifMatch:old.etag} : {allowOverwrite:false});
+  } catch (err) {
+    // On ambiguous storage failure a write may have succeeded. Never remove a live pointer.
+    if (created.length && err instanceof Problem) await store.remove(created).catch(()=>{});
+    throw err;
+  }
+  const retired = previous.filter(p => !links.some(link => link.key === p.key));
+  if (retired.length) await store.remove(retired.map(p => "public/"+p.key)).catch(()=>{});
+  return {version,links:pairs(links)};
+}
+
+async function lookup(store,key,headerOnly) {
+  ensure(typeof key === "string" && publicKey.test(key),404);
+  const pointer = await store.read("public/"+key);
+  if (!pointer) return;
+  const owner = pointer.bytes.toString();
+  ensure(/^[0-9a-f]{64}$/.test(owner),503);
+  const record = await store.read("accounts/"+owner+"/library",headerOnly);
+  if (!record) return;
+  const {links,data} = snapshot(record.bytes);
+  const match = links.find(link => link.key === key);
+  if (!match) return;
+  if (headerOnly) return {key,title:match.title,count:match.count};
+  const quiz = JSON.parse(gunzipSync(data,{maxOutputLength:rawLimit})).find(row=>row.id===match.id);
+  ensure(quiz,404);
+  const [clean] = sanitize([quiz]);
+  delete clean.id;
+  delete clean.isCustom;
+  for (const q of clean.questions) delete q.id;
+  return gzipSync(JSON.stringify(clean));
 }
 
 function createHandler(env, store, keys) {
@@ -133,10 +215,29 @@ function createHandler(env, store, keys) {
       ensure(body && !Array.isArray(body) && typeof body === "object" &&
         !("owner" in body || "sub" in body || "path" in body || "url" in body || "userId" in body));
       const { action } = body;
-      ensure(["status","challenge","login","logout","part","pull","commit"].includes(action));
+      ensure(["status","challenge","login","logout","part","pull","commit","revoke","browse","readPublic"].includes(action));
       const ip = req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown";
       if (action !== "logout") limit(ip, 100);
       if (action === "login" || action === "challenge") limit("login:" + ip, 16);
+      if (action === "browse" || action === "readPublic") {
+        limit("guest:"+ip,20);
+        if (action === "readPublic") {
+          limit("download:"+ip,10);
+          const data = await lookup(store,body.key,false);
+          ensure(data,404);
+          return stream(res,data);
+        }
+        const cursor = body.cursor;
+        if (cursor) ensure(typeof cursor.value==="string" && cursor.value.length<2048 &&
+          cursor.mac===sign("page:"+cursor.value),400);
+        const page = await store.list(cursor?.value);
+        const rows = await Promise.all(page.blobs.map(file=>{
+          ensure(/^public\/[a-zA-Z0-9_-]{22}$/.test(file.pathname),503);
+          return lookup(store,file.pathname.slice(7),true);
+        }));
+        return reply({rows:rows.filter(Boolean),cursor:page.hasMore ?
+          {value:page.cursor,mac:sign("page:"+page.cursor)} : null});
+      }
       const ticket = cookie(req, sessionKey);
       const sessionPath = id => "sessions/" + hash(id);
       const binding = id => hash("tab:" + id);
@@ -145,7 +246,7 @@ function createHandler(env, store, keys) {
       const session = record && JSON.parse(record.bytes);
       if (session) ensure(/^[a-f0-9]{64}$/.test(session.owner), 401);
       if (action === "status") {
-        return reply(session ? { account: session.label, binding: binding(ticket.id), expires: ticket.exp } : { client });
+        return reply(session ? { account: session.label, picture:session.picture, initials:session.initials, binding: binding(ticket.id), expires: ticket.exp } : { client });
       }
       if (action === "challenge") {
         ensure(!session, 409);
@@ -181,14 +282,19 @@ function createHandler(env, store, keys) {
         await reserve(store,session.owner,"pull");
         const value = await store.read(library);
         if (!value) return reply({ version: "", quizzes: [] });
-        const version = value.bytes.subarray(0,48).toString();
-        ensure(/^[a-f0-9]{48}$/.test(version), 503);
-        if (body.version === version) return reply({ unchanged: true });
-        res.setHeader("Content-Type", "application/octet-stream");
-        res.setHeader("X-PDC-Version", version);
-        const data = value.bytes.subarray(48);
-        for (let pos = 0; pos < data.length; pos += 65536) res.write(data.subarray(pos, pos + 65536));
-        return res.end();
+        const {version,links,data} = snapshot(value.bytes);
+        if (body.version === version) return reply({ unchanged:true });
+        res.setHeader("X-PDC-Version",version);
+        res.setHeader("X-PDC-Links",Buffer.from(JSON.stringify(pairs(links))).toString("base64"));
+        return stream(res,data);
+      }
+      const guard = async () => ensure(ticket.exp > Date.now() && await store.read(sessionPath(ticket.id)),401);
+      if (action === "revoke") {
+        const old = await store.read(library);
+        ensure(old,409);
+        const {version,links,data} = snapshot(old.bytes);
+        ensure(body.version === version && links.some(l=>l.key===body.key),409);
+        return reply(await publish(store,library,session.owner,old,data,links.filter(l=>l.key!==body.key),guard));
       }
       if (action === "part") {
         ensure(Number.isInteger(body.index) && body.index >= 0 && body.index < 8 &&
@@ -214,21 +320,27 @@ function createHandler(env, store, keys) {
       }
       const data = Buffer.concat(buffers);
       ensure(hash(data) === body.digest, 409);
-      let packed;
+      let packed,rows;
       try {
         const input = JSON.parse(gunzipSync(data, {maxOutputLength: rawLimit}));
-        const clean = JSON.stringify(sanitize(input));
+        rows = sanitize(input);
+        const clean = JSON.stringify(rows);
         ensure(Buffer.byteLength(clean) <= rawLimit, 413);
         packed = gzipSync(clean, {level: 3});
       } catch (error) { throw new Problem(error.status || (error.code === "ERR_BUFFER_TOO_LARGE" ? 413 : 422)); }
       ensure(packed.length <= 8 * partSize, 413);
-      // Re-check revocation after assembling an upload. Conditional replace is the commit point.
-      ensure(ticket.exp > Date.now() && await store.read(sessionPath(ticket.id)), 401);
-      const version = random();
-      await store.write(library, Buffer.concat([Buffer.from(version), packed]),
-        old ? { allowOverwrite: true, ifMatch: old.etag } : { allowOverwrite: false });
-      // Staging slots expire independently. Do not delete slots belonging to a concurrent writer.
-      return reply({version});
+      const previous = old ? snapshot(old.bytes).links : [];
+      const requested = body.publish ?? [];
+      ensure(Array.isArray(requested) && new Set(requested).size === requested.length,400);
+      ensure(requested.length <= 12,414);
+      // A legacy client must refresh before writing to a library containing publications.
+      ensure(!previous.length || Array.isArray(body.publish),409);
+      const links = requested.map(id=>{
+        const row = rows.find(q=>q.id===id);
+        ensure(row && body.confirmPublic === true,400);
+        return {id,key:previous.find(link=>link.id===id)?.key,title:row.title,count:row.questions.length};
+      });
+      return reply(await publish(store,library,session.owner,old,packed,links,guard));
     } catch (error) {
       if (res.headersSent) return res.destroy();
       res.statusCode = error instanceof Problem ? error.status : 503;

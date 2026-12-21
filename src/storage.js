@@ -191,9 +191,15 @@ function offerDraftDownload(draft, reason) {
   dialog.showModal();
 }
 
-async function saveQuizzes(next, draft) {
+async function saveQuizzes(next, draft, chooseAccess = false) {
   if (libraryBusy) return false;
   libraryBusy = true;
+  let decision;
+  if (QuizCloud.active && chooseAccess) {
+    try { decision = await QuizCloud.choose(draft); }
+    finally { if (!decision) libraryBusy = false; }
+    if (!decision) return false;
+  }
   const body = document.body;
   const wasInert = body.inert;
   body.inert = true;
@@ -201,7 +207,7 @@ async function saveQuizzes(next, draft) {
   const protect = event => { event.preventDefault(); event.returnValue = true; };
   window.addEventListener?.("beforeunload", protect);
   try {
-    if (QuizCloud.active) next = await QuizCloud.save(next);
+    if (QuizCloud.active) next = await QuizCloud.save(next,decision);
     else await commitCollection(quizCollection, next);
     AppState.quizzes = next;
     return true;

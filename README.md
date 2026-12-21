@@ -1,4 +1,4 @@
-# PDC Quiz v4.8.1
+# PDC Quiz v4.9.0
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -13,6 +13,13 @@ PDC Quiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PD
 [Ảnh trước và sau khi cập nhật](docs/ui-review.md) · [Quy chuẩn giao diện](docs/design-system.md)
 
 [Quyền riêng tư](https://pdcquiz.vercel.app/privacy.html)
+
+## Đề công khai và quyền xem
+
+- Từ **Thư viện → Đề công khai**, chọn đề để xem câu hỏi, ảnh và đáp án hoặc bấm **Làm bài**. Dùng **Xem thêm** để đọc tiếp đề dài. Khách có thể mở liên kết trực tiếp khi có mạng, không cần đăng nhập hay thêm đề vào máy.
+- Ảnh tròn hoặc chữ viết tắt trên thanh trên cùng mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
+- Nếu gửi lại đề giống hệt, quyền đã có trong tài khoản được giữ nguyên. Để đổi, mở **… → Quyền riêng tư và liên kết** trên thẻ đề. Tại đây bạn cũng có thể sao chép liên kết công khai.
+- Đề công khai có thể được bất kỳ ai đọc và sao chép, gồm cả ảnh và đáp án. Chuyển lại thành riêng tư hoặc xóa để ngăn lượt mở mới. Đăng lại tạo liên kết khác. Các bản sao đã tải và liên kết nhúng từ thư viện trên máy không thể thu hồi.
 
 ## Đồng bộ tùy chọn
 

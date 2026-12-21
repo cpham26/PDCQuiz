@@ -590,7 +590,7 @@ async function saveEditedQuiz(saveAsCopy = false) {
   } else {
     nextQuizzes[quizIndex] = { ...nextQuizzes[quizIndex], ...changes };
   }
-  if (!await saveQuizzes(nextQuizzes, nextQuizzes[saveAsCopy ? 0 : quizIndex])) return;
+  if (!await saveQuizzes(nextQuizzes, nextQuizzes[saveAsCopy ? 0 : quizIndex], true)) return;
   renderDashboard();
   switchView("view-dashboard");
   showToast(saveAsCopy

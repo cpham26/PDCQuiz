@@ -659,7 +659,40 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
 #sync-send { width:100%; }
 #sync-banner:not([hidden]) { display:flex; width:100%; text-align:left; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; margin-bottom:12px; border-radius:var(--radius-btn); background:var(--primary-light); color:var(--primary); font-weight:600; }
 #sync-banner span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-[data-cloud] #quiz-menu [data-action="share"] { display:none; }
-#sync-panel [hidden], #sync-open[hidden], #sync-banner[hidden] { display: none !important; }
+
+#sync-panel #sync-actions [hidden], #sync-panel [hidden], #sync-open[hidden], #sync-banner[hidden] { display: none !important; }
 .privacy-link { display:flex; width:fit-content; align-items:center; min-height:44px; margin:12px auto 0; color:var(--text-muted); font-size:.9rem; text-decoration:underline; text-underline-offset:.22em; }
 #sync-panel .privacy-link { margin:0 0 6px; }
+#sync-avatar { position:relative; border-radius:50%; overflow:hidden; color:var(--primary); background:var(--primary-light); font-size:.82rem; font-weight:700; margin-left:4px }
+#sync-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+#sync-avatar[hidden], #browse-open[hidden], .access-panel [hidden], #sync-list [hidden] { display:none !important }
+@media(max-width:430px) {
+  .topbar:has(#sync-avatar:not([hidden])) #btn-open-create { width:var(--btn-h); font-size:0; gap:0; padding:0 }
+}
+@media(max-width:355px) {
+  .topbar:has(#sync-avatar:not([hidden])) .wordmark > span { display:none }
+}
+.access-panel { background:var(--bg-surface); color:var(--text-main); border:1px solid var(--border-subtle); margin:auto; width:min(94vw,440px); padding:20px; border-radius:var(--radius-lg); max-height:88dvh; overflow:auto; overflow-wrap:anywhere }
+.access-panel::backdrop { background:#150e0959 }
+.access-head { display:flex; justify-content:space-between; align-items:center; gap:8px }
+.access-head h2 { font-size:1.22rem }
+.access-head button { font-size:1.5rem }
+.access-panel p { margin:12px 0; line-height:1.5 }
+.access-panel label, #browse-list button { display:block; padding:13px; margin:10px 0; border-radius:var(--radius-btn); border:1px solid var(--border-subtle); cursor:pointer; font-weight:600 }
+.access-panel label:has(:checked), #browse-list button:not(.btn):hover { background:var(--primary-light); border-color:var(--primary) }
+.access-panel input, #sync-list select { accent-color:var(--primary); color:inherit }
+.access-panel small { display:block; margin-top:4px; font-weight:400; line-height:1.5; color:var(--text-muted) }
+.access-panel .btn, #access-link { width:100%; margin-top:8px }
+#browse-list button:not(.btn) { width:100%; text-align:left; white-space:normal; color:inherit }
+#access-link, #sync-list select { background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:var(--radius-btn); padding:10px }
+#sync-list select { margin:0 0 8px 34px }
+#browse-open { margin-top:14px; min-height:40px }
+[data-cloud] .quiz-facts { flex-wrap:wrap; gap:10px }
+[data-cloud] .quiz-facts strong { color:var(--primary) }
+#browse-list button small { display:block; margin-top:7px; font-size:.88rem; color:var(--text-muted) }
+#browse-list .btn, #browse-list .btn:hover { background:var(--primary); color:var(--on-primary); text-align:center; border-color:transparent }
+#browse-list .btn:hover { box-shadow:var(--shadow-3d-btn-active) }
+#browse-list article { padding:16px 0; border-top:1px solid var(--border-subtle); line-height:1.55; white-space:pre-wrap }
+#browse-list img { display:block; max-width:100%; max-height:380px; object-fit:contain; margin:10px auto }
+#browse-list ol { padding-left:1.6em; list-style:upper-alpha; margin:8px 0 }
+#browse-list summary { cursor:pointer; font-weight:600; color:var(--primary) }
