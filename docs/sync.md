@@ -39,13 +39,15 @@ Hạn mức dịch vụ dùng chung cho toàn dự án. Tài khoản mới cũng
 
 ## Đề công khai và quyền xem
 
-- Từ **Thư viện → Đề công khai**, chọn đề để xem câu hỏi, ảnh và đáp án hoặc bấm **Làm bài**. Dùng **Xem thêm** để đọc tiếp đề dài. Khách có thể mở liên kết trực tiếp khi có mạng, không cần đăng nhập hay thêm đề vào máy.
+- **Thư viện đề thi** hiển thị đề của bạn trước, tiếp theo là đề công khai của mọi người. Đề trên máy và thư viện tài khoản vẫn tách riêng. Nếu bạn đã mở thư viện tài khoản, đề bạn công khai chỉ xuất hiện một lần. Đề khác cùng tên vẫn được giữ.
+- Chọn thẻ **Công khai** của người khác hoặc bấm **Xem đề** để xem câu hỏi, ảnh, đáp án, làm bài hoặc sao chép liên kết. Khách không cần đăng nhập. Những thẻ này chỉ xuất hiện khi có mạng, không tham gia sao lưu, đồng bộ hay thống kê cá nhân.
+- Số cạnh tiêu đề đếm các thẻ đã tải phù hợp với bộ lọc. Cuộn xuống cuối để nhận thêm đề hoặc bấm **Xem thêm**. Tìm kiếm và lọc môn tự kiểm tra thêm một số trang. Bấm **Tìm tiếp** nếu vẫn còn trang chưa kiểm tra. Khi mất mạng, bạn vẫn có thể học với đề trên máy.
 - Ảnh tròn hoặc chữ viết tắt trên thanh trên cùng mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
 - Nếu gửi lại đề giống hệt, quyền đã có trong tài khoản được giữ nguyên. Để đổi, mở **… → Quyền riêng tư và liên kết** trên thẻ đề. Tại đây bạn cũng có thể sao chép liên kết công khai.
 - Đề công khai có thể được bất kỳ ai đọc và sao chép, gồm cả ảnh và đáp án. Chuyển lại thành riêng tư hoặc xóa để ngăn lượt mở mới. Đăng lại tạo liên kết khác. Các bản sao đã tải và liên kết nhúng từ thư viện trên máy không thể thu hồi.
 
 ![Quyền riêng tư trên điện thoại](images/access.png)
-![Danh sách mở cho khách](images/public.png)
+![Thư viện có cả đề công khai](images/public.png)
 ![Xem đề với ảnh thử nghiệm](images/public-preview.png)
 
 ### Vận hành
@@ -53,3 +55,9 @@ Hạn mức dịch vụ dùng chung cho toàn dự án. Tài khoản mới cũng
 Không cần biến mới. Mã ngẫu nhiên 128 bit trong `#p=…` trỏ tới một mục trong kho riêng. Máy chủ đối chiếu với quyền và nội dung trong cùng phiên bản thư viện. Gỡ quyền qua menu không cần gửi lại ảnh và không tiêu tốn lượt lưu đề hằng ngày. Khi ghi thất bại, hãy đồng bộ lại để kiểm tra trạng thái. Nếu dọn chỉ mục gặp lỗi, mã cũ không có trong phiên bản hiện hành vẫn bị từ chối. Có thể còn mục chỉ dẫn dư trong kho.
 
 Danh sách phân trang 6 đề mỗi lần. Mỗi lượt đọc trang dùng một lệnh liệt kê và tối đa 12 lần đọc kho. Lượt mở một đề đọc mục chỉ dẫn và thư viện nén của chủ sở hữu trên máy chủ, chỉ trả dữ liệu đề được phép. Giới hạn mỗi phút trên một IP ở từng tiến trình là 20 yêu cầu công khai, trong đó tối đa 10 lượt tải đề. Đây không phải giới hạn toàn hệ thống. Nhiều người cùng mạng có thể bị giới hạn. Theo dõi chi phí lưu lượng, lượt đọc và lượt liệt kê của cả dự án. Thư viện có đề công khai yêu cầu máy khách từ 4.9.0.
+
+### Danh sách trong Thư viện
+
+Trình duyệt chỉ ghép thẻ khi hiển thị và loại trùng theo mã liên kết đang thuộc thư viện tài khoản. Yêu cầu danh sách không chứa cookie, khóa phiên, nội dung tìm kiếm hoặc định danh đề riêng. Mỗi trang chỉ lấy thông tin tóm tắt công khai. Đề xuất bản từ 4.9.0 thiếu dữ liệu môn và thời gian trong phần tóm tắt sẽ hiện “Chưa phân môn” cho tới lần chủ sở hữu lưu lại. Liên kết cũ vẫn hoạt động.
+
+Mỗi đợt tự tải tối đa 4 trang, mỗi trang 6 mục. Cuộn chủ động xuống cuối vẫn tiếp tục lấy thêm từng trang. Dữ liệu thẻ chỉ giữ trong bộ nhớ trang, làm mới khi có mạng trở lại hoặc khi quay lại Thư viện sau hơn 90 giây kể từ lần tải đầu. Việc gỡ đề ở thiết bị khác có thể chưa phản ánh ngay trên thẻ. Mỗi lần mở đều kiểm tra lại quyền. Nếu máy chủ từ chối vì liên kết đã bị gỡ, ứng dụng bỏ thẻ đó.

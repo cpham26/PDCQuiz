@@ -1,4 +1,4 @@
-# PDC Quiz v4.9.0
+# PDC Quiz v4.10.0
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -16,7 +16,9 @@ PDC Quiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PD
 
 ## Đề công khai và quyền xem
 
-- Từ **Thư viện → Đề công khai**, chọn đề để xem câu hỏi, ảnh và đáp án hoặc bấm **Làm bài**. Dùng **Xem thêm** để đọc tiếp đề dài. Khách có thể mở liên kết trực tiếp khi có mạng, không cần đăng nhập hay thêm đề vào máy.
+- **Thư viện đề thi** hiển thị đề của bạn trước, tiếp theo là đề công khai của mọi người. Đề trên máy và thư viện tài khoản vẫn tách riêng. Nếu bạn đã mở thư viện tài khoản, đề bạn công khai chỉ xuất hiện một lần. Đề khác cùng tên vẫn được giữ.
+- Chọn thẻ **Công khai** của người khác hoặc bấm **Xem đề** để xem câu hỏi, ảnh, đáp án, làm bài hoặc sao chép liên kết. Khách không cần đăng nhập. Những thẻ này chỉ xuất hiện khi có mạng, không tham gia sao lưu, đồng bộ hay thống kê cá nhân.
+- Số cạnh tiêu đề đếm các thẻ đã tải phù hợp với bộ lọc. Cuộn xuống cuối để nhận thêm đề hoặc bấm **Xem thêm**. Tìm kiếm và lọc môn tự kiểm tra thêm một số trang. Bấm **Tìm tiếp** nếu vẫn còn trang chưa kiểm tra. Khi mất mạng, bạn vẫn có thể học với đề trên máy.
 - Ảnh tròn hoặc chữ viết tắt trên thanh trên cùng mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
 - Nếu gửi lại đề giống hệt, quyền đã có trong tài khoản được giữ nguyên. Để đổi, mở **… → Quyền riêng tư và liên kết** trên thẻ đề. Tại đây bạn cũng có thể sao chép liên kết công khai.
 - Đề công khai có thể được bất kỳ ai đọc và sao chép, gồm cả ảnh và đáp án. Chuyển lại thành riêng tư hoặc xóa để ngăn lượt mở mới. Đăng lại tạo liên kết khác. Các bản sao đã tải và liên kết nhúng từ thư viện trên máy không thể thu hồi.

@@ -33,9 +33,13 @@ async function run() {
   const records = new Map();
   let full = false, mode = "normal";
   class BlobPreconditionFailedError extends Error {}
+  let listCalls=0,holdList,failList=false;
   const store = privateStore({
     BlobPreconditionFailedError,
     async list({prefix,limit,cursor}) {
+      listCalls++;
+      if (holdList) await holdList;
+      if (failList) throw Error("offline");
       assert.equal(prefix,"public/");
       const all=[...records.keys()].filter(p=>p.startsWith(prefix)).sort();
       const start=Number(cursor||0);
@@ -244,6 +248,7 @@ async function run() {
     await phone.waitForSelector("html[data-cloud]",{state:"attached"});
     assert.equal(await phone.locator(".quiz-card").count(),0);
     assert.ok(!(await phone.content()).includes("Phone edit"));
+    handler = createHandler({...env,APP_ORIGIN:origin},store,publicKey);
     const guest = await device(320);
     await guest.setViewportSize({width:390,height:810});
     const readPublic=key=>post({action:"readPublic",key});
@@ -318,11 +323,11 @@ async function run() {
       const version=(await req({action:"pull",binding})).headers.get("X-PDC-Version");
       return (await req({action:"revoke",key,binding,version})).status;
     },key),409);
-    await guest.click("#browse-open");
-    await guest.waitForSelector("#browse-list button");
-    assert.equal(await guest.locator("#browse-list button").count(),1);
-    assert.equal(await guest.locator("#browse-list small").evaluate(node=>getComputedStyle(node).display),"block");
-    await guest.click("#browse-list button");
+    await guest.reload();
+    await guest.waitForSelector(".quiz-card[data-public-key]");
+    assert.equal(await guest.locator(".quiz-card[data-public-key]").count(),1);
+    assert.equal(await guest.locator("#browse-open").count(),0);
+    await guest.click(".quiz-card[data-public-key] .quiz-card-title");
     await guest.waitForSelector("#browse-list article");
     assert.ok(!(await guest.content()).includes("Bob secret"));
     await checkPanel(guest,"#browse-panel","#browse-list .btn");
@@ -389,7 +394,7 @@ async function run() {
     const listed=await catalog();
     assert.equal(listed.length,1);
     assert.equal(listed[0].title,"Đề mở");
-    assert.deepEqual(Object.keys(listed[0]).sort(),["count","key","title"]);
+    assert.deepEqual(Object.keys(listed[0]).sort(),["category","count","key","timeLimit","title"]);
     await scope(mix,false);
     assert.deepEqual(await mix.locator(".quiz-facts strong").allTextContents(),["Riêng tư","Riêng tư"]);
     assert.deepEqual(await catalog(),[]);
@@ -404,14 +409,150 @@ async function run() {
     assert.equal((await readPublic(listed[0].key)).status,404);
     await mix.click("#sync-avatar");
     await Promise.all([mix.waitForEvent("load"),mix.click("#sync-local")]);
+    await mix.waitForSelector(".quiz-card[data-public-key]");
+    assert.equal(await mix.locator(".quiz-card").count(),3);
+    assert.equal(await mix.locator(".quiz-card[data-id]").count(),2);
     await mix.click("#sync-avatar");
     await mix.click("#sync-choose summary");
     for (const box of await mix.locator("#sync-list input").all()) await box.check();
     await mix.locator("#sync-list select").last().selectOption("public");
     await mix.click("#sync-send");
     await mix.waitForSelector("html[data-cloud]",{state:"attached"});
+    assert.equal(await mix.locator(".quiz-card[data-public-key]").count(),0);
     assert.match(await mix.innerText("#sync-message"),/1 đề vẫn công khai, 1 đề vẫn riêng tư/);
     assert.equal((await catalog()).length,1);
+    handler = createHandler({...env,APP_ORIGIN:origin},store,publicKey);
+    const author=await login("Author");
+    const cards=Array.from({length:10},(_,i)=>({...fixture,id:"test"+i,title:"Học phần "+i,category:"Môn "+i,timeLimit:12}));
+    const raw=gzipSync(JSON.stringify(cards));
+    const saved=await author.request("commit",{count:1,data:raw.toString("base64"),version:"",
+      digest:createHash("sha256").update(raw).digest("hex"),publish:cards.map(q=>q.id),confirmPublic:true});
+    assert.equal(saved.status,200);
+    const state=await saved.json();
+    const ordered=[...records.keys()].filter(k=>k.startsWith("public/")).sort().map(k=>k.slice(7));
+    const last=state.links.find(([id,k])=>id!=="test0" && ordered.indexOf(k)>=6);
+    const late=cards.find(row=>row.id===last[0]);
+    // A 4.9.0 header lacks the subject and duration. Keep the original link.
+    const oldKey=state.links.find(([id,k])=>ordered.indexOf(k)<6)[1];
+    const library=records.get("accounts/"+records.get("public/"+oldKey).bytes.toString()+"/library");
+    const end=library.bytes.indexOf(10,48);
+    const header=JSON.parse(library.bytes.subarray(48,end));
+    const legacy=header.find(link=>link.key===oldKey);
+    delete legacy.category;
+    delete legacy.timeLimit;
+    library.bytes=Buffer.concat([library.bytes.subarray(0,48),Buffer.from(JSON.stringify(header)),library.bytes.subarray(end)]);
+
+    const initialCalls=listCalls;
+    let releasePage;
+    holdList=new Promise(resolve=>{releasePage=resolve;});
+    const viewer=await device(320);
+    const pub=".quiz-card[data-public-key]";
+    const count=()=>viewer.locator(pub).count();
+    const waitCount=n=>viewer.waitForFunction(n=>document.querySelectorAll(".quiz-card[data-public-key]").length===n,n);
+    assert.equal(await viewer.locator(".library-empty").count(),0);
+    const requests=[];
+    viewer.on("request",req=>{
+      if(req.url()===origin+"/api/sync") requests.push(req.postDataJSON());
+    });
+    await viewer.evaluate(async quiz=>{
+      await saveQuizzes([{...quiz,title:"Học phần 0",category:"Trên máy"}]);
+      renderDashboard();
+    },fixture);
+    assert.equal(await viewer.locator(".quiz-card").count(),1);
+    holdList=null;
+    releasePage();
+    await waitCount(6);
+    assert.equal(await viewer.locator(".quiz-card").first().getAttribute("data-id"),"same");
+    assert.equal(await viewer.locator(pub+" [aria-controls], "+pub+" [data-action=edit]").count(),0);
+    assert.match(await viewer.locator('[data-public-key="'+oldKey+'"]').innerText(),/Chưa phân môn/);
+    await viewer.locator("#search-input").pressSequentially(late.title);
+    await waitCount(1);
+    await viewer.waitForSelector('[data-public-key="'+last[1]+'"]');
+    assert.equal(await viewer.innerText("#quiz-count"),"1");
+    await viewer.fill("#search-input","");
+    await waitCount(ordered.length);
+    assert.equal(await viewer.getByText("Học phần 0",{exact:true}).count(),2);
+    await viewer.selectOption("#category-filters","subject:"+late.category);
+    assert.equal(await count(),1);
+    await viewer.selectOption("#category-filters","ALL");
+    assert.equal(await viewer.innerText("#quiz-count"),String(ordered.length+1));
+    for (const width of [320,390,1360]) {
+      await viewer.setViewportSize({width,height:820});
+      for(const layout of ["list","grid"]) {
+        await viewer.click('[data-layout="'+layout+'"]');
+        assert.ok(await viewer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+          [...document.querySelectorAll("[data-public-key]")].every(c=>c.scrollWidth<=c.clientWidth+1)));
+      }
+    }
+    assert.equal(listCalls-initialCalls,2);
+    assert.ok(requests.every(req=>req.action==="browse" && !Object.keys(req).some(k=>!["action","cursor"].includes(k))));
+    assert.equal(await viewer.evaluate(()=>AppState.quizzes.length),1);
+    await viewer.context().setOffline(true);
+    await waitCount(0);
+    assert.equal(await viewer.locator(".quiz-card[data-id]").count(),1);
+    failList=true;
+    await viewer.context().setOffline(false);
+    await viewer.waitForSelector("#library-more");
+    assert.equal(await viewer.innerText("#library-more"),"Thử lại");
+    failList=false;
+    await viewer.setViewportSize({width:320,height:780});
+    await viewer.click("#library-more");
+    await waitCount(6);
+    await viewer.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+    await waitCount(ordered.length);
+    assert.equal((await author.request("revoke",{version:state.version,key:oldKey})).status,200);
+    await viewer.click('[data-public-key="'+oldKey+'"]');
+    await viewer.waitForFunction(()=>document.querySelector("#browse-status").textContent.includes("đã được gỡ"));
+    await viewer.click("#browse-close");
+    await waitCount(ordered.length-1);
+    await viewer.evaluate(()=>renderDashboard());
+    assert.equal(await viewer.locator('[data-public-key="'+oldKey+'"]').count(),0);
+    assert.ok(await viewer.evaluate(()=>AppState.quizzes.length===1&&!JSON.stringify(localStorage).includes("Học phần 2")));
+    // Retain the selected subject while refreshing both the first and second page.
+    await viewer.selectOption("#category-filters","subject:"+late.category);
+    holdList=new Promise(resolve=>{releasePage=resolve;});
+    await viewer.evaluate(()=>{
+      const now=Date.now;
+      Date.now=()=>now()+96000;
+      window.dispatchEvent(new Event("pageshow"));
+      Date.now=now;
+    });
+    await viewer.waitForSelector('[aria-busy="true"]#quiz-list-container');
+    assert.equal(await viewer.inputValue("#category-filters"),"subject:"+late.category);
+    assert.equal(await count(),1);
+    holdList=null;
+    releasePage();
+    await viewer.waitForFunction(()=>!QuizCloud.catalog.pending);
+    assert.equal(await viewer.inputValue("#category-filters"),"subject:"+late.category);
+    assert.equal(await count(),1);
+
+    handler=createHandler({...env,APP_ORIGIN:origin},store,publicKey);
+    for(const user of ["First","Second"]) {
+      const writer=await login(user);
+      const published=await writer.request("commit",{count:1,data:raw.toString("base64"),version:"",
+        digest:createHash("sha256").update(raw).digest("hex"),publish:cards.map(q=>q.id),confirmPublic:true});
+      assert.equal(published.status,200);
+    }
+    const tall=await device(320);
+    const visible=n=>tall.waitForFunction(n=>document.querySelectorAll(".quiz-card[data-public-key]").length===n,n);
+    await visible(6);
+    for(const n of [12,18,24,30]) {
+      await tall.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+      await visible(n);
+    }
+    assert.equal(await tall.innerText("#quiz-count"),"30");
+    await tall.reload();
+    await visible(6);
+    await tall.fill("#search-input","ZZZZZZ");
+    await tall.waitForFunction(()=>document.querySelector("#library-more").innerText==="Tìm tiếp" &&
+      document.querySelector("#library-status").textContent.includes("chưa tìm"));
+    assert.equal(await tall.evaluate(()=>Array.from(QuizCloud.catalog.entries).length),24);
+    await tall.click("#library-more");
+    await tall.waitForFunction(()=>!QuizCloud.catalog.pending);
+    assert.equal(await tall.evaluate(()=>Array.from(QuizCloud.catalog.entries).length),30);
+    await tall.fill("#search-input","");
+    await visible(30);
+    console.log("Catalog OK · mixed library, metadata, old links, search, pagination, retry, offline and revocation");
     console.log("Public OK · guest, avatar, isolation, large image, update, revoke, republish, delete");
     assert.deepEqual(errors,[]);
     console.log("Cloud OK",bytes,size,"· two isolated browsers, account switch, conflict, storage, network, offline cache");

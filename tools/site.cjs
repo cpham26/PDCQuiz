@@ -11,7 +11,7 @@ assert.match(version, semver);
 // Classic scripts also work when index.html is opened via file://.
 // Keep one load order for local development, the ZIP and Node tests.
 const scripts = [
-  "core", "sync-schema", "access", "cloud", "storage", "parser", "creator", "ai", "import", "runner", "results", "export",
+  "core", "sync-schema", "catalog", "access", "cloud", "storage", "parser", "creator", "ai", "import", "runner", "results", "export",
   "platform", "optics", "motion", "app", "review", "generator", "interactions", "share"
 ].map(name => "src/" + name + ".js");
 const styles = ["base", "glass", "creator", "runner", "dialogs", "appearance", "workspace", "material"]

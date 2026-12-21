@@ -4,7 +4,11 @@ const QuizCloud = (() => {
   const records = new Map();
   let session, revision, panel, channel, expiry, active = false, busy = false, closed = false;
   let script, loginAttempt = 0;
-  let access, links = new Map();
+  let access, links = new Map(), starting = true;
+  function setLinks(next) {
+    links = next;
+    access.catalog.reconcile(links);
+  }
   const messages = {
     414: "Mỗi tài khoản được công khai tối đa 12 đề. Hãy chuyển một đề về riêng tư trước.",
     401: "Phiên đã kết thúc. Vui lòng đăng nhập lại.",
@@ -36,13 +40,14 @@ const QuizCloud = (() => {
     leave();
   }
   async function call(action, payload = {}) {
+    const guest = action === "browse" || action === "readPublic";
     const response = await fetch("/api/sync", {
-      method: "POST", credentials: "same-origin", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
+      method: "POST", credentials: guest ? "omit" : "same-origin", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json", "X-PDC-Sync": "1" },
-      body: JSON.stringify({action, binding: session?.binding, ...payload}),
-      signal: AbortSignal.timeout(60000)
+      body: JSON.stringify({action, binding: guest ? undefined : session?.binding, ...payload}),
+      signal: AbortSignal.timeout(action === "browse" || action === "status" ? 10000 : 60000)
     });
-    if (response.status === 401 && session) leave();
+    if (!guest && response.status === 401 && session) leave();
     if (!response.ok || closed) throw problem(response.status);
     if (response.headers.get("content-type")?.startsWith("application/octet-stream")) {
       const version = response.headers.get("x-pdc-version");
@@ -126,7 +131,7 @@ const QuizCloud = (() => {
       }
     }
     for (const quiz of rows) for (const q of quiz.questions) q.image = q.images[0] || null;
-    links = published;
+    setLinks(published);
     showRows(rows, version);
     const kept = selected.filter(row=>approved.includes(row.id)!==links.has(row.id));
     if (kept.length) {
@@ -241,8 +246,9 @@ const QuizCloud = (() => {
     return info;
   }
   async function init() {
-    if (location.protocol !== "https:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") return;
-    if (location.protocol === "file:" || !window.CompressionStream || !window.DecompressionStream || !window.crypto?.subtle) return;
+    starting = false;
+    if (location.protocol !== "https:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") return renderDashboard();
+    if (location.protocol === "file:" || !window.CompressionStream || !window.DecompressionStream || !window.crypto?.subtle) return renderDashboard();
     panel = el("panel");
     access = createQuizAccess(call,explain);
     if ("BroadcastChannel" in window) {
@@ -290,17 +296,35 @@ const QuizCloud = (() => {
       }).catch(leave);
     });
     async function discover() {
+      if (access.catalog.enabled || closed) return;
+      starting = true;
+      const retry = document.getElementById("library-more");
+      const message = document.getElementById("library-status");
+      retry.hidden = true;
+      message.textContent = "";
       try {
         const info = await check();
         if (info?.binding) bind(info);
         if (info?.client || info?.binding) { el("open").hidden = false; access.init(); }
-      } catch { /* Missing configuration must leave local workflows intact. */ }
+      } catch (err) {
+        if (err.status !== 404 && err.status !== 405 && navigator.onLine && !access.catalog.enabled) {
+          message.textContent = "Chưa kết nối được với máy chủ.";
+          retry.hidden = false;
+          retry.textContent = "Thử lại";
+          retry.onclick = discover;
+        }
+      } finally {
+        starting = false;
+        if (!access.catalog.enabled || !access.catalog.pending) renderDashboard();
+      }
     }
-    await discover();
-    window.addEventListener("online", () => { if (!session) discover(); });
+    window.addEventListener("online", discover);
+    if (navigator.onLine) await discover();
+    else renderDashboard();
   }
   return {
-    init, records, explain, get active() { return active; },
+    init, records, explain, get catalog() { return access?.catalog; },
+    get pending() { return starting || access?.catalog.pending; }, get active() { return active; },
     link:id=>links.get(id),
     copy:key=>access?.copy(key),
     choose:quiz=>access.choose(quiz,links.get(quiz.id),true),
@@ -317,7 +341,7 @@ const QuizCloud = (() => {
         const result = key ? await call("revoke",{version:prior,key}) :
           await upload(AppState.quizzes,prior,[...links.keys(),id]);
         revision = result.version;
-        links = new Map(result.links);
+        setLinks(new Map(result.links));
         AppState.quizzes = AppState.quizzes.map(row=>row === quiz ? {...row} : row);
         renderDashboard();
         showToast(key ? "Đã gỡ liên kết. Đề hiện ở chế độ riêng tư." : "Đã đăng công khai.", "success");
@@ -335,7 +359,7 @@ const QuizCloud = (() => {
       }
       const result = await upload(safe,revision,[...ids]);
       revision = result.version;
-      links = new Map(result.links);
+      setLinks(new Map(result.links));
       for (const row of safe) for (const q of row.questions) q.image = q.images[0] || null;
       return safe;
     }

@@ -665,7 +665,7 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
 #sync-panel .privacy-link { margin:0 0 6px; }
 #sync-avatar { position:relative; border-radius:50%; overflow:hidden; color:var(--primary); background:var(--primary-light); font-size:.82rem; font-weight:700; margin-left:4px }
 #sync-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
-#sync-avatar[hidden], #browse-open[hidden], .access-panel [hidden], #sync-list [hidden] { display:none !important }
+#sync-avatar[hidden], .access-panel [hidden], #sync-list [hidden] { display:none !important }
 @media(max-width:430px) {
   .topbar:has(#sync-avatar:not([hidden])) #btn-open-create { width:var(--btn-h); font-size:0; gap:0; padding:0 }
 }
@@ -686,10 +686,8 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
 #browse-list button:not(.btn) { width:100%; text-align:left; white-space:normal; color:inherit }
 #access-link, #sync-list select { background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:var(--radius-btn); padding:10px }
 #sync-list select { margin:0 0 8px 34px }
-#browse-open { margin-top:14px; min-height:40px }
 [data-cloud] .quiz-facts { flex-wrap:wrap; gap:10px }
 [data-cloud] .quiz-facts strong { color:var(--primary) }
-#browse-list button small { display:block; margin-top:7px; font-size:.88rem; color:var(--text-muted) }
 #browse-list .btn, #browse-list .btn:hover { background:var(--primary); color:var(--on-primary); text-align:center; border-color:transparent }
 #browse-list .btn:hover { box-shadow:var(--shadow-3d-btn-active) }
 #browse-list article { padding:16px 0; border-top:1px solid var(--border-subtle); line-height:1.55; white-space:pre-wrap }

@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.10.0
+
+- Hiển thị đề công khai ngay trong Thư viện cùng đề của bạn, dùng chung tìm kiếm, lọc môn, dạng lưới và danh sách.
+- Tải tiếp khi cuộn, giữ bộ lọc khi làm mới và kiểm tra quyền khi mở đề. Thẻ công khai của người khác không nhập vào thư viện cá nhân.
+
 ## 4.9.0
 
 - Thêm ảnh tài khoản, lựa chọn quyền xem khi gửi và lưu đề, danh sách đề công khai và liên kết có thể thu hồi.

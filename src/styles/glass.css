@@ -584,3 +584,14 @@ body:has(:is(#view-runner,#view-creator,#view-edit-quiz).active) #btn-open-creat
   .welcome-content { padding: 16px 12px; }
   .welcome-actions .btn { font-size: .82rem; padding-inline: 8px; }
 }
+
+.quiz-card[data-public-key] { cursor:pointer }
+.quiz-card[data-public-key] .quiz-facts { flex-wrap:wrap; gap:10px }
+.quiz-card[data-public-key] .quiz-facts strong { color:var(--primary) }
+.quiz-card[data-public-key] .study-actions .btn { flex:1; width:auto }
+.library-paging { display:grid; justify-items:center; text-align:center; color:var(--text-muted); font-size:var(--label) }
+.library-paging > :not(:empty):not([hidden]) { margin-top:14px }
+#library-more[hidden] { display:none }
+@media(min-width:930px) {
+  .as-list .quiz-card[data-public-key] .study-actions { width:170px; padding:0 }
+}

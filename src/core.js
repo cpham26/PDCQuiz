@@ -575,6 +575,7 @@ function switchView(viewId) {
   const target = document.getElementById(viewId);
   if (target) {
     target.classList.add("active");
+    if (viewId === "view-dashboard") QuizCloud.catalog?.refreshIfNeeded();
     if (typeof PdcUI !== "undefined") PdcUI.enter(target, previousView, previousY);
     else window.scrollTo(0, 0);
   }
@@ -613,32 +614,32 @@ function cardForQuiz(quiz) {
   return record;
 }
 
-function cardMarkup(quiz) {
+function cardMarkup(quiz, guest = false) {
   const category = quiz.category || "Chung";
   const symbol = subjectIcon(category);
   const title = escapeHtml(quiz.title);
   return `
-    <article class="quiz-card" data-id="${escapeHtml(String(quiz.id))}">
+    <article class="quiz-card" ${guest ? 'data-public-key="' + escapeHtml(quiz.key) + '"' : 'data-id="' + escapeHtml(String(quiz.id)) + '"'}>
       <div class="quiz-top">
         <div class="subject subject-${symbol}">
           <span class="subject-icon">${glyph(symbol)}</span>
           <span title="${escapeHtml(category)}">${escapeHtml(category)}</span>
         </div>
-        <button class="btn-tool-edit" data-action="edit" title="Chỉnh sửa đề" aria-label="Chỉnh sửa đề">${glyph("edit")}</button>
-        <button aria-controls="quiz-menu" aria-expanded="false" title="Tùy chọn đề thi" aria-label="Tùy chọn đề thi">${glyph("more")}</button>
+        ${guest ? "" : `<button class="btn-tool-edit" data-action="edit" title="Chỉnh sửa đề" aria-label="Chỉnh sửa đề">${glyph("edit")}</button>
+        <button aria-controls="quiz-menu" aria-expanded="false" title="Tùy chọn đề thi" aria-label="Tùy chọn đề thi">${glyph("more")}</button>`}
       </div>
       <h3 class="quiz-card-title" title="${title}">${title}</h3>
       <p class="quiz-card-desc">${escapeHtml(quiz.description || "")}</p>
       <div class="quiz-facts">
-        ${QuizCloud.active ? "<strong>" + (QuizCloud.link(quiz.id) ? "Công khai" : "Riêng tư") + "</strong>" : ""}
-        <span>${glyph("list")}${quiz.questions.length} câu</span>
-        <span>${glyph("clock")}${quiz.timeLimit || 15} phút</span>
+        ${guest ? "<strong>Công khai</strong>" : QuizCloud.active ? "<strong>" + (QuizCloud.link(quiz.id) ? "Công khai" : "Riêng tư") + "</strong>" : ""}
+        <span>${glyph("list")}${guest ? quiz.count : quiz.questions.length} câu</span>
+        ${guest && !quiz.timeLimit ? "" : `<span>${glyph("clock")}${quiz.timeLimit || 15} phút</span>`}
       </div>
       <div class="study-actions">
-        <button class="btn btn-secondary" data-mode="PRACTICE" title="Ôn tập có giải thích">${glyph("book")}Ôn tập</button>
+        ${guest ? `<button class="btn btn-primary" data-action="preview" aria-label="Xem đề: ${title}">${glyph("book")}Xem đề</button>` : `<button class="btn btn-secondary" data-mode="PRACTICE" title="Ôn tập có giải thích">${glyph("book")}Ôn tập</button>
         <button class="btn btn-primary" data-mode="EXAM" title="Thi thử tính giờ">${glyph("timer")}Thi thử</button>
         <button class="btn btn-secondary" data-mode="FLASHCARD" aria-label="Flashcard" title="Flashcard">${glyph("cards")}</button>
-        <button class="btn btn-secondary" data-mode="SURVIVAL" aria-label="Sinh tồn" title="Sinh tồn">${glyph("bolt")}</button>
+        <button class="btn btn-secondary" data-mode="SURVIVAL" aria-label="Sinh tồn" title="Sinh tồn">${glyph("bolt")}</button>`}
       </div>
     </article>`;
 }
@@ -648,7 +649,13 @@ function renderDashboard() {
   if (!container) return;
   const query = foldQuery(AppState.searchQuery.trim());
   const selector = document.getElementById("category-filters");
-  const categories = new Set(AppState.quizzes.map(q => q.category || "Chung"));
+  const catalog = QuizCloud.catalog;
+  const publicRows = new Set(catalog?.entries);
+  const combined = publicRows.size ? [...AppState.quizzes,...publicRows] : AppState.quizzes;
+  const categories = new Set(combined.map(q => q.category || "Chung"));
+  if (QuizCloud.pending && AppState.activeFilter.startsWith("subject:")) {
+    categories.add(AppState.activeFilter.slice(8));
+  }
   const choices = [["Tất cả môn", "ALL"]];
   if (AppState.quizzes.some(q => q.isCustom)) choices.push(["Đề tự tạo", "CUSTOM"]);
   for (const category of categories) choices.push([category, "subject:" + category]);
@@ -659,7 +666,7 @@ function renderDashboard() {
   if (selector.value !== AppState.activeFilter) selector.value = AppState.activeFilter;
   const title = selector.selectedOptions[0].textContent;
   if (selector.title !== title) selector.title = title;
-  const filtered = AppState.quizzes.filter(q => {
+  const filtered = combined.filter(q => {
     const cat = AppState.activeFilter;
     const matchCat = cat === "ALL" || (cat === "CUSTOM" ? q.isCustom : cat === "subject:" + (q.category || "Chung"));
     return matchCat && (!query || cardForQuiz(q).search.some(field => field.includes(query)));
@@ -667,13 +674,17 @@ function renderDashboard() {
   const total = document.getElementById("quiz-count");
   if (total.textContent !== String(filtered.length)) total.textContent = filtered.length;
   if (!filtered.length) {
+    if (QuizCloud.pending && AppState.activeFilter !== "CUSTOM") {
+      container.replaceChildren();
+      return;
+    }
     if (!QuizCloud.active && !quizCollection.items && quizCollection.error) {
       total.textContent = "–";
       container.innerHTML = '<div class="library-empty"><h3>Chưa mở được thư viện</h3><p></p></div>';
       container.querySelector("p").textContent = storageReason(quizCollection.error);
       return;
     }
-    const hasQuizzes = AppState.quizzes.length > 0;
+    const hasQuizzes = combined.length > 0;
     if (container.querySelector(hasQuizzes ? '[data-action="reset"]' : '[data-action="create"]')) return;
     container.innerHTML = `
       <div class="library-empty">
@@ -695,11 +706,11 @@ function renderDashboard() {
   const missing = filtered.filter((_, i) => !records[i].card);
   if (missing.length) {
     const template = document.createElement("template");
-    template.innerHTML = missing.map(cardMarkup).join("");
+    template.innerHTML = missing.map(quiz=>cardMarkup(quiz,publicRows.has(quiz))).join("");
     const cards = Array.from(template.content.children);
     missing.forEach((quiz, i) => { cardForQuiz(quiz).card = cards[i]; });
   }
-  container.classList.toggle("large-library", AppState.quizzes.length > 40);
+  container.classList.toggle("large-library", combined.length > 40);
   const keep = new Set(records.map(item => item.card));
   for (const card of old) if (!keep.has(card)) card.remove();
   let cursor = container.firstElementChild;
@@ -789,8 +800,11 @@ function initLibraryControls() {
   document.getElementById("category-filters").addEventListener("change", event => {
     AppState.activeFilter = event.target.value;
     renderDashboard();
+    QuizCloud.catalog?.scan();
   });
   document.getElementById("quiz-list-container").addEventListener("click", event => {
+    const publicCard = event.target.closest(".quiz-card[data-public-key]");
+    if (publicCard) return QuizCloud.catalog?.open(publicCard.dataset.publicKey);
     const button = event.target.closest("button");
     if (!button) return;
     const {action, mode} = button.dataset;

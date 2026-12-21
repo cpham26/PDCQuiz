@@ -155,7 +155,7 @@ async function lookup(store,key,headerOnly) {
   const {links,data} = snapshot(record.bytes);
   const match = links.find(link => link.key === key);
   if (!match) return;
-  if (headerOnly) return {key,title:match.title,count:match.count};
+  if (headerOnly) return {key,title:match.title,count:match.count,category:match.category,timeLimit:match.timeLimit};
   const quiz = JSON.parse(gunzipSync(data,{maxOutputLength:rawLimit})).find(row=>row.id===match.id);
   ensure(quiz,404);
   const [clean] = sanitize([quiz]);
@@ -338,7 +338,8 @@ function createHandler(env, store, keys) {
       const links = requested.map(id=>{
         const row = rows.find(q=>q.id===id);
         ensure(row && body.confirmPublic === true,400);
-        return {id,key:previous.find(link=>link.id===id)?.key,title:row.title,count:row.questions.length};
+        return {id,key:previous.find(link=>link.id===id)?.key,title:row.title,count:row.questions.length,
+          category:row.category,timeLimit:row.timeLimit};
       });
       return reply(await publish(store,library,session.owner,old,packed,links,guard));
     } catch (error) {

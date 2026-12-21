@@ -59,6 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
     searchInput.addEventListener("input", (e) => {
       AppState.searchQuery = e.target.value;
       renderDashboard();
+      QuizCloud.catalog?.scan();
     });
   }
 
