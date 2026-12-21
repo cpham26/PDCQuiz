@@ -615,3 +615,17 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
 @media (prefers-reduced-motion: reduce) {
   .modal-backdrop, .modal-backdrop .modal-dialog, .toast-container .toast { animation: none; transition: none; }
 }
+
+.storage-warning {
+  width: min(420px, 92vw);
+  margin: auto;
+  padding: 22px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+}
+.storage-warning::backdrop { background: #12100f66; }
+.storage-warning p { line-height: 1.55; margin-bottom: 12px; }
+.storage-warning button { margin: 6px 6px 0 0; }

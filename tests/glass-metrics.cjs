@@ -80,9 +80,11 @@ async function measureGlass(page, url, data, stats) {
   }
 
   await page.goto(url);
+  await page.evaluate(() => libraryReady);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.evaluate(data => localStorage.setItem("pdcquiz_quizzes_v3", JSON.stringify(data)), data);
   await page.reload();
+  await page.evaluate(() => libraryReady);
   await page.waitForSelector(".site-nav .selection");
   await page.waitForTimeout(450);
   for (const action of ["nav", "light", "menu"]) await measure(action);

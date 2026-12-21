@@ -1162,14 +1162,16 @@ function markFlashcardNeedReview() {
 
   cancelAutoAdvance();
   if (AppState.session.userAnswers[curIdx] !== -1) {
-    addMistakesToVault([q], AppState.session.quizTitle || "Flashcard");
+    const session = AppState.session;
+    addMistakesToVault([q], session.quizTitle || "Flashcard").then(saved => {
+      if (saved && AppState.session === session) showToast("Đã lưu câu " + (curIdx + 1) + " vào sổ câu sai.", "info");
+    });
   }
   recordAnswer(curIdx, -1);
   AppState.session.flags.add(curIdx);
   playSound("wrong");
   updateFlagButton(curIdx);
   updatePaletteCellStatus();
-  showToast(`Đã lưu câu ${curIdx + 1} vào sổ tay cần ôn lại!`, "warning");
 
   if (curIdx < AppState.session.questions.length - 1) {
     AppState.session.autoAdvanceTimer = setTimeout(() => loadQuestion(curIdx + 1), 350);

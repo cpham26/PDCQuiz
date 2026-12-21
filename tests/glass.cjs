@@ -11,6 +11,7 @@ async function checkGlass(page) {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.reload();
+  await page.evaluate(() => libraryReady);
   const nav = page.locator(".site-nav");
   const marker = nav.locator(".selection");
   await marker.waitFor();
@@ -95,6 +96,7 @@ async function checkGlass(page) {
   assert.equal(await marker.evaluate(el => getComputedStyle(el).backdropFilter), "none");
   await page.emulateMedia({ forcedColors: "none" });
   await page.reload();
+  await page.evaluate(() => libraryReady);
   assert.deepEqual(await page.evaluate(() => {
     const root = document.documentElement;
     return [root.dataset.theme, root.dataset.palette, root.hasAttribute("data-reduce-motion"),

@@ -487,8 +487,6 @@ function escapeHtml(str) {
 // 4. STORAGE & INITIALIZATION
 // =============================================================================
 
-let unreadableLibrary = null;
-
 // Dấu vân tay FNV-1a 64 bit của JSON gốc (UTF-16) trong bản 4.3.
 // Đề đã sửa vẫn có thể mang ID cũ, nên phải so sánh cả nội dung.
 const legacySamples = new Map([
@@ -511,36 +509,6 @@ function isLegacySample(quiz) {
   return !!expected && !quiz.isCustom && !quiz.updatedAt && legacyQuizFingerprint(quiz) === expected;
 }
 
-function loadQuizzes() {
-  let raw;
-  try {
-    raw = localStorage.getItem(STORAGE_KEYS.QUIZZES) ?? localStorage.getItem(STORAGE_KEYS.QUIZZES_LEGACY);
-    const stored = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(stored)) throw new Error("Thư viện không đúng định dạng.");
-    const readable = stored.filter(quiz => Array.isArray(quiz?.questions));
-    if (readable.length !== stored.length) {
-      unreadableLibrary = raw;
-      showToast("Một số đề hỏng cấu trúc. Dữ liệu gốc sẽ được sao lưu khi ghi thư viện.", "warning");
-    }
-    // Chỉ dọn một lần để không xóa lại đề người dùng chủ động nhập sau này.
-    const firstLoad = !localStorage.getItem(STORAGE_KEYS.SAMPLES_REMOVED);
-    const kept = firstLoad ? readable.filter(quiz => !isLegacySample(quiz)) : readable;
-    AppState.quizzes = normalizeQuizLibrary(kept);
-    if (firstLoad && (kept.length === readable.length || saveQuizzes())) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.SAMPLES_REMOVED, "1");
-      } catch (err) {
-        console.warn("Không thể lưu trạng thái dọn đề mẫu.", err);
-      }
-    }
-  } catch (e) {
-    console.error("Lỗi đọc dữ liệu từ localStorage", e);
-    unreadableLibrary = raw;
-    showToast("Không đọc được thư viện. Dữ liệu gốc sẽ được sao lưu trước khi ghi.", "warning");
-    AppState.quizzes = [];
-  }
-}
-
 // Nhập từng bộ đề với ID riêng để các nút sửa/xóa luôn trỏ đúng bản ghi.
 function normalizeQuizLibrary(quizzes, existing = []) {
   if (!Array.isArray(quizzes)) throw new Error("Thư viện đề không hợp lệ.");
@@ -560,23 +528,6 @@ function normalizeQuizLibrary(quizzes, existing = []) {
       timeLimit: Number(quiz.timeLimit) > 0 ? Number(quiz.timeLimit) : 15
     };
   });
-}
-
-// Chỉ thay dữ liệu đang hiển thị khi trình duyệt đã ghi thành công.
-function saveQuizzes(nextQuizzes = AppState.quizzes) {
-  try {
-    if (unreadableLibrary) {
-      localStorage.setItem(STORAGE_KEYS.QUIZZES + "_recovery_" + Date.now(), unreadableLibrary);
-      unreadableLibrary = null;
-    }
-    localStorage.setItem(STORAGE_KEYS.QUIZZES, JSON.stringify(nextQuizzes));
-    AppState.quizzes = nextQuizzes;
-    return true;
-  } catch (e) {
-    console.error("Lỗi lưu localStorage", e);
-    showToast("Chưa lưu được đề. Hãy kiểm tra dung lượng và quyền lưu trữ của trình duyệt.", "danger");
-    return false;
-  }
 }
 
 function initFullscreen() {
@@ -715,6 +666,12 @@ function renderDashboard() {
   const total = document.getElementById("quiz-count");
   if (total.textContent !== String(filtered.length)) total.textContent = filtered.length;
   if (!filtered.length) {
+    if (!quizCollection.items && quizCollection.error) {
+      total.textContent = "–";
+      container.innerHTML = '<div class="library-empty"><h3>Chưa mở được thư viện</h3><p></p></div>';
+      container.querySelector("p").textContent = storageReason(quizCollection.error);
+      return;
+    }
     const hasQuizzes = AppState.quizzes.length > 0;
     if (container.querySelector(hasQuizzes ? '[data-action="reset"]' : '[data-action="create"]')) return;
     container.innerHTML = `
@@ -892,12 +849,12 @@ function closeDeleteQuizModal() {
 }
 
 // Thực hiện xóa bộ đề thi khi người dùng bấm xác nhận
-function confirmDeleteQuizAction() {
+async function confirmDeleteQuizAction() {
   if (!targetDeleteQuizId) return;
   const quiz = AppState.quizzes.find(q => String(q.id) === String(targetDeleteQuizId));
   const title = quiz ? quiz.title : "Bộ đề";
 
-  if (!saveQuizzes(AppState.quizzes.filter(q => String(q.id) !== String(targetDeleteQuizId)))) return;
+  if (!await saveQuizzes(AppState.quizzes.filter(q => String(q.id) !== String(targetDeleteQuizId)))) return;
   closeDeleteQuizModal();
   renderDashboard();
   showToast(`Đã xóa “${title}”.`, "success");
@@ -910,13 +867,13 @@ function deleteQuiz(quizId, event) {
 }
 
 // Xóa tất cả đề thi trong danh sách
-function deleteAllQuizzes() {
+async function deleteAllQuizzes() {
   if (!AppState.quizzes || AppState.quizzes.length === 0) {
     showToast("Thư viện hiện tại chưa có đề thi nào để xóa!", "warning");
     return;
   }
   if (confirm("Xóa tất cả đề trong thư viện? Bạn không thể hoàn tác thao tác này.")) {
-    if (!saveQuizzes([])) return;
+    if (!await saveQuizzes([])) return;
     renderDashboard();
     showToast("Đã xóa sạch tất cả đề thi trong thư viện!", "success");
   }

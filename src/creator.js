@@ -539,7 +539,7 @@ function syncEditQuestionsFromRawText() {
   }
 }
 
-function saveEditedQuiz(saveAsCopy = false) {
+async function saveEditedQuiz(saveAsCopy = false) {
   const titleInput = document.getElementById("edit-quiz-title");
   const catInput = document.getElementById("edit-quiz-category");
   const timeInput = document.getElementById("edit-quiz-time");
@@ -590,7 +590,7 @@ function saveEditedQuiz(saveAsCopy = false) {
   } else {
     nextQuizzes[quizIndex] = { ...nextQuizzes[quizIndex], ...changes };
   }
-  if (!saveQuizzes(nextQuizzes)) return;
+  if (!await saveQuizzes(nextQuizzes, nextQuizzes[saveAsCopy ? 0 : quizIndex])) return;
   renderDashboard();
   switchView("view-dashboard");
   showToast(saveAsCopy

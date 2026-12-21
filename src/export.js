@@ -2,28 +2,18 @@
 // 12. EXPORT & IMPORT DATA
 // =============================================================================
 
+function downloadQuizJson(data, name) {
+  downloadBlob(new Blob([JSON.stringify(data)], { type: "application/json" }), name);
+}
+
 function exportAllQuizzes() {
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(AppState.quizzes, null, 2));
-  const downloadAnchor = document.createElement("a");
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", `PDC Quiz Backup ${new Date().toISOString().slice(0, 10)}.json`);
-  document.body.appendChild(downloadAnchor);
-  downloadAnchor.click();
-  downloadAnchor.remove();
-  showToast("Đã sao lưu tất cả đề thi về máy!", "success");
+  if (!quizCollection.items) return showToast("Chưa đọc được thư viện để sao lưu.", "warning");
+  downloadQuizJson(AppState.quizzes, "PDC Quiz Backup " + new Date().toISOString().slice(0, 10) + ".json");
 }
 
 function exportSingleQuiz(quizId) {
   const quiz = AppState.quizzes.find(q => q.id === quizId);
-  if (!quiz) return;
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(quiz, null, 2));
-  const downloadAnchor = document.createElement("a");
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", `${quiz.title.replace(/[^\w\s-]/gi, '_')}.json`);
-  document.body.appendChild(downloadAnchor);
-  downloadAnchor.click();
-  downloadAnchor.remove();
-  showToast(`Đã xuất đề "${quiz.title}"!`, "success");
+  if (quiz) downloadQuizJson(quiz, quiz.title.replace(/[^\w\s-]/g, "_") + ".json");
 }
 
 function openImageZoom(src) {
@@ -424,7 +414,7 @@ function generateMultiCodeVariants(quiz, count, startCode, shuffleQ, shuffleOpts
   return variants;
 }
 
-function saveMultiCodeToLibrary() {
+async function saveMultiCodeToLibrary() {
   const quiz = AppState.activeMultiCodeQuiz;
   if (!quiz || !quiz.questions || quiz.questions.length === 0) {
     showToast("Không có câu hỏi để tạo mã đề!", "warning");
@@ -447,7 +437,7 @@ function saveMultiCodeToLibrary() {
       createdAt: new Date().toISOString()
   }));
 
-  if (!saveQuizzes([...newQuizzes, ...AppState.quizzes])) return;
+  if (!await saveQuizzes([...newQuizzes, ...AppState.quizzes], newQuizzes)) return;
   renderDashboard();
   closeMultiCodeModal();
   showToast(`Đã tạo và lưu thành công ${count} mã đề thi vào Thư viện!`, "success");

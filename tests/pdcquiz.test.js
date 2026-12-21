@@ -41,7 +41,8 @@ function boot(library = testLibrary, data = new Map(), ctx = vm.createContext({}
     return elements.get(id);
   }
   Object.assign(ctx, {
-    window: {}, document: {
+    crypto: require("node:crypto").webcrypto, window: {}, document: {
+      body: { setAttribute() {}, removeAttribute() {} },
       addEventListener() {}, getElementById: element, querySelectorAll: () => [],
       querySelector: () => null
     },
@@ -51,7 +52,33 @@ function boot(library = testLibrary, data = new Map(), ctx = vm.createContext({}
   });
   app.runInContext(ctx);
   const run = code => vm.runInContext(code, ctx);
-  run("showToast = playSound = renderDashboard = switchView = renderReviewList = () => {}; loadQuizzes()");
+  // Model the transaction boundary here. Browser tests cover the real IndexedDB requests.
+  const stores = new Map();
+  const store = name => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const values = stores.get(name);
+    return {
+      put(value, key) { values.set(key, structuredClone(value)); },
+      add(value, key) { assert.ok(!values.has(key)); values.set(key, value); },
+      getAll() { return { result: Array.from(values.values(), value => structuredClone(value)) }; },
+      delete(key) { values.delete(key); },
+      count() { return { result: values.size }; }
+    };
+  };
+  ctx.transaction = async (_, name, mode, start) => {
+    if (ctx.failWrite && mode === "readwrite") throw new Error("quota");
+    return start(stores.get("index")?.get(name), store(name), store("index"), store("recovery"));
+  };
+  run(`
+    showToast = playSound = renderDashboard = switchView = renderReviewList = offerDraftDownload = () => {};
+    libraryTransaction = transaction;
+    openLibraryDatabase = async () => ({});
+    for (const collection of [quizCollection, mistakeCollection]) {
+      const legacy = readLegacyCollection(collection);
+      Object.assign(collection, {db: {}, legacy, items: legacy.items});
+    }
+    AppState.quizzes = quizCollection.items;
+  `);
   return { ctx, data, run, element, state: run("AppState") };
 }
 
@@ -262,16 +289,16 @@ test("Custom colors and glass support both endpoints and ignore invalid saved va
   }
 });
 
-test("First launch and unreadable storage never create example quizzes", () => {
+test("First launch and unreadable storage never create example quizzes", async () => {
   const {ctx, state, data} = boot(null);
   assert.equal(state.quizzes.length, 0);
   data.set(quizKey, "broken");
-  ctx.loadQuizzes();
+  await ctx.loadQuizzes();
   assert.equal(state.quizzes.length, 0);
   assert.equal(data.get(quizKey), "broken");
 });
 
-test("Cleanup matches full content, preserves edits, and runs only once", () => {
+test("Cleanup matches full content, preserves edits, and runs only once", async () => {
   const old = {...testLibrary[0], id: "quiz-tinhoc-01", isCustom: false};
   const {ctx, state, data, run} = boot([old]);
   assert.equal(state.quizzes.length, 1);
@@ -279,15 +306,15 @@ test("Cleanup matches full content, preserves edits, and runs only once", () => 
   run('legacySamples.set("quiz-tinhoc-01", legacyQuizFingerprint(AppState.quizzes[0]))');
   data.delete("pdcquiz_samples_removed_v1");
   data.set(quizKey, JSON.stringify([old, {...old, title: "Edited"}, testLibrary[1]]));
-  ctx.loadQuizzes();
-  assert.deepEqual(JSON.parse(data.get(quizKey)).map(q => q.title), ["Edited", "Test 1"]);
-  ctx.saveQuizzes([old]);
-  ctx.loadQuizzes();
+  await ctx.loadQuizzes();
+  assert.deepEqual(Array.from(state.quizzes, q => q.title), ["Edited", "Test 1"]);
+  assert.ok(await ctx.saveQuizzes([old]));
+  await ctx.loadQuizzes();
   assert.equal(state.quizzes.length, 1);
 
 });
 
-test("Missing and contradictory keys cannot become A or be saved as correct", () => {
+test("Missing and contradictory keys cannot become A or be saved as correct", async () => {
   const { ctx, element, state } = boot();
   const rawInputs = [question, question + "\nGiải thích: 3", correct + "\nĐáp án: A",
     correct.replace("A.", "*A."), question + "\nĐáp án: A, B", question + "\nĐáp án: D"];
@@ -299,7 +326,7 @@ test("Missing and contradictory keys cannot become A or be saved as correct", ()
     assert.ok(ctx.validateQuizQuestions([q]));
     assert.doesNotMatch(ctx.convertQuestionsToSmartText([q]), /\*[A-H]\./);
     element("smart-text-input").value = raw;
-    assert.equal(ctx.saveCurrentQuiz(), null);
+    assert.equal(await ctx.saveCurrentQuiz(), null);
   }
   assert.equal(state.quizzes.length, 3);
   assert.ok(ctx.validateQuizQuestions([{ text: "?", options: ["a", "b"], correctIndex: 0, hasValidAnswer: false }]));
@@ -360,6 +387,37 @@ test("Text keys, inline options, numeric answers and separate answer tables", ()
   assert.equal(parse(two.replace("A. 3", "*A. 3") + "1B 7A")[0].hasConflictingAnswers, true);
 });
 
+test("Failed migration preserves source bytes and retries without resurrecting deleted rows", async () => {
+  const {ctx, state, data} = boot();
+  const initial = data.get(quizKey);
+  ctx.failWrite = true;
+  await ctx.loadQuizzes();
+  assert.equal(data.get(quizKey), initial);
+  assert.equal(state.quizzes.length, 3);
+  assert.equal(await ctx.saveQuizzes([]), false);
+  assert.equal(state.quizzes.length, 3);
+  ctx.failWrite = false;
+  await ctx.loadQuizzes();
+  assert.equal(data.get(quizKey), "[]");
+  assert.ok(await ctx.saveQuizzes([]));
+  data.set(quizKey, initial);
+  await ctx.loadQuizzes();
+  assert.equal(state.quizzes.length, 0);
+});
+
+test("Word headings and X marks preserve only explicitly answered rows", async () => {
+  const {ctx, element} = boot();
+  const {wordFixture} = require("./word-layout.cjs");
+  for (const missing of [0, 1, 46, 84, 94]) {
+    await ctx.parseDocxFile(await wordFixture(missing));
+    const result = ctx.parseRawQuestions(element("smart-text-input").value);
+    assert.equal(result.questions.length, 94);
+    assert.equal(result.questions.filter(q => q.image).length, 38);
+    assert.deepEqual(Array.from(result.issues, item => item.number), missing ? [missing] : []);
+    result.questions.forEach((q,i) => assert.equal(q.correctIndex, i+1 === missing ? -1 : (i+1)%4));
+  }
+});
+
 test("Real DOCX fixture keeps image and marked answers with and without labels", async () => {
   const { ctx, element } = boot();
   const file = read("tests/word-import.fixture.docx");
@@ -402,39 +460,42 @@ test("Shuffling preserves answer text and invalid starting codes are rejected", 
   }
 });
 
-test("Editing and copying survive reload, quota failure keeps the original", () => {
-  const { ctx, state, run, element, data } = boot();
+test("Editing and copying survive reload, quota failure keeps the original", async () => {
+  const { ctx, state, run, element } = boot();
   const original = state.quizzes[0];
   run("AppState.currentEditingQuizId = AppState.quizzes[0].id; editQuizQuestionsList = AppState.quizzes[0].questions");
   element("edit-quiz-title").value = "Revised";
   element("edit-quiz-time").value = "20";
-  ctx.saveEditedQuiz(false);
-  assert.equal(JSON.parse(data.get(quizKey))[0].title, "Revised");
-  ctx.saveEditedQuiz(true);
-  ctx.loadQuizzes();
+  await ctx.saveEditedQuiz(false);
+  await ctx.loadQuizzes();
+  assert.equal(state.quizzes[0].title, "Revised");
+  await ctx.saveEditedQuiz(true);
+  await ctx.loadQuizzes();
   assert.equal(state.quizzes.length, 4);
   assert.notEqual(state.quizzes[0].id, original.id);
   assert.equal(state.quizzes[1].id, original.id);
   element("edit-quiz-title").value = "Not saved";
-  ctx.localStorage.setItem = () => { throw new Error("quota"); };
-  ctx.saveEditedQuiz(false);
-  ctx.saveEditedQuiz(true);
+  ctx.failWrite = true;
+  await ctx.saveEditedQuiz(false);
+  await ctx.saveEditedQuiz(true);
   assert.equal(state.quizzes[1].title, "Revised");
   assert.equal(state.quizzes.length, 4);
 });
 
-test("Loading old backups keeps good quizzes and resolves repeated IDs", () => {
+test("Loading old backups keeps good quizzes and resolves repeated IDs", async () => {
   const { ctx, state, data } = boot();
   const quiz = state.quizzes[0];
   data.set(quizKey, JSON.stringify([quiz, null, { ...quiz, title: "" }]));
-  ctx.loadQuizzes();
+  await ctx.loadQuizzes();
   assert.equal(state.quizzes[0].title, quiz.title);
   assert.notEqual(state.quizzes[1].id, quiz.id);
-  assert.ok(ctx.saveQuizzes());
-  assert.ok([...data.keys()].some(key => key.startsWith(quizKey + "_recovery_")));
+  assert.ok(await ctx.saveQuizzes(state.quizzes));
+  assert.equal(JSON.parse(data.get(quizKey))[1], null);
+  await ctx.loadQuizzes();
+  assert.equal(state.quizzes.length, 2);
 });
 
-test("Scoring, retry and vault distinguish wrong from unanswered", () => {
+test("Scoring, retry and vault distinguish wrong from unanswered", async () => {
   const { ctx, state, run } = boot();
   const questions = state.quizzes[0].questions.slice(0, 3);
   state.session.questions = questions;
@@ -445,6 +506,7 @@ test("Scoring, retry and vault distinguish wrong from unanswered", () => {
   const [result] = ctx.getQuizHistory();
   assert.deepEqual([result.correctCount, result.wrongCount, result.skippedCount, result.score10], [1, 1, 1, 3.3]);
   assert.equal(ctx.document.getElementById("view-result").style["--score-progress"], "33%");
+  await run("vaultWrites");
   assert.equal(ctx.getMistakeVault().length, 1);
   run("initRunnerSession = config => { AppState.session = config; }");
   ctx.retryWrongQuestions();
@@ -505,20 +567,20 @@ test("Offline mixing uses only matching questions from the user's library", () =
   assert.equal(boot(null).ctx.generateOfflineQuestions("", 5), "");
 });
 
-test("Malformed history and vault rows are isolated and backed up before replacement", () => {
+test("Malformed history and vault rows are isolated and backed up before replacement", async () => {
   const {ctx, data} = boot();
   const history = "pdcquiz_history_v1", vault = "pdcquiz_mistake_vault_v3";
   data.set(history, '[null,{"score":8},false]');
   data.set(vault, '[null,{"text":"x"}]');
   assert.equal(ctx.getQuizHistory().length, 1);
+  await ctx.loadQuizzes();
   assert.equal(ctx.getMistakeVault().length, 0);
   ctx.saveQuizHistory({score10: 7, percent: 70});
-  ctx.saveMistakeVault([]);
+  assert.ok(await ctx.changeMistakes(() => []));
   assert.equal(ctx.getQuizHistory().length, 2);
-  for (const key of [history, vault]) {
-    const backup = [...data.keys()].find(k => k.startsWith(key + "_recovery_"));
-    assert.equal(data.get(backup), key === history ? '[null,{"score":8},false]' : '[null,{"text":"x"}]');
-  }
+  assert.equal(data.get(vault), '[null,{"text":"x"}]');
+  const backup = [...data.keys()].find(k => k.startsWith(history + "_recovery_"));
+  assert.equal(data.get(backup), '[null,{"score":8},false]');
 });
 
 test("Storage errors keep the original records, including when there is no room for a backup", () => {

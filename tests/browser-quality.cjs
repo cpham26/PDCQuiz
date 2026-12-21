@@ -12,6 +12,7 @@ async function checkCache(page) {
 
 async function checkInteractions(page) {
   await page.reload();
+  await page.evaluate(() => libraryReady);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const result = await page.evaluate(async () => {
     const element = selector => document.querySelector(selector);

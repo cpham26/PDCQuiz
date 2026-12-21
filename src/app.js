@@ -6,8 +6,8 @@ document.addEventListener("DOMContentLoaded", () => {
   Appearance.init();
   initFullscreen();
   PdcUI.init();
-  loadQuizzes();
-  renderDashboard();
+  document.body.inert = true;
+  libraryReady = loadQuizzes().finally(() => { document.body.inert = false; });
   setupAiImageOcr();
 
   // 2. Navigation & Theme
@@ -715,7 +715,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 9. Keyboard Shortcuts for power users
   window.addEventListener("keydown", (e) => {
-    if (document.getElementById("appearance-panel").open || document.querySelector(".modal-backdrop.open, .action-sheet:not([hidden]):not([inert]), #view-runner [aria-expanded=true][aria-controls]")) return;
+    if (document.body.inert || document.querySelector(".storage-warning[open]") || document.getElementById("appearance-panel").open || document.querySelector(".modal-backdrop.open, .action-sheet:not([hidden]):not([inert]), #view-runner [aria-expanded=true][aria-controls]")) return;
     if (e.isComposing || (e.repeat && !["ArrowLeft", "ArrowRight"].includes(e.key))) return;
     // Ignore when typing in inputs/textareas/contenteditables
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.("input, textarea, select") || e.target.isContentEditable) return;

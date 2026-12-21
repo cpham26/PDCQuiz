@@ -46,6 +46,7 @@ async function smoke(files, { direct = false } = {}) {
       if (res.url().startsWith(url) && !res.ok()) errors.push(res.status() + " " + res.url());
     });
     await page.goto(url);
+    await page.evaluate(() => libraryReady);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     const session = await context.newCDPSession(page);
     const { installabilityErrors } = await session.send("Page.getInstallabilityErrors");
@@ -75,6 +76,7 @@ async function smoke(files, { direct = false } = {}) {
     await context.setOffline(true);
     server = null;
     await page.goto(new URL(manifest.start_url, url).href);
+    await page.evaluate(() => libraryReady);
     await page.locator(".quiz-card").waitFor();
     assert.ok(await page.evaluate(async () => {
       const src = new URL(document.querySelector('script[src*="appearance.js"]').src);
@@ -116,6 +118,7 @@ async function smoke(files, { direct = false } = {}) {
     await page.locator('[data-action="reset"]').click();
     await page.locator('[data-layout="list"]').click();
     await page.reload();
+    await page.evaluate(() => libraryReady);
     await page.locator(".as-list .quiz-card").waitFor();
     await page.locator('[data-layout="grid"]').click();
     const menuButton = page.locator('[aria-controls="library-menu"]');
@@ -132,6 +135,7 @@ async function smoke(files, { direct = false } = {}) {
     await page.locator("#solid-controls").check();
     await page.keyboard.press("Escape");
     await page.reload();
+    await page.evaluate(() => libraryReady);
     assert.ok(await page.evaluate(() => document.documentElement.hasAttribute("data-solid")));
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.locator('html[data-theme="dark"]').waitFor();
@@ -144,12 +148,14 @@ async function smoke(files, { direct = false } = {}) {
     await page.locator(".option-btn").first().click();
     assert.equal(await page.locator("#palette-progress-badge").innerText(), "1 / 1");
     await page.reload();
+    await page.evaluate(() => libraryReady);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.locator('.quiz-card [data-mode="FLASHCARD"]').click();
     await page.locator("#btn-start-quiz-now").click();
     await page.locator("#flashcard-element").click();
     await page.locator("#flashcard-element.flipped").waitFor();
     await page.reload();
+    await page.evaluate(() => libraryReady);
     const result = await page.evaluate(async bytes => {
       await parsePdfFile(Uint8Array.from(bytes).buffer, "PDC Quiz.pdf");
       const text = document.getElementById("smart-text-input").value;
@@ -158,6 +164,8 @@ async function smoke(files, { direct = false } = {}) {
     assert.deepEqual(result, [true, "vendor/pdf.worker.min.js", "3.10.2"]);
     await require("../tests/browser-quality.cjs").checkInteractions(page);
     await require("../tests/glass.cjs").checkGlass(page);
+    await require("../tests/storage.cjs").checkStorage(page);
+    await require("../tests/word-layout.cjs").checkWord(page);
     assert.deepEqual(errors, []);
     console.log("Browser OK · installability, offline restart, data, layout, search, keyboard, theme, exam, Flashcard, PDF and JSZip");
   } finally {

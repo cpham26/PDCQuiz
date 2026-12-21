@@ -214,20 +214,27 @@ function validMistake(item) {
     (item.wrongCount == null || Number.isFinite(item.wrongCount));
 }
 
+let vaultWrites = Promise.resolve();
+
 function getMistakeVault() {
-  return decodeRecords(readPreference(STORAGE_KEYS.MISTAKE_VAULT), validMistake).entries;
+  return mistakeCollection.items || [];
 }
 
-function saveMistakeVault(list) {
-  try {
-    saveRecords(STORAGE_KEYS.MISTAKE_VAULT, list, validMistake);
-    updateMistakeVaultBadge();
-    return true;
-  } catch (e) {
-    console.error("Lỗi khi lưu Sổ tay câu sai:", e);
-    showToast("Chưa lưu được thay đổi trong sổ tay câu sai.", "warning");
-    return false;
-  }
+// Derive each change from the last committed version, including rapid card flips.
+function changeMistakes(change) {
+  vaultWrites = vaultWrites.then(async () => {
+    try {
+      const next = change(getMistakeVault().slice());
+      await commitCollection(mistakeCollection, next);
+      updateMistakeVaultBadge();
+      if (document.querySelector("#modal-mistake-vault.open")) renderMistakeVaultModal();
+      return true;
+    } catch (error) {
+      showToast("Chưa lưu được sổ câu sai. " + storageReason(error), "warning");
+      return false;
+    }
+  });
+  return vaultWrites;
 }
 
 function updateMistakeVaultBadge() {
@@ -240,55 +247,57 @@ function updateMistakeVaultBadge() {
 
 function addMistakesToVault(wrongQuestions, sourceTitle = "") {
   if (!Array.isArray(wrongQuestions) || wrongQuestions.length === 0) return;
-  const current = getMistakeVault();
-
-  wrongQuestions.forEach(q => {
-    // Cùng đề bài có thể có hình hoặc đáp án khác nhau. Thứ tự phương án có thể đã bị đảo.
-    const existingIdx = current.findIndex(item =>
-      item.text.trim() === q.text.trim() &&
-      JSON.stringify(getQuestionImages(item)) === JSON.stringify(getQuestionImages(q)) &&
-      item.options[item.correctIndex] === q.options[q.correctIndex] &&
-      JSON.stringify([...item.options].sort()) === JSON.stringify([...q.options].sort())
-    );
-    if (existingIdx !== -1) {
-      current[existingIdx].wrongCount = (current[existingIdx].wrongCount || 1) + 1;
-      current[existingIdx].lastWrongTime = Date.now();
-      if (q.explanation && !current[existingIdx].explanation) {
-        current[existingIdx].explanation = q.explanation;
+  return changeMistakes(current => {
+    wrongQuestions.forEach(q => {
+      // Cùng đề bài có thể có hình hoặc đáp án khác nhau. Thứ tự phương án có thể đã bị đảo.
+      const images = getQuestionImages(q);
+      const samePictures = item => {
+        const stored = getQuestionImages(item);
+        return stored.length === images.length && stored.every((src, i) => images[i] === src);
+      };
+      const existingIdx = current.findIndex(item =>
+        item.text.trim() === q.text.trim() &&
+        samePictures(item) &&
+        item.options[item.correctIndex] === q.options[q.correctIndex] &&
+        JSON.stringify([...item.options].sort()) === JSON.stringify([...q.options].sort())
+      );
+      if (existingIdx !== -1) {
+        current[existingIdx] = { ...current[existingIdx] };
+        current[existingIdx].wrongCount = (current[existingIdx].wrongCount || 1) + 1;
+        current[existingIdx].lastWrongTime = Date.now();
+        if (q.explanation && !current[existingIdx].explanation) {
+          current[existingIdx].explanation = q.explanation;
+        }
+      } else {
+        current.push({
+          id: "mv_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6),
+          text: q.text,
+          options: [...q.options],
+          correctIndex: q.correctIndex,
+          explanation: q.explanation || "",
+          image: q.image || q.images?.[0] || null,
+          images: q.images?.length > 1 ? q.images : undefined,
+          sourceQuizTitle: sourceTitle,
+          wrongCount: 1,
+          lastWrongTime: Date.now()
+        });
       }
-    } else {
-      current.push({
-        id: "mv_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6),
-        text: q.text,
-        options: [...q.options],
-        correctIndex: q.correctIndex,
-        explanation: q.explanation || "",
-        image: q.image || null,
-        images: q.images?.length > 1 ? q.images : undefined,
-        sourceQuizTitle: sourceTitle,
-        wrongCount: 1,
-        lastWrongTime: Date.now()
-      });
-    }
-  });
+    });
 
-  saveMistakeVault(current);
+    return current;
+  });
 }
 
-function removeMistakeFromVault(itemId) {
-  const current = getMistakeVault();
-  const filtered = current.filter(item => item.id !== itemId);
-  if (!saveMistakeVault(filtered)) return;
-  renderMistakeVaultModal();
+async function removeMistakeFromVault(itemId) {
+  if (!await changeMistakes(list => list.filter(item => item.id !== itemId))) return;
   showToast("Đã gỡ câu hỏi khỏi sổ tay.", "info");
 }
 
-function clearMistakeVault() {
+async function clearMistakeVault() {
   const current = getMistakeVault();
   if (current.length === 0) return;
   if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ câu hỏi trong Sổ tay câu sai không?")) return;
-  if (!saveMistakeVault([])) return;
-  renderMistakeVaultModal();
+  if (!await changeMistakes(() => [])) return;
   showToast("Đã xóa các câu trong sổ tay.", "info");
 }
 
@@ -808,7 +817,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnReceivedStartExam) btnReceivedStartExam.addEventListener("click", () => startReceivedQuiz("EXAM"));
 
   // Check URL hash for shared quiz on startup
-  checkSharedQuizFromUrl();
+  libraryReady.then(checkSharedQuizFromUrl);
 
   window.addEventListener("hashchange", () => {
     if (window.location.hash.startsWith("#share=")) {

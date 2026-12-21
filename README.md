@@ -1,4 +1,4 @@
-# PDC Quiz v4.6.1
+# PDC Quiz v4.7.0
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -20,7 +20,7 @@ Dùng trình duyệt hiện đại có JavaScript và bộ nhớ trang web. Bạ
 
 ## Vị trí lưu dữ liệu
 
-Trình duyệt lưu đề, lịch sử, sổ câu sai, ghi chú, tùy chọn và khóa AI trong `localStorage` theo từng địa chỉ. Cache Storage giữ các tệp cần để chạy PWA. Thư mục dự án không chứa dữ liệu học tập. Hãy mở lại cùng trình duyệt, giao thức, tên miền và cổng. Với tệp mở trực tiếp, đổi đường dẫn có thể khiến trình duyệt dùng vùng lưu trữ khác.
+Trình duyệt lưu từng đề và từng mục sổ câu sai trong IndexedDB. Lịch sử, ghi chú, tùy chọn và khóa AI vẫn nằm trong `localStorage` theo từng địa chỉ. Cache Storage giữ các tệp cần để chạy PWA. Thư mục dự án không chứa dữ liệu học tập. Hãy mở lại cùng trình duyệt, giao thức, tên miền và cổng. Với tệp mở trực tiếp, đổi đường dẫn có thể khiến trình duyệt dùng vùng lưu trữ khác.
 
 Khi mở trực tiếp bằng `file://`, trình duyệt có thể tách dữ liệu theo đường dẫn. Hãy sao lưu thư viện trước khi di chuyển tệp. Cập nhật PWA trên cùng địa chỉ để giữ thư viện và lịch sử.
 
@@ -32,7 +32,7 @@ Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ
 
 1. Chọn **Tạo đề** để soạn từng câu hoặc dán văn bản. Chọn **Tải đề lên** để nhập tệp Word (`.docx`) hoặc PDF (`.pdf`).
 2. Mở **Cần kiểm tra** để xem số câu, dòng và nguyên nhân lỗi. Bấm **Sửa** để đến đúng dòng trong ô nhập. Danh sách cập nhật khi bạn sửa nội dung.
-3. Kiểm tra mỗi câu có nội dung, ít nhất hai phương án và đúng một đáp án. Bạn có thể lưu từ cả hai thẻ chỉnh sửa. Nếu trình duyệt hết dung lượng, bản nháp vẫn ở trên màn hình.
+3. Kiểm tra mỗi câu có nội dung, ít nhất hai phương án và đúng một đáp án. Bạn có thể lưu từ cả hai thẻ chỉnh sửa. Nếu trình duyệt hết dung lượng, bản nháp vẫn ở trên màn hình. Chọn **Tải bản JSON** trước khi đóng thẻ. Xem [kiểm tra lưu đề và nhập Word](docs/storage-4.7.0.md).
 
 | Nguồn | Cách nhận diện |
 | --- | --- |

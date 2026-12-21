@@ -1,5 +1,12 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.7.0
+
+- Lưu từng đề và từng mục sổ câu sai trong IndexedDB. Chuyển thư viện cũ trên cùng địa chỉ, giữ ID, lịch sử, ghi chú và dữ liệu ảnh.
+- Chờ hoàn tất giao dịch trước khi báo thành công. Chặn lưu lặp và ghi đè từ thẻ cũ. Khi lưu thất bại, giữ bản soạn và cho phép tải JSON có ảnh.
+- Nhận tiêu đề Word tách dòng, điểm số và dấu X đứng trước phương án. Hiển thị đúng câu còn thiếu đáp án để người dùng bổ sung.
+- Thêm [kiểm thử nhập và lưu đề nhiều ảnh](docs/storage-4.7.0.md) cho bản nguồn và ZIP ngoại tuyến.
+
 ## 4.6.1
 
 - Giảm chi phí lần đầu rê chuột trên nút tác vụ. Một dải sáng rộng 1 px di chuyển theo con trỏ, dùng chung giữa các nút và nằm ngoài phần chữ.

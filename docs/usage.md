@@ -18,6 +18,12 @@ Bấm biểu tượng bảng màu để mở **Giao diện**. Chọn **Hệ th�
 
 Khi thi thử, xem số câu đã trả lời bên trên danh sách câu hỏi. Với phím tắt đang bật, dùng A–D hoặc 1–4 để chọn đáp án, dùng phím mũi tên để đổi câu. Trước khi nộp, chọn **Làm tiếp** để quay lại các câu còn trống. Hết thời gian, ứng dụng sẽ tự nộp bài.
 
+## Nhập Word và lưu đề nhiều ảnh
+
+Trình đọc Word nhận tiêu đề đứng riêng như **Câu 1** hoặc **Câu 84 (1.2đ) :**. Dấu **X** đứng riêng trước nhãn phương án, ví dụ **X B. Lựa chọn 2**, đánh dấu đáp án đúng. Nếu thiếu dấu, chọn **Cần kiểm tra**, kiểm tra lại đề rồi thêm dấu sao trước phương án đúng.
+
+Khi nâng cấp, hãy đóng các thẻ cũ và mở lại cùng địa chỉ. Ứng dụng chuyển đề và sổ câu sai sang IndexedDB. Chờ thông báo lưu thành công trước khi đóng trang. Nếu gặp lỗi, chọn **Tải bản JSON** ngay để giữ bản soạn cùng ảnh. Kiểm tra tệp đã tải trước khi tải lại trang. Cho phép trang lưu dữ liệu hoặc giải phóng dung lượng trên thiết bị rồi chọn **Khôi phục từ JSON**. Nếu đã sửa ở thẻ khác, tải bản soạn về trước, mở lại thư viện và so sánh hai bản. Nhập JSON có thể tạo thêm một bản sao. Tránh xóa dữ liệu trang khi chưa sao lưu.
+
 ## Dữ liệu và kết nối
 
 Thư viện, lịch sử, ghi chú, cài đặt và khóa API được lưu trong trình duyệt theo từng địa chỉ. Khi đổi trình duyệt, tên miền, cổng hoặc vị trí tệp cục bộ, hãy sao lưu đề trước. JSON chỉ chuyển thư viện đề. Hãy giữ dữ liệu trang cũ nếu cần lịch sử và ghi chú.

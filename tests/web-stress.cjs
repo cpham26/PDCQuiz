@@ -83,6 +83,7 @@ async function run() {
     }
     const begin = await metrics();
     await page.goto(server.url);
+    await page.evaluate(() => libraryReady);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await log("start", begin);
     await page.evaluate(data => {
@@ -91,6 +92,7 @@ async function run() {
       localStorage.setItem("pdcquiz_auto_advance", "off");
     }, fixture(180, 300));
     await page.reload();
+    await page.evaluate(() => libraryReady);
     await page.waitForTimeout(1800);
     const first = await metrics();
     await page.waitForTimeout(2300);
@@ -146,6 +148,7 @@ async function run() {
     assert.equal(await page.evaluate(() => Object.keys(AppState.session.userAnswers).length), 40);
 
     await page.reload();
+    await page.evaluate(() => libraryReady);
     const before = await metrics();
     const result = await page.evaluate(async () => {
       const find = selector => document.querySelector(selector);
@@ -224,9 +227,11 @@ async function run() {
     for (let i = 0; i < 4; i++) {
       await ctx.setOffline(true);
       await page.goto(server.url + "?test=" + i);
+      await page.evaluate(() => libraryReady);
       assert.equal(await page.locator(".quiz-card").count(), 180);
       await ctx.setOffline(false);
       await page.reload();
+      await page.evaluate(() => libraryReady);
     }
     assert.equal(await page.locator(".quiz-card").count(), 180);
     console.log("Verified 20 simulated background cycles, resize and four reconnects");

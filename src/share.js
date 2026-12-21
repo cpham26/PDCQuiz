@@ -254,7 +254,7 @@ async function checkSharedQuizFromUrl() {
   }
 }
 
-function saveReceivedQuizToLibrary() {
+async function saveReceivedQuizToLibrary() {
   if (!receivedSharedQuiz) return;
   const quiz = receivedSharedQuiz;
   // Hai đề có cùng tiêu đề và số câu vẫn có thể khác nội dung hoặc đáp án.
@@ -268,7 +268,7 @@ function saveReceivedQuizToLibrary() {
         JSON.stringify(item.options) === JSON.stringify(received.options);
     }));
   if (!existing) {
-    if (!saveQuizzes([quiz, ...AppState.quizzes])) return;
+    if (!await saveQuizzes([quiz, ...AppState.quizzes], quiz)) return;
     renderDashboard();
     showToast(`Đã thêm bộ đề "${quiz.title}" vào thư viện.`, "success");
   } else {
@@ -280,8 +280,8 @@ function saveReceivedQuizToLibrary() {
   return existing?.id || quiz.id;
 }
 
-function startReceivedQuiz(mode = "EXAM") {
-  const targetId = saveReceivedQuizToLibrary();
+async function startReceivedQuiz(mode = "EXAM") {
+  const targetId = await saveReceivedQuizToLibrary();
   if (targetId) openSetupModal(targetId, mode);
 }
 

@@ -32,6 +32,11 @@
 - Tạo bản đồ khúc xạ theo hình dạng, chờ giải mã xong rồi mới dùng. Cập nhật kích thước khi bố cục đổi. Không đọc lại màn hình, tạo ảnh hay đo bố cục từng khung hình. Giữ vùng bấm cố định và dừng cập nhật khi nghỉ hoặc ẩn.
 - Kiểm tra lúc bắt đầu kéo, chuyển quyền nhận chạm từ nút con, hủy thao tác, đảo hướng, thay đổi kích thước, bật giảm chuyển động giữa chừng và khung cuối khi đóng menu. Đo trên ZIP bằng `node tests/web-stress.cjs` và `node tests/web-stress.cjs --glass`. Đối chiếu nhiều khung hình. Phân biệt kết quả mô phỏng với thiết bị thật.
 
+## Lưu đề và dữ liệu ảnh
+
+- Đợi `libraryReady` trước khi đọc đề. Thay bản ghi đã sửa bằng đối tượng mới. Giữ chỉ mục thứ tự, phiên bản và thay đổi bản ghi trong cùng giao dịch. Chỉ cập nhật giao diện sau `oncomplete`. Không xóa chỉ mục rỗng hoặc nhập lại dữ liệu cũ khi đọc IndexedDB lỗi.
+- Chạy thử với hồ sơ tạm, đề vượt hạn mức lưu chuỗi, ảnh trong đề và sổ câu sai, hủy giao dịch, thẻ cũ và tải JSON. Giữ nguyên ảnh. Không đưa đề thật vào kiểm thử.
+
 ## Kiểm soát chất lượng và hiệu năng
 
 - Ghi bước tái hiện, dữ liệu giả và mức độ trước khi sửa. Xử lý P0 (sai kết quả, treo, mất dữ liệu) trước P1 (nhấp nháy, chậm, lỗi tương tác), P2 (bố cục, trải nghiệm) và P3 (chi tiết). Kiểm thử lại đúng tình huống, luồng liên quan và bổ sung kiểm thử tự động khi có thể.

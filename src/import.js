@@ -54,18 +54,17 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     }
 
     // 1. Trích xuất bản đồ hình ảnh đính kèm từ word/_rels/document.xml.rels
-    const mediaMap = {};
+    const mediaMap = new Map();
     const relsFile = zip.file("word/_rels/document.xml.rels");
     if (relsFile) {
       const relsXml = await relsFile.async("text");
       if (!task.current()) return;
-      const relRegex = /<Relationship\s+[^>]*Id="([^"]+)"[^>]*Target="([^"]+)"/gi;
-      let rm;
-      while ((rm = relRegex.exec(relsXml)) !== null) {
-        let target = rm[2];
-        if (!target.startsWith("word/")) {
-          target = "word/" + target.replace(/^\.\.\//, "").replace(/^\//, "");
-        }
+      for (const [tag] of relsXml.matchAll(/<Relationship\b[^>]*>/gi)) {
+        const id = tag.match(/\bId="([^"]+)"/i)?.[1];
+        const path = tag.match(/\bTarget="([^"]+)"/i)?.[1];
+        if (!id || !path) continue;
+        const target = path.replace(/^\/?(?:word\/|\.\.\/)?/, "word/");
+        if (!/\.(png|jpe?g|gif|svg|webp|bmp|tiff?|emf|wmf)$/i.test(target)) continue;
         const mediaFile = zip.file(target);
         if (mediaFile) {
           const ext = target.split('.').pop().toLowerCase();
@@ -76,7 +75,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
           else if (ext === "webp") mime = "image/webp";
           const b64 = await mediaFile.async("base64");
           if (!task.current()) return;
-          mediaMap[rm[1]] = `data:${mime};base64,${b64}`;
+          mediaMap.set(id, `data:${mime};base64,${b64}`);
         }
       }
     }
@@ -99,7 +98,10 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
 
     const paragraphs = xmlText.match(pRegex) || [];
     const lines = [];
-    let detectedColoredOptionsCount = 0;
+    // Keep embedded data out of the editable text and the matching passes.
+    const images = new Map();
+    let heading = "";
+    const pendingImages = [];
     let detectedImagesCount = 0;
     let insideQuestion = false;
     let optionStyles = [];
@@ -109,7 +111,6 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
       for (const { index, marked } of optionStyles) {
         if (!uniform && marked && !/^[*+]/.test(lines[index])) {
           lines[index] = "*" + lines[index];
-          detectedColoredOptionsCount++;
         }
       }
       optionStyles = [];
@@ -119,8 +120,12 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
       // Kiểm tra xem đoạn văn này có chứa hình ảnh hay không
       const blipMatches = [...p.matchAll(/(?:r:embed|r:id)="([^"]+)"/gi)];
       for (const bm of blipMatches) {
-        if (mediaMap[bm[1]]) {
-          lines.push(`[HINHANH:${mediaMap[bm[1]]}]`);
+        if (mediaMap.has(bm[1])) {
+          const key = "word_img_" + images.size;
+          images.set(key, mediaMap.get(bm[1]));
+          const tag = "[HINHANH:" + key + "]";
+          if (heading) pendingImages.push(tag);
+          else lines.push(tag);
           detectedImagesCount++;
         }
       }
@@ -179,6 +184,24 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
         }
         fullText += run.text;
       }
+
+      // Some Word templates put the number, stem and drawing in separate paragraphs.
+      const number = fullText.trim().match(/^Câu\s*(\d+)\s*(?:\(\s*\d+(?:[.,]\d+)?\s*đ\s*\))?\s*[.:)]?$/i);
+      if (number) {
+        finishOptionGroup();
+        if (heading) lines.push(heading, ...pendingImages.splice(0));
+        heading = "Câu " + number[1] + ":";
+        insideQuestion = true;
+        continue;
+      }
+      if (heading) {
+        if (!fullText.trim()) continue;
+        lines.push(heading + " " + fullText.trim(), ...pendingImages.splice(0));
+        heading = "";
+        continue;
+      }
+      // A standalone X before a label marks that option. Keep run offsets intact.
+      fullText = fullText.replace(/^(\s*)X(?=\s+[A-H][.):])/u, "$1*");
 
       // Nhận diện xem trong dòng này có các lựa chọn A., B., C., D. hay không (hỗ trợ [A], (A), a., b..., 50a:, b Công nghệ)
       const optRegex = /(?:^|[\s\t]+)(?:\*|\+|\([xX]\)|\[[xX]\])?\s*(?:\d+[\.\/\-]?\s*)?(?:[\(\[]?([A-Ha-h])(?:[\.\)\:\/\]]|(?=\s+[A-ZÀ-Ỹa-zà-ỹ])))\s*/g;
@@ -242,13 +265,13 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
         let prefix = '';
         if (hasSpecialChar && !isQuestionLine && insideQuestion && trimmed && !trimmed.startsWith("*")) {
           prefix = '*';
-          detectedColoredOptionsCount++;
         }
         lines.push(`${prefix}${trimmed}`);
       }
     }
 
     finishOptionGroup();
+    if (heading) lines.push(heading, ...pendingImages);
     let extractedText = lines.join("\n");
     if (entries.size) {
       const blocks = splitIntoQuestionBlocks(smartPreprocessExamText(extractedText).split("\n"));
@@ -275,6 +298,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     const textarea = document.getElementById("smart-text-input");
     if (textarea) {
       pdfImageRegistry.clear();
+      for (const [key, image] of images) pdfImageRegistry.set(key, image);
       textarea.value = extractedText;
 
       // Chuyển sang tab Dán văn bản nhanh để người dùng xem preview
@@ -290,11 +314,11 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
 
       const parsed = parseRawQuestions(extractedText);
       refreshSmartParsePreview(parsed);
-      let toastMsg = `Đã đọc file Word! Nhận diện ${parsed.totalCount} câu hỏi (${detectedImagesCount} hình ảnh, ${detectedColoredOptionsCount} đáp án tô màu).`;
+      let toastMsg = "Đã đọc " + parsed.totalCount + " câu, " + detectedImagesCount + " ảnh. Có " + parsed.validCount + " câu hợp lệ.";
       if (sepApplied) {
         toastMsg += ` Tự động ghép ${sepResult.appliedCount} đáp án từ bảng đáp án riêng!`;
       }
-      showToast(toastMsg, "success");
+      showToast(toastMsg, parsed.issues.length ? "warning" : "success");
     }
   } catch (error) {
     if (!task.current()) return;
@@ -785,7 +809,7 @@ function handleFileUpload(file) {
     task.finish();
   };
   reader.onloadend = () => task.finish();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
     if (!task.current()) return;
     const content = e.target.result;
 
@@ -796,7 +820,7 @@ function handleFileUpload(file) {
         if (!incoming.length) throw new Error("Tệp trống.");
         // Cho phép khôi phục đề cũ thiếu đáp án để sửa, nhưng chặn làm bài đến khi sửa xong.
         const incomplete = incoming.filter(quiz => validateQuizQuestions(quiz.questions));
-        if (!saveQuizzes([...incoming, ...AppState.quizzes])) return;
+        if (!await saveQuizzes([...incoming, ...AppState.quizzes])) return;
         if (incomplete.length) {
           showToast(`Đã nhập ${incoming.length} đề. Cần chỉnh sửa ${incomplete.length} đề chưa hợp lệ trước khi làm bài.`, "warning");
         } else {
@@ -826,7 +850,12 @@ function handleFileUpload(file) {
 }
 
 // Trình tạo đề luôn tạo bản ghi mới. Cập nhật đề cũ thuộc về saveEditedQuiz.
-function saveCurrentQuiz(autoStart = false, saveAsCopy = false) {
+async function saveCurrentQuiz(autoStart = false, saveAsCopy = false) {
+  if (libraryBusy) return null;
+  if (draftTask) {
+    showToast("Hãy chờ xử lý đề xong rồi lưu.", "warning");
+    return null;
+  }
   const title = (document.getElementById("input-quiz-title").value || "").trim();
   const category = (document.getElementById("input-quiz-category").value || "").trim() || "Chung";
   const timeLimit = Number(document.getElementById("input-quiz-time").value || 15);
@@ -872,7 +901,7 @@ function saveCurrentQuiz(autoStart = false, saveAsCopy = false) {
     isCustom: true,
     questions
   };
-  if (!saveQuizzes([newQuiz, ...AppState.quizzes])) return null;
+  if (!await saveQuizzes([newQuiz, ...AppState.quizzes], newQuiz)) return null;
   showToast(`Đã lưu "${newQuiz.title}" (${questions.length} câu).`, "success");
 
   // Đặt lại sạch sẽ form tạo đề như lúc reload trang web
