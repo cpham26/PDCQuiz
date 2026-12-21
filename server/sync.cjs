@@ -10,7 +10,11 @@ const partSize = 3000000;
 const rawLimit = 80000000;
 const sessionKey = "__Host-pdc-session";
 const challengeKey = "__Host-pdc-login";
-const sessionSeconds = 7200;
+const day = 86400000;
+const sessionLifetime = 365 * day;
+const renewalWindow = sessionLifetime - 30 * day;
+// Blob expiry is housekeeping only. The signed deadline and live record enforce access.
+const sessionTtlDays = 370;
 
 class Problem extends Error {
   constructor(status) { super(); this.status = status; }
@@ -179,10 +183,34 @@ function createHandler(env, store, keys) {
     if (Number(exp) <= Date.now() || !timingSafeEqual(Buffer.from(mac), Buffer.from(sign(key + id + exp)))) return null;
     return { id, exp: Number(exp) };
   }
-  function issue(key, id, seconds) {
-    const exp = Date.now() + seconds * 1000;
+  function issue(key, id, seconds, exp = Date.now() + seconds * 1000) {
     const value = seconds ? id + "." + exp + "." + sign(key + id + exp) : "";
     return key + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + seconds;
+  }
+  const sessionPath = id => "sessions/" + hash(id);
+  const binding = id => hash("tab:" + id);
+  function sessionCookie(id, until) {
+    return issue(sessionKey,id,Math.max(0,Math.floor((until-Date.now())/1000)),until);
+  }
+  function readAccount(ticket,record) {
+    if (!ticket || !record || ticket.exp <= Date.now()) return null;
+    const account = JSON.parse(record.bytes);
+    ensure(/^[a-f0-9]{64}$/.test(account.owner),401);
+    // Legacy records have no renewable deadline. Honor only the original short ticket.
+    if (account.until === undefined) return ticket.exp-Date.now() <= 7200000 ? account : null;
+    return Number.isSafeInteger(account.until) && ticket.exp <= account.until ? account : null;
+  }
+  async function refresh(ticket,record,account) {
+    if (!account.until || account.until-Date.now() > renewalWindow) return account;
+    ensure(record.etag,503);
+    const updated = {...account,until:Date.now()+sessionLifetime};
+    try {
+      // Never create a record here. A concurrent logout must win, even across instances.
+      await store.write(sessionPath(ticket.id),Buffer.from(JSON.stringify(updated)),
+        {ttlDays:sessionTtlDays,ifMatch:record.etag,allowOverwrite:true});
+    } catch { /* Re-read even on timeout. Never discard a still-valid session. */ }
+    // A concurrent renewal may have won or the session may now be revoked.
+    return readAccount(ticket,await store.read(sessionPath(ticket.id)));
   }
   return async function sync(req, res) {
     res.setHeader("Cache-Control", "private, no-store, max-age=0");
@@ -239,14 +267,18 @@ function createHandler(env, store, keys) {
           {value:page.cursor,mac:sign("page:"+page.cursor)} : null});
       }
       const ticket = cookie(req, sessionKey);
-      const sessionPath = id => "sessions/" + hash(id);
-      const binding = id => hash("tab:" + id);
       if (ticket && action !== "logout") limit("ticket:" + ticket.id, 45);
       const record = ticket && await store.read(sessionPath(ticket.id));
-      const session = record && JSON.parse(record.bytes);
-      if (session) ensure(/^[a-f0-9]{64}$/.test(session.owner), 401);
+      const session = readAccount(ticket,record);
       if (action === "status") {
-        return reply(session ? { account: session.label, picture:session.picture, initials:session.initials, binding: binding(ticket.id), expires: ticket.exp } : { client });
+        if (!session) return reply({client});
+        if (body.binding !== undefined) ensure(body.binding === binding(ticket.id),401);
+        const current = await refresh(ticket,record,session);
+        if (!current) return reply({client});
+        const expires = current.until || ticket.exp;
+        if (expires > ticket.exp) res.setHeader("Set-Cookie",sessionCookie(ticket.id,expires));
+        return reply({account:current.label,picture:current.picture,initials:current.initials,
+          binding:binding(ticket.id),expires,renewable:!!current.until});
       }
       if (action === "challenge") {
         ensure(!session, 409);
@@ -265,16 +297,19 @@ function createHandler(env, store, keys) {
         await store.write("used/" + hash(challenge.id), Buffer.from("1"), { ttlDays: 1, allowOverwrite: false });
         await reserve(store,account.owner,"login");
         const id = random();
-        await store.write(sessionPath(id), Buffer.from(JSON.stringify(account)), { ttlDays: 1 });
-        res.setHeader("Set-Cookie", [issue(challengeKey, "", 0), issue(sessionKey, id, sessionSeconds)]);
+        const until = Date.now()+sessionLifetime;
+        await store.write(sessionPath(id), Buffer.from(JSON.stringify({...account,until})),
+          {ttlDays:sessionTtlDays,allowOverwrite:false});
+        res.setHeader("Set-Cookie", [issue(challengeKey, "", 0), sessionCookie(id,until)]);
         return reply({ ok: true });
       }
-      ensure(session && body.binding === binding(ticket.id), 401);
+      ensure(ticket && body.binding === binding(ticket.id),401);
       if (action === "logout") {
-        await store.remove([sessionPath(ticket.id)]);
+        if (record) await store.remove([sessionPath(ticket.id)]);
         res.setHeader("Set-Cookie", [issue(sessionKey, "", 0), issue(challengeKey, "", 0)]);
         return reply({ ok: true });
       }
+      ensure(session,401);
       const root = "accounts/" + session.owner + "/";
       const library = root + "library";
       const part = i => root + "pending/" + i;

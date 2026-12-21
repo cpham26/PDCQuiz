@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="4.10.0">
+  <meta name="application-version" content="4.11.0">
   <meta name="application-name" content="PDC Quiz">
   <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
@@ -14,21 +14,21 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
-  <script src="src/appearance.js?v=4.10.0"></script>
+  <script src="src/appearance.js?v=4.11.0"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=4.10.0">
-  <link rel="stylesheet" href="src/styles/glass.css?v=4.10.0">
-  <link rel="stylesheet" href="src/styles/creator.css?v=4.10.0">
-  <link rel="stylesheet" href="src/styles/runner.css?v=4.10.0">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.10.0">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=4.10.0">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=4.10.0">
-  <link rel="stylesheet" href="src/styles/material.css?v=4.10.0">
+  <link rel="stylesheet" href="src/styles/base.css?v=4.11.0">
+  <link rel="stylesheet" href="src/styles/glass.css?v=4.11.0">
+  <link rel="stylesheet" href="src/styles/creator.css?v=4.11.0">
+  <link rel="stylesheet" href="src/styles/runner.css?v=4.11.0">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.11.0">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=4.11.0">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=4.11.0">
+  <link rel="stylesheet" href="src/styles/material.css?v=4.11.0">
 </head>
 <body>
 
@@ -103,7 +103,9 @@
             <path d="M6.7 12h.01M9 7.6h.01M14 6.8h.01M17.7 10h.01" stroke-width="2.8"/>
           </svg>
         </button>
-        <button type="button" class="icon-control" id="sync-avatar" hidden aria-label="Tài khoản và đồng bộ" aria-haspopup="dialog" aria-controls="sync-panel"></button>
+        <button type="button" class="icon-control" id="sync-avatar" aria-label="Tài khoản · Đăng nhập Google" title="Tài khoản · Đăng nhập Google" aria-haspopup="dialog" aria-controls="sync-panel">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20v-1.4c0-3.1 3.1-5 7.2-5s7.2 1.9 7.2 5V20"/></svg>
+        </button>
         <button class="btn btn-primary" id="btn-open-create" aria-label="Tạo đề" title="Tạo đề"><svg class="glyph" aria-hidden="true"><use href="#i-plus"/></svg>Tạo đề</button>
       </div>
     </div>
@@ -190,15 +192,21 @@
     <div id="browse-list"></div>
     <button class="btn btn-secondary" hidden id="browse-more">Xem thêm</button>
   </dialog>
+  <dialog class="access-panel" id="sync-verify" aria-labelledby="sync-verify-title">
+    <h2 id="sync-verify-title">Đang giữ trang của bạn</h2>
+    <p>Kết nối mạng để xác nhận phiên trước khi xem lại dữ liệu tài khoản. Trang hiện tại vẫn được giữ nguyên.</p>
+    <button type="button" class="btn btn-primary" id="sync-verify-retry">Thử lại</button>
+  </dialog>
   <dialog id="sync-panel" aria-labelledby="sync-title">
     <div class="sync-head">
-      <h2 id="sync-title">Đồng bộ đề</h2>
+      <h2 id="sync-title">Tài khoản và đồng bộ</h2>
       <button type="button" class="icon-control" id="sync-close" aria-label="Đóng">×</button>
     </div>
     <p id="sync-account"></p>
     <p id="sync-info">Đăng nhập để dùng đề trên các thiết bị. Đề trên máy chỉ được gửi khi bạn chọn và xác nhận.</p>
     <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">Quyền riêng tư</a>
     <div id="sync-login"></div>
+    <button type="button" class="btn btn-secondary" id="sync-retry" hidden>Thử lại</button>
     <section id="sync-actions" hidden>
       <button class="btn btn-primary" id="sync-pull">Đồng bộ</button>
       <button class="btn btn-secondary" id="sync-local">Về thư viện trên máy</button>
@@ -2220,27 +2228,27 @@ B. [Đáp án đúng]
   <script src="vendor/jszip.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
   <!-- scripts:start -->
-  <script src="src/core.js?v=4.10.0"></script>
-  <script src="src/sync-schema.js?v=4.10.0"></script>
-  <script src="src/catalog.js?v=4.10.0"></script>
-  <script src="src/access.js?v=4.10.0"></script>
-  <script src="src/cloud.js?v=4.10.0"></script>
-  <script src="src/storage.js?v=4.10.0"></script>
-  <script src="src/parser.js?v=4.10.0"></script>
-  <script src="src/creator.js?v=4.10.0"></script>
-  <script src="src/ai.js?v=4.10.0"></script>
-  <script src="src/import.js?v=4.10.0"></script>
-  <script src="src/runner.js?v=4.10.0"></script>
-  <script src="src/results.js?v=4.10.0"></script>
-  <script src="src/export.js?v=4.10.0"></script>
-  <script src="src/platform.js?v=4.10.0"></script>
-  <script src="src/optics.js?v=4.10.0"></script>
-  <script src="src/motion.js?v=4.10.0"></script>
-  <script src="src/app.js?v=4.10.0"></script>
-  <script src="src/review.js?v=4.10.0"></script>
-  <script src="src/generator.js?v=4.10.0"></script>
-  <script src="src/interactions.js?v=4.10.0"></script>
-  <script src="src/share.js?v=4.10.0"></script>
+  <script src="src/core.js?v=4.11.0"></script>
+  <script src="src/sync-schema.js?v=4.11.0"></script>
+  <script src="src/catalog.js?v=4.11.0"></script>
+  <script src="src/access.js?v=4.11.0"></script>
+  <script src="src/cloud.js?v=4.11.0"></script>
+  <script src="src/storage.js?v=4.11.0"></script>
+  <script src="src/parser.js?v=4.11.0"></script>
+  <script src="src/creator.js?v=4.11.0"></script>
+  <script src="src/ai.js?v=4.11.0"></script>
+  <script src="src/import.js?v=4.11.0"></script>
+  <script src="src/runner.js?v=4.11.0"></script>
+  <script src="src/results.js?v=4.11.0"></script>
+  <script src="src/export.js?v=4.11.0"></script>
+  <script src="src/platform.js?v=4.11.0"></script>
+  <script src="src/optics.js?v=4.11.0"></script>
+  <script src="src/motion.js?v=4.11.0"></script>
+  <script src="src/app.js?v=4.11.0"></script>
+  <script src="src/review.js?v=4.11.0"></script>
+  <script src="src/generator.js?v=4.11.0"></script>
+  <script src="src/interactions.js?v=4.11.0"></script>
+  <script src="src/share.js?v=4.11.0"></script>
   <!-- scripts:end -->
 </body>
 </html>

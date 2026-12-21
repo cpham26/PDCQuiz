@@ -2,7 +2,11 @@
 
 ## Đồng bộ đề giữa các thiết bị
 
-1. Trên trang web đã bật đồng bộ, mở **… → Đăng nhập Google**. Đăng nhập xong, đề trên máy vẫn ở nguyên trên máy.
+Chọn **biểu tượng tài khoản** trên thanh trên cùng để đăng nhập Google. Khi đã đăng nhập, chọn ảnh hoặc chữ cái tại cùng vị trí để đồng bộ và đăng xuất. Bạn vẫn có thể mở tài khoản qua menu **…** của Thư viện.
+
+Trình duyệt giữ đăng nhập khi tải lại trang hoặc mở lại trình duyệt. Việc mở ứng dụng không tự gửi đề. Trên máy dùng chung, hãy **Đăng xuất** khi có mạng và kiểm tra biểu tượng đã trở về hình người. Đóng tab không đăng xuất. Xóa cookie, sử dụng cửa sổ riêng tư, hết hạn hoặc thu hồi phiên có thể khiến bạn phải đăng nhập lại. Phiên cũ của bản 4.10.0 sẽ hết hạn như trước, bạn cần đăng nhập lại một lần để dùng phiên dài hạn.
+
+1. Vào Thư viện khi muốn đồng bộ. Đề trên máy vẫn ở nguyên trên máy. Khi đang soạn, sửa hoặc làm bài, các thao tác đổi thư viện tạm ẩn.
 2. Để gửi bản sao, mở **Chọn đề trên máy để gửi**, đánh dấu từng đề rồi chọn **Gửi đề đã chọn** và xác nhận. Để chỉ mở thư viện tài khoản, chọn **Đồng bộ**.
 3. Trên thiết bị khác, đăng nhập cùng tài khoản và nhấn **Đồng bộ**. Trong thư viện tài khoản, lưu, sửa hoặc xóa đề sẽ cập nhật trực tuyến. Nhấn **Đồng bộ** để nhận thay đổi từ thiết bị khác. Nếu có xung đột, tải bản soạn về JSON trước khi tải lại thư viện.
 4. Chọn **Về thư viện trên máy** để học ngoại tuyến. Trên máy dùng chung, hãy **Đăng xuất** khi còn mạng và kiểm tra đã thoát. Việc trở về thư viện máy không kết thúc phiên.
@@ -31,7 +35,11 @@ Thêm origin này vào Authorized JavaScript origins. Đăng nhập bằng cửa
 
 ## Phiên và hạn mức
 
-Máy chủ xác minh chữ ký, thời gian, bên phát hành, ứng dụng nhận và nonce dùng một lần. Quyền đọc ghi gắn với định danh sub qua phiên 2 giờ. Cookie dùng Secure, HttpOnly và SameSite Strict. Yêu cầu phải cùng origin và có tiêu đề riêng. Người sử dụng trình duyệt có thể xem dữ liệu đã tải trong phiên của mình bằng công cụ phát triển. Không chia sẻ hồ sơ trình duyệt đang đăng nhập.
+Máy chủ xác minh chữ ký, thời gian, bên phát hành, ứng dụng nhận và nonce dùng một lần. Quyền đọc ghi gắn với định danh sub qua bản ghi phiên trong kho riêng. Cookie dùng Secure, HttpOnly và SameSite Strict. Yêu cầu phải cùng origin và có tiêu đề riêng. Người sử dụng trình duyệt có thể xem dữ liệu đã tải trong phiên của mình bằng công cụ phát triển. Không chia sẻ hồ sơ trình duyệt đang đăng nhập.
+
+Phiên mới có cookie 365 ngày. Khi kiểm tra phiên sau ít nhất 30 ngày kể từ lần cấp hoặc gia hạn gần nhất, máy chủ thử gia hạn thêm một chu kỳ 365 ngày tính từ lúc đó. Bản ghi phiên có thời hạn dọn dẹp 370 ngày kể từ lần ghi. Cookie và bản ghi phải cùng hợp lệ. Gia hạn dùng ETag và kiểm tra lại bản ghi để không tạo lại phiên đã bị xóa. Nếu ghi thất bại, phiên hiện tại còn hiệu lực vẫn dùng được khi máy chủ đọc lại được bản ghi. Các phiên cũ thiếu hạn gia hạn chỉ hoạt động đến hạn gốc.
+
+Đăng xuất xóa bản ghi và cookie của phiên này, các tab trong cùng hồ sơ nhận thông báo để dọn giao diện. Thiết bị khác giữ phiên riêng. Khi quay lại trang dữ liệu tài khoản mà chưa kiểm tra được phiên, ứng dụng có thể yêu cầu kết nối lại. Hãy giữ tab mở để không mất bản soạn. Ghi có thời hạn dài tốn thêm lượt thao tác kho, theo dõi hạn mức khi có nhiều tài khoản. Không cần thêm biến môi trường.
 
 Mỗi lần lưu gửi toàn bộ thư viện tài khoản đã nén, chia tối đa 8 phần, mỗi phần 3 MB. Máy chủ kiểm tra nội dung, mã băm và phiên bản trước khi thay thế. Tải về theo luồng. Giới hạn bổ sung mỗi ngày UTC gồm 8 lần đăng nhập và 32 phần tải lên. Yêu cầu thất bại sau khi giữ lượt vẫn tính hạn mức. Tệp tạm có thời hạn một ngày. Bộ đếm theo phút chỉ áp dụng trên từng tiến trình.
 

@@ -4,14 +4,18 @@ function createQuizAccess(call, explain) {
   const panel = byId("access-panel");
   const browse = byId("browse-panel");
   const url = key => location.origin + "/#p=" + key;
+  const guestIcon = byId("sync-avatar").querySelector("svg");
   let avatarRequest, request = 0;
   const catalog = createPublicCatalog(call,show);
 
   function avatar(account) {
     const button = byId("sync-avatar");
     avatarRequest = null;
-    button.hidden = !account;
-    button.textContent = account ? account.initials || (account.account || "P").slice(0,1).toUpperCase() : "";
+    button.title = account ? "Tài khoản và đồng bộ" : "Tài khoản · Đăng nhập Google";
+    button.setAttribute("aria-label",button.title);
+    button.toggleAttribute("data-signed-in",!!account);
+    if (!account) { button.replaceChildren(guestIcon); return; }
+    button.textContent = account.initials || (account.account || "P").slice(0,1).toUpperCase();
     if (!account?.picture || !/^https:\/\/lh3\.googleusercontent\.com\/[A-Za-z0-9_.=/-]+$/.test(account.picture)) return;
     const img = avatarRequest = new Image();
     img.alt = "";

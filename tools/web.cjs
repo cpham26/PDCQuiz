@@ -32,6 +32,9 @@ async function smoke(files, { direct = false } = {}) {
       assert.equal((await local.locator(".wordmark").innerText()).trim(), "PDC Quiz");
       await local.locator(".wordmark img").evaluate(img => img.decode());
       assert.equal(await local.evaluate(() => typeof openCreator), "function");
+      await local.click("#sync-avatar");
+      await local.waitForSelector("#sync-retry");
+      assert.match(await local.innerText("#sync-message"),/chưa bật/);
       await local.close();
     }
     const pdfPage = await context.newPage();

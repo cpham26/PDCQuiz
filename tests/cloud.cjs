@@ -34,6 +34,7 @@ async function run() {
   let full = false, mode = "normal";
   class BlobPreconditionFailedError extends Error {}
   let listCalls=0,holdList,failList=false;
+  let renewalFailure=false,pauseRenewal;
   const store = privateStore({
     BlobPreconditionFailedError,
     async list({prefix,limit,cursor}) {
@@ -53,10 +54,15 @@ async function run() {
     },
     async put(path, bytes, opts) {
       assert.equal(opts.access,"private");
+      if (path.startsWith("sessions/") && opts.allowOverwrite) {
+        assert.ok(opts.ifMatch);
+        if (renewalFailure) throw Error("offline");
+        if (pauseRenewal) await pauseRenewal();
+      }
       const existing = records.get(path);
       if (full && path.endsWith("/library")) throw Error("full");
       if ((!opts.allowOverwrite && existing) || (opts.ifMatch && existing?.etag !== opts.ifMatch)) throw new BlobPreconditionFailedError();
-      records.set(path,{bytes,etag:randomUUID()});
+      records.set(path,{bytes,etag:randomUUID(),ttlDays:opts.ttlDays});
     },
     async del(paths) { for (const path of paths) records.delete(path); }
   });
@@ -124,11 +130,79 @@ async function run() {
     assert.equal((await a.request("pull")).status,401);
     for (let i = 0; i < 19; i++) assert.equal((await b.request("pull")).status,200);
     assert.equal((await b.request("pull")).status,429);
-    const realNow = Date.now;
+    const realNow=Date.now;
+    const start=realNow(),day=86400000;
+    const race=await login("Delayed");
+    const legacySession=await login("Previous");
+    const sessionPath=cookie=>"sessions/"+createHash("sha256").update(cookie.split("=")[1].split(".")[0]).digest("hex");
+    const legacyRecord=records.get(sessionPath(legacySession.cookie));
+    const oldAccount=JSON.parse(legacyRecord.bytes);
+    delete oldAccount.until;
+    legacyRecord.bytes=Buffer.from(JSON.stringify(oldAccount));
+    const oldId=legacySession.cookie.split("=")[1].split(".")[0],oldExp=start+7200000;
+    const oldMac=require("node:crypto").createHmac("sha256",env.SESSION_SECRET).update("__Host-pdc-session"+oldId+oldExp).digest("hex");
+    const oldCookie="__Host-pdc-session="+oldId+"."+oldExp+"."+oldMac;
+    const old=await post({action:"status"},oldCookie);
+    assert.equal((await old.json()).expires,oldExp);
+    assert.equal(old.headers.get("set-cookie"),null);
+    const original=records.get(sessionPath(b.cookie));
+    assert.equal(original.ttlDays,370);
     try {
-      Date.now = () => realNow()+7300000;
+      const challenge=await post({action:"challenge"});
+      const nonce=(await challenge.json()).nonce;
+      Date.now=()=>start+301000;
+      assert.equal((await post({action:"login",credential:await sign("Expired",nonce)},cookieOf(challenge))).status,401);
+      for(const age of [7300000,day+60000,29*day]){
+        Date.now=()=>start+age;
+        const status=await b.request("status");
+        assert.equal((await status.json()).binding,b.binding);
+        assert.equal(status.headers.get("set-cookie"),null);
+        assert.equal(records.get(sessionPath(b.cookie)),original);
+        assert.equal((await post({action:"pull",binding:legacySession.binding},oldCookie)).status,401);
+      }
+      Date.now=()=>start+31*day;
+      renewalFailure=true;
+      const preserved=await b.request("status");
+      assert.equal((await preserved.json()).binding,b.binding);
+      assert.equal(preserved.headers.get("set-cookie"),null);
+      renewalFailure=false;
+      const refreshed=await Promise.all([b.request("status"),b.request("status")]);
+      const latest=cookieOf(refreshed[0]);
+      assert.equal(latest,cookieOf(refreshed[1]));
+      assert.match(refreshed[0].headers.get("set-cookie"),/HttpOnly; Secure; SameSite=Strict; Max-Age=31536000/);
+      assert.notEqual(latest,b.cookie);
+      assert.equal(records.get(sessionPath(latest)).ttlDays,370);
+      const verified=await post({action:"status"},latest);
+      assert.equal(verified.headers.get("set-cookie"),null);
+      assert.equal((await verified.json()).binding,b.binding);
+      let release;
+      const waiting=new Promise(resolve=>{release=resolve;});
+      let onStart;
+      const blocked=new Promise(resolve=>{onStart=resolve;});
+      pauseRenewal=async()=>{onStart();await waiting;};
+      const delayed=race.request("status");
+      await blocked;
+      assert.equal((await race.request("logout")).status,200);
+      release();
+      pauseRenewal=null;
+      const ended=await delayed;
+      assert.equal(ended.headers.get("set-cookie"),null);
+      assert.equal((await ended.json()).binding,undefined);
+      assert.ok(!records.has(sessionPath(race.cookie)));
+      let current=latest;
+      for(const age of [180,360,540,720]){
+        Date.now=()=>start+age*day;
+        const keep=await post({action:"status"},current);
+        assert.equal((await keep.json()).binding,b.binding);
+        current=cookieOf(keep);
+        assert.equal((await post({action:"pull",binding:b.binding},current)).status,200);
+      }
       assert.equal((await b.request("pull")).status,401);
-    } finally { Date.now = realNow; }
+      assert.equal((await post({action:"logout",binding:"stale"},current)).status,401);
+      assert.equal((await post({action:"logout",binding:b.binding},current)).status,200);
+      assert.equal((await post({action:"pull",binding:b.binding},current)).status,401);
+    } finally { Date.now=realNow; }
+    console.log("Session OK · expiry, legacy, renewal, six-month intervals, lost write, logout race");
     assert.throws(()=>schema([{...fixture,questions:[{...fixture.questions[0],image:"https://outside.invalid/img"}]}]));
     assert.throws(()=>schema(Array(501).fill(fixture)));
     console.log("API OK · signed identities, nonce, expiry, CSRF, owner isolation, versions, revocation");
@@ -169,6 +243,127 @@ async function run() {
       assert.match(await page.innerText("#sync-account"),new RegExp(id));
       assert.ok(await page.evaluate(()=>!document.cookie.includes("pdc-session") && document.documentElement.scrollWidth <= innerWidth));
     }
+    // Use a brand-new browser profile twice, never a personal profile.
+    const fs=require("node:fs"), path=require("node:path");
+    const tmp=fs.realpathSync.native(require("node:os").tmpdir());
+    const profile=fs.mkdtempSync(path.join(tmp,"pdcquiz-session-"));
+    let persistent,googleLoads=0;
+    const restart=async()=>{
+      if (persistent) await persistent.close();
+      persistent=await chromium.launchPersistentContext(profile,{
+        channel:process.env.PDC_BROWSER||"chrome",headless:true,
+        args:["--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
+        viewport:{width:320,height:810},reducedMotion:"reduce"
+      });
+      persistent.setDefaultTimeout(12500);
+      await persistent.route("https://**/*",route=>{
+        if (route.request().url()!=="https://accounts.google.com/gsi/client") return route.abort();
+        googleLoads++;
+        return route.fulfill({contentType:"text/javascript",body:mockGis});
+      });
+      const page=persistent.pages()[0] || await persistent.newPage();
+      page.on("pageerror",err=>errors.push(err.message));
+      page.on("dialog",dialog=>dialog.accept());
+      await page.exposeFunction("testLogin",sign);
+      await page.goto(origin);
+      await page.waitForSelector("#sync-open",{state:"attached"});
+      await page.waitForFunction(()=>!document.querySelector("#sync-open").hidden);
+      return page;
+    };
+    try {
+      const page=await restart();
+      const avatar="#sync-avatar";
+      const layouts=async tab=>{
+        const boxes=[];
+        for (const width of [320,390,1360]) {
+          await tab.setViewportSize({width,height:810});
+          for(const colorScheme of ["light","dark"]) {
+            await tab.emulateMedia({colorScheme,reducedMotion:"reduce"});
+            const box=await tab.locator(avatar).boundingBox();
+            assert.ok(box && box.width>=32 && box.x+box.width<=width);
+            assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+            boxes.push(box);
+          }
+        }
+        return boxes;
+      };
+      const initial=await layouts(page);
+      await page.waitForSelector("#sync-avatar svg");
+      await persistent.setOffline(true);
+      await page.click(avatar);
+      await page.waitForSelector("#sync-retry");
+      assert.match(await page.innerText("#sync-message"),/ngoại tuyến/);
+      await persistent.setOffline(false);
+      await page.click("#sync-retry");
+      await page.click("#Alice");
+      await page.waitForSelector("#sync-actions:not([hidden])");
+      await page.click("#sync-close");
+      assert.equal(await page.innerText(avatar),"A");
+      assert.deepEqual(await layouts(page),initial);
+      const cookie=(await persistent.cookies()).find(c=>c.name==="__Host-pdc-session");
+      assert.ok(cookie?.secure && cookie.httpOnly && cookie.sameSite==="Strict" && cookie.expires>realNow()/1000+360*86400);
+      const reopened=await restart();
+      await reopened.waitForSelector("#sync-avatar[data-signed-in]");
+      assert.equal(googleLoads,1);
+      assert.equal(await reopened.evaluate(()=>QuizCloud.active),false);
+      assert.equal(await reopened.innerText(avatar),"A");
+      await reopened.click("#btn-open-create");
+      await reopened.waitForSelector("#view-creator.active");
+      await reopened.evaluate(()=>document.querySelector("#input-quiz-title").value="Bản soạn chưa lưu");
+      await reopened.click(avatar);
+      await reopened.waitForSelector("#sync-logout");
+      for (const id of ["choose","pull","local"]) {
+        assert.ok(await reopened.locator("#sync-"+id).evaluate(el=>el.hidden&&el.inert));
+      }
+      await reopened.click("#sync-close");
+      await persistent.setOffline(true);
+      await reopened.click(avatar);
+      await reopened.waitForSelector("#sync-retry");
+      await persistent.setOffline(false);
+      await reopened.waitForSelector("#sync-logout");
+      assert.equal(await reopened.inputValue("#input-quiz-title"),"Bản soạn chưa lưu");
+      assert.equal(await reopened.evaluate(()=>QuizCloud.active),false);
+      await reopened.click("#sync-close");
+      await reopened.reload();
+      await reopened.waitForSelector("#sync-avatar[data-signed-in]");
+      await reopened.click(avatar);
+      await reopened.click("#sync-pull");
+      await reopened.waitForSelector("html[data-cloud]",{state:"attached"});
+      await reopened.click("#sync-close");
+      await reopened.click("#btn-open-create");
+      await reopened.evaluate(()=>document.querySelector("#input-quiz-title").value="Bản soạn tài khoản");
+      await persistent.setOffline(true);
+      await reopened.evaluate(()=>window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true})));
+      await reopened.waitForSelector("#sync-verify[open]");
+      await persistent.setOffline(false);
+      await reopened.waitForSelector("#sync-verify",{state:"hidden"});
+      assert.equal(await reopened.inputValue("#input-quiz-title"),"Bản soạn tài khoản");
+      await reopened.click(avatar);
+      await reopened.waitForSelector("#sync-logout");
+      assert.ok(await reopened.locator("#sync-local").evaluate(el=>el.inert&&el.hidden));
+      await reopened.click("#sync-close");
+      const second=await persistent.newPage();
+      await second.goto(origin);
+      await second.waitForSelector("#sync-avatar[data-signed-in]");
+      await second.click(avatar);
+      await Promise.all([reopened.waitForEvent("load"),second.waitForEvent("load"),second.click("#sync-logout")]);
+      for (const tab of [reopened,second]) {
+        await tab.waitForSelector("#sync-avatar svg");
+        await tab.waitForFunction(()=>!document.querySelector("#sync-open").hidden);
+        assert.equal(await tab.evaluate(()=>QuizCloud.active),false);
+        assert.ok(await tab.evaluate(()=>![localStorage,sessionStorage].some(s=>JSON.stringify(s).includes("Alice"))));
+      }
+      assert.ok(!(await persistent.cookies()).some(c=>c.name==="__Host-pdc-session"));
+      assert.equal(googleLoads,1);
+      console.log("Account UI OK · persistent browser restart, guest, fallback, offline draft and logout in two tabs");
+    } finally {
+      await persistent?.close();
+      assert.equal(path.dirname(profile),tmp);
+      assert.match(path.basename(profile),/^pdcquiz-session-[a-zA-Z0-9]{6}$/);
+      assert.equal(fs.realpathSync.native(profile),profile);
+      fs.rmSync(profile,{recursive:true,maxRetries:3});
+    }
+    handler=createHandler({...env,APP_ORIGIN:origin},store,publicKey);
     const desktop=await device(1360), phone=await device(390);
     const bytes=await desktop.evaluate(async quiz=>{
       const c=document.createElement("canvas");

@@ -30,6 +30,8 @@ const QuizCloud = (() => {
   function leave() {
     if (closed) return;
     closed = true;
+    clearTimeout(expiry);
+    session = null;
     access?.avatar(null);
     document.documentElement.style.visibility = "hidden";
     if (active) { AppState.quizzes = []; records.clear(); }
@@ -40,6 +42,14 @@ const QuizCloud = (() => {
     leave();
   }
   async function call(action, payload = {}) {
+    // Serialize cookie changes across tabs so that a late response cannot overwrite a newer login.
+    if (navigator.locks && ["status","challenge","login","logout"].includes(action)) {
+      return navigator.locks.request("pdcquiz-auth",()=>send(action,payload));
+    }
+    return send(action,payload);
+  }
+  async function send(action,payload) {
+    if (closed) throw problem(401);
     const guest = action === "browse" || action === "readPublic";
     const response = await fetch("/api/sync", {
       method: "POST", credentials: guest ? "omit" : "same-origin", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
@@ -103,8 +113,9 @@ const QuizCloud = (() => {
     present();
     tell("Đã đồng bộ " + quizzes.length + " đề.");
   }
+  const onDashboard = () => document.getElementById("view-dashboard").classList.contains("active");
   async function sync(selected, approved = []) {
-    if (libraryBusy || closed) return;
+    if (libraryBusy || closed || !onDashboard()) return;
     if (!active && !confirm((selected.length ? "Gửi " + selected.length + " đề đã chọn cùng ảnh. " : "") +
         "Mở thư viện tài khoản? Khi ở đây, lưu, sửa và xóa đề sẽ cập nhật lên tài khoản. Lịch sử, ghi chú và sổ câu sai chỉ giữ trong phiên.")) return;
     if (approved.length && !access.confirmPublic(approved.length)) return;
@@ -148,7 +159,10 @@ const QuizCloud = (() => {
     el("login").inert = true;
     el("close").disabled = true;
     try { await fn(); }
-    catch (error) { tell(explain(error), true); }
+    catch (error) {
+      tell(explain(error),true);
+      if (!session && !closed) el("retry").hidden = false;
+    }
     finally {
       el("actions").inert = false;
       el("login").inert = false;
@@ -160,7 +174,8 @@ const QuizCloud = (() => {
     el("account").textContent = session.account;
     el("login").replaceChildren();
     el("actions").hidden = false;
-    const dashboard = document.getElementById("view-dashboard").classList.contains("active");
+    const dashboard = onDashboard();
+    for (const id of ["choose","pull","local"]) el(id).inert = !dashboard;
     el("pull").hidden = !dashboard;
     el("local").hidden = !active || !dashboard;
     el("choose").hidden = active || !dashboard;
@@ -189,27 +204,39 @@ const QuizCloud = (() => {
     if (!list.childElementCount) list.textContent = "Chưa có đề trên máy.";
   }
 
+  const day = 86400000;
+  function schedule() {
+    clearTimeout(expiry);
+    if (!session || closed) return;
+    const now = Date.now();
+    const due = session.renewable ? Math.min(session.expires,Math.max(now+3600000,session.expires-335*day)) : session.expires;
+    // Long delays overflow browser timers. Recompute without touching storage.
+    expiry = setTimeout(()=>{
+      if (closed || !session) return;
+      if (Date.now()<due) return schedule();
+      if (!document.hidden) resume();
+    },Math.max(1000,Math.min(20*day,due-now)));
+  }
   function bind(info) {
+    if (closed) return;
     if (session?.binding !== info.binding) access.avatar(info);
     session = info;
-    clearTimeout(expiry);
-    expiry = setTimeout(() => {
-      if (active || panel.open) leave();
-      else {
-        session = null;
-        access.avatar(null);
-        el("account").textContent = "";
-        el("actions").hidden = true;
-        el("open").textContent = "Đăng nhập Google";
-      }
-    }, Math.max(0,info.expires - Date.now()));
+    schedule();
     el("open").textContent = "Tài khoản và đồng bộ";
-    present();
+    el("open").hidden = false;
+  }
+  function unavailable(err) {
+    if (!panel.open || closed) return;
+    el("retry").hidden = false;
+    tell(!navigator.onLine ? "Bạn đang ngoại tuyến. Kết nối mạng rồi thử lại. Thư viện trên máy vẫn dùng được." :
+      [404,405].includes(err.status) ? "Trang này chưa bật đăng nhập. Bạn vẫn có thể học trên máy." :
+      err.status===429 ? explain(err) : "Chưa kết nối được với tài khoản. Hãy thử lại.",true);
   }
   async function login(client) {
-    const attempt = ++loginAttempt;
+    const attempt = loginAttempt;
     tell("Đang chuẩn bị đăng nhập…");
     const {nonce} = await call("challenge");
+    if (closed || !panel.open || attempt !== loginAttempt || session) return;
     if (!script) {
       script = new Promise((resolve,reject) => {
         const node = document.createElement("script");
@@ -221,7 +248,7 @@ const QuizCloud = (() => {
       }).catch(error => { script = null; throw error; });
     }
     await script;
-    if (!panel.open || attempt !== loginAttempt) return;
+    if (closed || session || !panel.open || attempt !== loginAttempt) return;
     const identity = window.google.accounts.id;
     identity.initialize({client_id:client, nonce, auto_select:false, ux_mode:"popup",
       callback: ({credential}) => {
@@ -231,8 +258,9 @@ const QuizCloud = (() => {
           await call("login",{credential});
           const info = await call("status");
           if (!info.binding) throw problem(401);
-          channel?.postMessage("end");
           bind(info);
+          present();
+          channel?.postMessage("signed-in");
           tell("Đã đăng nhập. Chưa gửi đề nào.");
         });
       }
@@ -240,34 +268,90 @@ const QuizCloud = (() => {
     identity.renderButton(el("login"), {locale:"vi",type:"standard",size:"large",theme:"outline",text:"signin_with"});
     tell("");
   }
-  async function check() {
-    const info = await call("status");
-    if (session && info.binding !== session.binding) { leave(); return; }
-    return info;
+  let checking, needsCheck = false;
+  function check() {
+    if (!checking) checking = call("status").then(info=>{
+      if (closed) return;
+      if (session && info.binding !== session.binding) { leave(); return; }
+      if (info.binding) bind(info);
+      if ((info.client || info.binding) && !access.catalog.enabled) {
+        el("open").hidden = false;
+        access.init();
+      }
+      return info;
+    }).finally(()=>{ checking = null; });
+    return checking;
+  }
+  async function resume() {
+    if (closed || document.hidden) return;
+    try {
+      if (!navigator.onLine) throw problem(0);
+      const info = await check();
+      if (closed || !info) return;
+      needsCheck = false;
+      el("verify").close();
+      if (panel.open && info.binding && el("actions").hidden) {
+        el("retry").hidden = true;
+        present();
+        tell("");
+      }
+    } catch (err) {
+      if (session && Date.now() >= session.expires) return leave();
+      if (session) schedule();
+      if (active && document.documentElement.style.visibility === "hidden") {
+        if (!el("verify").open) el("verify").showModal();
+      } else {
+        if (session && panel.open) {
+          el("account").textContent = "";
+          el("actions").hidden = true;
+        }
+        unavailable(err);
+      }
+    } finally {
+      if (!closed && !document.hidden && !el("verify").open) document.documentElement.style.visibility = "";
+    }
   }
   async function init() {
     starting = false;
-    if (location.protocol !== "https:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") return renderDashboard();
-    if (location.protocol === "file:" || !window.CompressionStream || !window.DecompressionStream || !window.crypto?.subtle) return renderDashboard();
     panel = el("panel");
+    const supported = (location.protocol === "https:" || ["127.0.0.1","localhost"].includes(location.hostname)) &&
+      window.CompressionStream && window.DecompressionStream && window.crypto?.subtle;
     access = createQuizAccess(call,explain);
-    if ("BroadcastChannel" in window) {
+    if (supported && "BroadcastChannel" in window) {
       channel = new BroadcastChannel("pdcquiz-session");
-      channel.onmessage = () => { if (session) leave(); };
+      channel.onmessage = event => {
+        if (event.data === "end") {
+          needsCheck = false;
+          if (session || checking || panel.open) leave();
+        } else if (event.data === "signed-in") {
+          if (session) leave();
+          else { needsCheck = true; resume(); }
+        }
+      };
     }
-    const open = async () => {
-      if (busy || libraryBusy || panel.open) return;
-      const studying = !document.getElementById("view-dashboard").classList.contains("active");
-      for (const id of ["choose","pull","local"]) el(id).inert = studying;
-      panel.showModal();
-      tell("");
+    const connect = async () => {
+      const attempt = ++loginAttempt;
+      el("retry").hidden = true;
+      el("actions").hidden = true;
+      el("login").replaceChildren();
+      el("account").textContent = "";
+      el("info").textContent = "Đăng nhập để đồng bộ đề. Trình duyệt sẽ giữ đăng nhập. Trên máy dùng chung, hãy đăng xuất khi dùng xong.";
+      tell("Đang kiểm tra tài khoản…");
       try {
+        if (!supported) throw problem(404);
+        if (!navigator.onLine) throw problem(0);
         const info = await check();
-        if (!panel.open) return;
-        if (info?.binding) bind(info);
-        else if (info?.client) await login(info.client);
-      } catch (error) { tell(explain(error),true); }
+        if (!info || !panel.open || attempt !== loginAttempt) return;
+        if (info.binding) { present(); tell(""); }
+        else if (info.client) await login(info.client);
+      } catch (error) { if (attempt === loginAttempt) unavailable(error); }
     };
+    const open = () => {
+      if (busy || libraryBusy || panel.open) return;
+      panel.showModal();
+      connect();
+    };
+    el("retry").onclick = () => { if (!busy) connect(); };
     el("avatar").onclick = el("open").onclick = el("banner").onclick = open;
     el("close").onclick = () => panel.close();
     panel.oncancel = event => { if (busy) event.preventDefault(); };
@@ -279,21 +363,30 @@ const QuizCloud = (() => {
       return sync(boxes.map(quiz),boxes.filter(box=>box.parentNode.nextElementSibling.value==="public").map(box=>quiz(box).id));
     });
     el("list").onchange = () => { el("send").disabled = !el("list").querySelector("input:checked"); };
-    el("local").onclick = leave;
+    el("local").onclick = () => { if (onDashboard()) leave(); };
     el("logout").onclick = () => perform(async () => {
-      if (!document.getElementById("view-dashboard").classList.contains("active") && !confirm("Đăng xuất và bỏ các thay đổi chưa lưu?")) return;
+      if (!onDashboard() && !confirm("Đăng xuất và bỏ các thay đổi chưa lưu?")) return;
       try { await call("logout"); }
       catch (error) { tell("Chưa đăng xuất được. Hãy kết nối mạng và thử lại trước khi rời máy.", true); return; }
       try { window.google?.accounts.id.disableAutoSelect?.(); } catch { /* The server session has ended. */ }
       invalidate();
     });
-    window.addEventListener("pageshow", event => { if (session && event.persisted) leave(); });
+    if (!supported) return renderDashboard();
+    el("verify").oncancel = event => event.preventDefault();
+    el("verify-retry").onclick = resume;
+    window.addEventListener("pagehide", () => {
+      if (active || session && panel.open) document.documentElement.style.visibility = "hidden";
+    });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) {
+        if (active) document.documentElement.style.visibility = "hidden";
+        resume();
+      }
+    });
     document.addEventListener("visibilitychange", () => {
-      if (!session || (!active && !panel.open)) return;
-      if (document.hidden) document.documentElement.style.visibility = "hidden";
-      else check().then(info => {
-        if (info && !closed) document.documentElement.style.visibility = "";
-      }).catch(leave);
+      if (document.hidden) {
+        if (active || session && panel.open) document.documentElement.style.visibility = "hidden";
+      } else if (session || needsCheck || !channel || document.documentElement.style.visibility) resume();
     });
     async function discover() {
       if (access.catalog.enabled || closed) return;
@@ -303,9 +396,7 @@ const QuizCloud = (() => {
       retry.hidden = true;
       message.textContent = "";
       try {
-        const info = await check();
-        if (info?.binding) bind(info);
-        if (info?.client || info?.binding) { el("open").hidden = false; access.init(); }
+        await check();
       } catch (err) {
         if (err.status !== 404 && err.status !== 405 && navigator.onLine && !access.catalog.enabled) {
           message.textContent = "Chưa kết nối được với máy chủ.";
@@ -318,7 +409,10 @@ const QuizCloud = (() => {
         if (!access.catalog.enabled || !access.catalog.pending) renderDashboard();
       }
     }
-    window.addEventListener("online", discover);
+    window.addEventListener("online", () => {
+      if (!access.catalog.enabled) discover();
+      else if (session || needsCheck) resume();
+    });
     if (navigator.onLine) await discover();
     else renderDashboard();
   }

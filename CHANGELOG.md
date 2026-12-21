@@ -1,5 +1,11 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.11.0
+
+- Giữ nút tài khoản cố định trên thanh trên cùng cho cả khách và người đã đăng nhập. Cho phép thử lại khi mạng gián đoạn.
+- Duy trì phiên mới khi mở lại trình duyệt, gia hạn theo hoạt động và dọn phiên trên các tab khi đăng xuất. Giữ nguyên thời hạn của phiên cũ.
+- Khóa chuyển thư viện trong lúc soạn, sửa hoặc làm bài. Kiểm tra lại phiên khi trở về trang tài khoản mà vẫn giữ bản soạn nếu mạng gián đoạn.
+
 ## 4.10.0
 
 - Hiển thị đề công khai ngay trong Thư viện cùng đề của bạn, dùng chung tìm kiếm, lọc môn, dạng lưới và danh sách.

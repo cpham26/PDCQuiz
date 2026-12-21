@@ -665,12 +665,15 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
 #sync-panel .privacy-link { margin:0 0 6px; }
 #sync-avatar { position:relative; border-radius:50%; overflow:hidden; color:var(--primary); background:var(--primary-light); font-size:.82rem; font-weight:700; margin-left:4px }
 #sync-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
-#sync-avatar[hidden], .access-panel [hidden], #sync-list [hidden] { display:none !important }
+#sync-verify[open] { visibility:visible }
+#sync-retry { width:100%; margin-top:10px }
+#sync-avatar .glyph { fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8 }
+.access-panel [hidden], #sync-list [hidden] { display:none !important }
 @media(max-width:430px) {
-  .topbar:has(#sync-avatar:not([hidden])) #btn-open-create { width:var(--btn-h); font-size:0; gap:0; padding:0 }
+  .topbar #btn-open-create { width:var(--btn-h); font-size:0; gap:0; padding:0 }
 }
 @media(max-width:355px) {
-  .topbar:has(#sync-avatar:not([hidden])) .wordmark > span { display:none }
+  .topbar .wordmark > span { display:none }
 }
 .access-panel { background:var(--bg-surface); color:var(--text-main); border:1px solid var(--border-subtle); margin:auto; width:min(94vw,440px); padding:20px; border-radius:var(--radius-lg); max-height:88dvh; overflow:auto; overflow-wrap:anywhere }
 .access-panel::backdrop { background:#150e0959 }
