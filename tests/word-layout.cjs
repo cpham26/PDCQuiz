@@ -97,6 +97,97 @@ async function checkWord(page) {
     console.log("DOCX OK", buffer.length, "bytes", stats, "38 exact PNGs after reload");
   }
   assert.equal(await page.locator(".quiz-card").count(),originalCount+2);
+  await checkStyledWord(page);
 }
 
-module.exports = { checkWord, wordFixture };
+// A paragraph per option, with punctuation and words that also look like labels.
+async function styledFixture(count = 402, missing = 0, pictures = {}) {
+  const JSZip = require("../vendor/jszip.min.js");
+  const zip = new JSZip();
+  const paragraphs = [], relationships = [], expected = [];
+  const escape = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  function p(style, text, drawing = "") {
+    const runs = [text.slice(0,1),text.slice(1)].map(s =>
+      '<w:r><w:t xml:space="preserve">' + escape(s).replaceAll("\n","</w:t><w:br/><w:t>") + '</w:t></w:r>').join("");
+    paragraphs.push('<w:p><w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>'+runs+drawing+'</w:p>');
+  }
+  p("Title","Bộ câu hỏi minh họa");
+  const samples = ["A. B. Carter", "Save As / Ctrl + A", "1. Open & Close", "12/03/2028", "A file in C:/tmp", "B. C. D.", "10:30", "x * y = ?", "Key: D", "Click File > Open", "Select All", "A + B", "*.txt", "SELECT *", "105h.", "Mẫu C.", "6 cụm (A, B, C, D).", "b/ Mở", "Ký hiệu ,", "Ký hiệu :", "10h", "Bắt đầu\nA: Nhóm nhỏ"];
+  for (let n=1;n<=count;n++) {
+    if ([1,135,269].includes(n)) p("Heading1","Phần "+(1+Math.floor((n-1)/134)));
+    let text = "Chọn mục "+n+" trong "+samples[(n+4)%samples.length]+"?";
+    if(n===8) text+="\n1. Xem\n2. Đánh số\n3. Chuyển bước";
+    if(n===13) text+="\nA: Trái\nB: Phải\nC: Ghép cặp";
+    p("Cauhoi","Câu "+n+": "+text);
+    if(n%17===0) {
+      const detail="Chú ý "+n+" — A. B. dùng lúc 11h.";
+      p("Chuthich",detail);
+      text+="\n"+detail;
+    }
+    const illustrated = n<=368 && n%2===0;
+    if (illustrated) {
+      const target="media/draw"+n+".png";
+      const id="rId"+n;
+      relationships.push('<Relationship Id="'+id+'" Target="'+target+'"/>');
+      zip.file("word/"+target,pictures[n] || Buffer.from("test-image-"+n));
+      p("Anhminhhoa","",'<w:r><w:drawing><a:blip r:embed="'+id+'"/></w:drawing></w:r>');
+    }
+    const size=n<=3?5:n<=5?2:4;
+    const correctIndex=n===missing ? -1 : n===3 ? 4 : n%size;
+    const options=[];
+    for(let i=0;i<size;i++) {
+      const value=samples[(n*3+i)%samples.length];
+      options.push(value);
+      const good=correctIndex===i;
+      p(good?"Dapandung":"Phuongan",(good?"*":"")+"ABCDE"[i]+". "+value);
+    }
+    const explanation=n%7===0?"Ghi chú "+n+" • A. B. • Key: C":"";
+    if(explanation) p("Chuthich",explanation);
+    expected.push({text,options,correctIndex,explanation,illustrated,section:"Phần "+(1+Math.floor((n-1)/134))});
+  }
+  zip.file("word/document.xml","<w:document><w:body>"+paragraphs.join("")+"</w:body></w:document>");
+  zip.file("word/_rels/document.xml.rels","<Relationships>"+relationships.join("")+"</Relationships>");
+  return {buffer:await zip.generateAsync({type:"nodebuffer"}),expected};
+}
+
+async function checkStyledWord(page) {
+  const pngs = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 2;
+    const ctx = canvas.getContext("2d"), pngs = {};
+    for (let n=2;n<=368;n+=2) {
+      ctx.fillStyle = "rgb("+n%256+","+Math.floor(n/256)+",68)";
+      ctx.fillRect(0,0,2,2);
+      pngs[n] = canvas.toDataURL();
+    }
+    return pngs;
+  });
+  const pictures = Object.fromEntries(Object.entries(pngs).map(([key,value])=>[key,Buffer.from(value.split(",")[1],"base64")]));
+  const {buffer,expected} = await styledFixture(402,0,pictures);
+  await page.click("#btn-hero-create");
+  await page.setInputFiles("#file-uploader", {
+    name:"Kiem-tra-doan.docx", mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",buffer
+  });
+  await page.waitForFunction(()=>!draftTask && document.querySelector("#smart-text-input").value.includes("Câu 402:"));
+  assert.equal(await page.innerText("#parse-stat-total"),"402");
+  assert.equal(await page.innerText("#parse-stat-valid"),"402");
+  assert.equal(await page.inputValue("#input-quiz-title"),"Bộ câu hỏi minh họa");
+  const draft = await page.inputValue("#smart-text-input");
+  assert.equal(draft.match(/^\*[A-E]\./gm).length,402);
+  await page.click("#btn-save-quiz");
+  await page.waitForSelector("#view-dashboard.active");
+  await page.reload();
+  await page.evaluate(()=>libraryReady);
+  const rows = await page.evaluate(()=>AppState.quizzes[0].questions.map(q=>({
+    text:q.text,options:q.options,correctIndex:q.correctIndex,explanation:q.explanation,section:q.section,images:q.images
+  })));
+  assert.equal(rows.length,402);
+  assert.equal(rows.reduce((sum,row)=>sum+row.options.length,0),1607);
+  assert.equal(rows.reduce((sum,row)=>sum+row.images.length,0),184);
+  for (const [i,{illustrated,...question}] of expected.entries()) {
+    assert.deepEqual(rows[i],{...question,images:illustrated?[pngs[i+1]]:[]},"Word paragraph "+(i+1));
+  }
+  console.log("Styled DOCX OK · 402 questions, 1607 options, 402 answers and 184 PNGs after save and reload");
+}
+
+module.exports = { checkWord, wordFixture, styledFixture };

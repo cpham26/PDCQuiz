@@ -901,6 +901,7 @@ function clearSmartTextInput() {
     return;
   }
   // Chỉ xóa nội dung câu hỏi, giữ tên đề, môn và thời gian đã nhập.
+  wordParagraphDraft = false;
   if (textarea) textarea.value = "";
   manualQuestionsList = [];
   manualTextSnapshot = null;

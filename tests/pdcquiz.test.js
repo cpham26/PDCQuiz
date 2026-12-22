@@ -405,6 +405,59 @@ test("Failed migration preserves source bytes and retries without resurrecting d
   assert.equal(state.quizzes.length, 0);
 });
 
+test("Styled Word paragraphs keep the original runs, labels, notes and pictures",async()=>{
+  const {ctx,element} = boot();
+  const {styledFixture} = require("./word-layout.cjs");
+  for(const [count,missing] of [[402,0],[21,13]]) {
+    const {buffer,expected} = await styledFixture(count,missing);
+    await ctx.parseDocxFile(buffer);
+    const field = element("smart-text-input");
+    const parsed=ctx.parseRawQuestions(field.value);
+    assert.equal(parsed.totalCount,count);
+    assert.equal(parsed.validCount,count-(missing?1:0));
+    assert.deepEqual(Array.from(parsed.issues,issue=>issue.number),missing?[missing]:[]);
+    for(const [i,q] of parsed.questions.entries()) {
+      const {illustrated,...question}=expected[i];
+      const actual={text:q.text,options:Array.from(q.options),correctIndex:q.correctIndex,explanation:q.explanation,section:q.section};
+      assert.deepEqual(actual,question);
+      assert.equal(q.image,illustrated?"data:image/png;base64,"+Buffer.from("test-image-"+(i+1)).toString("base64"):null);
+    }
+    if(missing) {
+      const mark=field.value.indexOf("\nB. ",field.value.indexOf("Câu "+missing+":"))+1;
+      assert.ok(mark>0);
+      field.value=field.value.slice(0,mark)+"*"+field.value.slice(mark);
+      assert.equal(ctx.parseRawQuestions(field.value).validCount,count);
+      field.value=field.value.replace("\nA. ","\n*A. ");
+      assert.ok(ctx.parseRawQuestions(field.value).issues.length>0);
+    }
+  }
+});
+
+test("Word paragraph styles also work with highlighted labels, X and mixed heading styles", async () => {
+  const {ctx,element} = boot();
+  const paragraph = (style, text, formatting = "") =>
+    '<w:p><w:pPr><w:pStyle w:val="' + style + '"/></w:pPr><w:r>' +
+    formatting + "<w:t>" + text + "</w:t></w:r></w:p>";
+  for (const mark of ["*", "X ", "color", "bold", "underline"]) {
+    const format = {color:'<w:color w:val="FF0000"/>', bold:"<w:b/>", underline:'<w:u w:val="single"/>'}[mark];
+    const zip = new JSZip();
+    let body = "";
+    for (const n of [1,2,3]) {
+      body += paragraph(n === 2 ? "Normal" : "Cauhoi", "Câu " + n + ": Mẫu " + n + "?");
+      for (const [i,letter] of Array.from("ABCD").entries()) {
+        const prefix = i === n && !format ? mark : "";
+        body += paragraph("Phuongan", prefix + letter + ". Lựa chọn " + (i+1),
+          i === n && format ? "<w:rPr>" + format + "</w:rPr>" : "");
+      }
+    }
+    zip.file("word/document.xml", "<w:document><w:body>" + body + "</w:body></w:document>");
+    await ctx.parseDocxFile(await zip.generateAsync({type:"nodebuffer"}));
+    const parsed = ctx.parseRawQuestions(element("smart-text-input").value);
+    assert.equal(parsed.validCount, 3, mark);
+    assert.deepEqual(Array.from(parsed.questions, q => q.correctIndex), [1,2,3], mark);
+  }
+});
+
 test("Word headings and X marks preserve only explicitly answered rows", async () => {
   const {ctx, element} = boot();
   const {wordFixture} = require("./word-layout.cjs");

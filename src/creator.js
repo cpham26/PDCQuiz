@@ -40,6 +40,7 @@ function beginDraftTask(cleanup, dialog) {
 // Đặt lại toàn bộ dữ liệu Creator về trạng thái ban đầu sạch sẽ như lúc vừa tải trang
 function resetCreatorForm() {
   cancelDraftTask();
+  wordParagraphDraft = false;
   pdfImageRegistry.clear();
   const titleInput = document.getElementById("input-quiz-title");
   const catInput = document.getElementById("input-quiz-category");

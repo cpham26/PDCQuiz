@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.11.1
+
+- Sửa lỗi tách nhầm phương án và mất đáp án khi nhập Word có kiểu đoạn riêng cho câu hỏi, lựa chọn và chú thích. Giữ nguyên dấu câu, ngắt dòng, hình và thứ tự lựa chọn khi xem trước, lưu và mở lại.
+- Bổ sung kiểm thử đề Word nhiều phần, nhiều ảnh, phương án có chữ viết tắt, ký hiệu và câu thiếu hoặc mâu thuẫn đáp án.
+
 ## 4.11.0
 
 - Giữ nút tài khoản cố định trên thanh trên cùng cho cả khách và người đã đăng nhập. Cho phép thử lại khi mạng gián đoạn.

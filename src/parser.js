@@ -734,6 +734,10 @@ function parseRawQuestions(rawText, applyTitle = true) {
   }
 
   // 1. Tách và làm sạch tiêu đề mở đầu / watermark đề thi
+  if (typeof wordParagraphDraft !== "undefined" && wordParagraphDraft && rawText === document.getElementById("smart-text-input")?.value) {
+    return parseWordParagraphs(rawText);
+  }
+
   const { text, answers } = splitAnswerKeySection(rawText);
   const headerInfo = extractAndCleanExamHeader(text);
   if (applyTitle && headerInfo.title) {

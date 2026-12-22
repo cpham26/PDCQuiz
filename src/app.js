@@ -129,8 +129,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (editRawSnapshot !== null) renderParseIssues(editTextarea, parseRawQuestions(editTextarea.value, false).issues);
   }, 250));
   if (smartTextarea) {
+    smartTextarea.addEventListener("paste", () => {
+      if (smartTextarea.selectionStart === 0 && smartTextarea.selectionEnd === smartTextarea.value.length) {
+        wordParagraphDraft = false;
+      }
+    });
     smartTextarea.addEventListener("input", () => {
       cancelDraftTask();
+      if (!smartTextarea.value.trim()) wordParagraphDraft = false;
       manualTextSnapshot = null;
       updateSmartParsePreview();
     });

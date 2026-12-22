@@ -29,6 +29,103 @@ function extractWordAnswerTable(xml) {
   return { body, entries };
 }
 
+// Templates with explicit paragraph roles already specify all question boundaries.
+// Keep continuation lines indented so even "B." inside a command stays literal.
+let wordParagraphDraft = false;
+
+function extractStyledWord(paragraphs, mediaMap) {
+  const styleOf = p => (p.match(/<w:pStyle\b[^>]*\bw:val=["']([^"']+)["']/i)?.[1] || "")
+    .normalize("NFD").replace(/[\u0300-\u036f\s_-]/g,"").toLowerCase().replace(/đ/g,"d");
+  const styles = paragraphs.map(styleOf);
+  if (!styles.includes("cauhoi") || !styles.some(s => s === "phuongan" || s === "dapandung")) return null;
+
+  const blocks = [], images = new Map();
+  const indent = value => value.replace(/\r?\n/g,"\n  ");
+  let lines, section = "", title = "", hasOptions = false, hasMarkedOption = false;
+  for (const [index,p] of paragraphs.entries()) {
+    const style = styles[index];
+    const text = readWordText(p).trim();
+    if (/^(?:heading\d*|title|tieude)$/.test(style)) {
+      if (style.startsWith("heading")) section = text;
+      else if (!blocks.length) title = text;
+      lines = null;
+      continue;
+    }
+    if (style === "cauhoi" || /^Câu\s*\d+\s*[.:)]/i.test(text) && !["chuthich", "phuongan", "dapandung"].includes(style)) {
+      const heading = text.match(/^Câu\s*(\d+)\s*[.:)]\s*([\s\S]*)$/i);
+      if (!heading) return null;
+      lines = ["Câu " + heading[1] + ": " + indent(heading[2])];
+      if (section) lines.push("Mục: " + section.replace(/\s*\n\s*/g," "));
+      hasOptions = false;
+      blocks.push(lines);
+    } else if (lines && text) {
+      if (style === "chuthich") lines.push((hasOptions ? "Giải thích: " : "  ") + indent(text));
+      else if (style === "phuongan" || style === "dapandung" || /^(?:[*+]|X\s+)?\s*[A-H][.):]/i.test(text)) {
+        const label = text.replace(/^X\s+(?=[A-H][.):])/i, "*");
+        if (!/^[*+]?\s*[A-H][.):]/i.test(label)) return null;
+        if (/^[*+]/.test(label)) hasMarkedOption = true;
+        hasOptions = true;
+        lines.push(indent(label));
+      } else {
+        lines.push("  " + indent(text));
+      }
+    }
+    if (!lines) continue;
+    for (const [,id] of p.matchAll(/(?:r:embed|r:id)="([^"]+)"/gi)) {
+      if (!mediaMap.has(id)) continue;
+      const key = "word_img_" + images.size;
+      images.set(key,mediaMap.get(id));
+      lines.push("[HINHANH:" + key + "]");
+    }
+  }
+  // A paragraph style alone is not an answer key. Keep the existing run-based
+  // recognition for templates that rely on color, bold or underline.
+  return hasMarkedOption ? {title,text:blocks.map(lines=>lines.join("\n")).join("\n\n"),images} : null;
+}
+
+function parseWordParagraphs(text) {
+  const blocks = text.trim().split(/\n(?=Câu\s*\d+\s*[.:)])/i);
+  const questions = [], questionNumbers = [], issues = [];
+  let validCount = 0;
+  for (const [blockIndex,block] of blocks.entries()) {
+    const [first,...lines] = block.split("\n");
+    const heading = first.match(/^Câu\s*(\d+)\s*[.:)]\s*(.*)$/i);
+    const number = heading ? Number(heading[1]) : blockIndex+1;
+    const stem = [heading?.[2] || ""], notes = [], images = [], options = [], marked = [];
+    let current = stem, section = "", reason = "";
+    for (const line of lines) {
+      if (line.startsWith("  ")) { current.push(line.slice(2)); continue; }
+      if (!line.trim()) continue;
+      const image = line.match(/^\[HINHANH:([^\]]+)\]$/i);
+      const option = line.match(/^([*+]?)\s*([A-H])[.):]\s*(.*)$/i);
+      const note = line.match(/^Giải thích:\s*(.*)$/i);
+      if (line.startsWith("Mục: ")) section = line.slice(5);
+      else if (image) images.push(pdfImageRegistry.get(image[1]) || image[1]);
+      else if (note) { current = notes; notes.push(note[1]); }
+      else if (option) {
+        if (option[2].toUpperCase() !== String.fromCharCode(65+options.length)) reason = "Kiểm tra thứ tự các phương án A, B, C…";
+        if (option[1]) marked.push(options.length);
+        current = [option[3]];
+        options.push(current);
+      } else reason = "Kiểm tra dòng chưa có nhãn phương án.";
+    }
+    const values = options.map(parts=>parts.join("\n").trim());
+    const title = stem.join("\n").trim();
+    if (!title) reason = "Thiếu nội dung câu hỏi.";
+    else if (values.length < 2 || values.includes("")) reason = "Cần ít nhất hai phương án và không được để trống.";
+    else if (marked.length > 1) reason = "Đáp án mâu thuẫn. Chỉ giữ một đáp án đúng.";
+    else if (!marked.length) reason ||= "Chưa có đáp án. Thêm dấu * trước phương án đúng.";
+    if (reason) issues.push({number,blockIndex,excerpt:title.slice(0,160),reason});
+    else validCount++;
+    questionNumbers.push(number);
+    questions.push({id:"q-"+Date.now()+"-"+blockIndex,text:title,section,image:images[0] || null,images,
+      options:values,correctIndex:reason ? -1 : marked[0],hasConflictingAnswers:marked.length>1,
+      hasValidAnswer:!reason,explanation:notes.join("\n").trim()});
+  }
+  if (issues.length) locateParseIssues(text,blocks,issues);
+  return {questions,questionNumbers,issues,totalCount:questions.length,validCount,invalidCount:issues.length,skippedCount:0};
+}
+
 async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
   if (typeof JSZip === "undefined") {
     showToast("Thư viện JSZip chưa sẵn sàng! Vui lòng tải lại trang.", "danger");
@@ -97,12 +194,13 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     const boldRegex = /<w:b\b(?![^>]*w:val="(?:false|0|off)")[^>]*>/i;
 
     const paragraphs = xmlText.match(pRegex) || [];
+    const styled = !entries.size && extractStyledWord(paragraphs,mediaMap);
     const lines = [];
     // Keep embedded data out of the editable text and the matching passes.
-    const images = new Map();
+    const images = styled?.images || new Map();
     let heading = "";
     const pendingImages = [];
-    let detectedImagesCount = 0;
+    let detectedImagesCount = images.size;
     let insideQuestion = false;
     let optionStyles = [];
     // Khi mọi nhãn đều đậm hoặc có màu, đó là định dạng chung của đề.
@@ -116,7 +214,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
       optionStyles = [];
     }
 
-    for (const p of paragraphs) {
+    for (const p of styled ? [] : paragraphs) {
       // Kiểm tra xem đoạn văn này có chứa hình ảnh hay không
       const blipMatches = [...p.matchAll(/(?:r:embed|r:id)="([^"]+)"/gi)];
       for (const bm of blipMatches) {
@@ -272,7 +370,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
 
     finishOptionGroup();
     if (heading) lines.push(heading, ...pendingImages);
-    let extractedText = lines.join("\n");
+    let extractedText = styled ? styled.text : lines.join("\n");
     if (entries.size) {
       const blocks = splitIntoQuestionBlocks(smartPreprocessExamText(extractedText).split("\n"));
       if (blocks.length) {
@@ -284,7 +382,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     }
 
     // 1. Tự động kiểm tra xem có bảng đáp án riêng ở cuối file không
-    const sepResult = autoDetectAndApplySeparateAnswers(extractedText);
+    const sepResult = styled ? {appliedCount:0} : autoDetectAndApplySeparateAnswers(extractedText);
     let sepApplied = false;
     if (sepResult.appliedCount > 0) {
       extractedText = sepResult.text;
@@ -292,24 +390,27 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     }
 
     // Tự động chạy bộ lọc AI làm sạch rác và gắn nhãn A, B, C, D cho các phương án chưa có nhãn
-    extractedText = aiFilterAndCleanExam(extractedText);
+    if (!styled) extractedText = aiFilterAndCleanExam(extractedText);
 
     // Đưa kết quả vào smart-text-input
     const textarea = document.getElementById("smart-text-input");
     if (textarea) {
       pdfImageRegistry.clear();
       for (const [key, image] of images) pdfImageRegistry.set(key, image);
-      textarea.value = extractedText;
 
       // Chuyển sang tab Dán văn bản nhanh để người dùng xem preview
       const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
       if (tabBtn && typeof tabBtn.click === "function") tabBtn.click();
 
+      wordParagraphDraft = !!styled;
+      manualTextSnapshot = null;
+      textarea.value = extractedText;
+
       // Gợi ý tên đề thi từ tên tệp (bỏ đuôi .docx)
       const titleInput = document.getElementById("input-quiz-title");
       if (titleInput && (!titleInput.value || titleInput.value.trim() === "")) {
         const cleanName = fileName.replace(/\.docx?$/i, '').replace(/[-_]/g, ' ');
-        titleInput.value = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+        titleInput.value = styled?.title || cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
       }
 
       const parsed = parseRawQuestions(extractedText);
@@ -745,6 +846,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     // 3. Đưa vào textarea và cập nhật giao diện
     const textarea = document.getElementById("smart-text-input");
     if (textarea) {
+      wordParagraphDraft = false;
       pdfImageRegistry.clear();
       for (const [token, data] of images) pdfImageRegistry.set(token, data);
       textarea.value = extractedText;
@@ -836,7 +938,8 @@ function handleFileUpload(file) {
       // .txt or .csv text parsing
       const textarea = document.getElementById("smart-text-input");
       if (textarea) {
-      pdfImageRegistry.clear();
+        wordParagraphDraft = false;
+        pdfImageRegistry.clear();
         textarea.value = content;
         // switch tab to smart paste
         const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
