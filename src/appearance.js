@@ -146,7 +146,7 @@ const Appearance = (() => {
     const mono = palette === "mono";
     const dark = theme === "dark" || (theme === "system" && systemTheme.matches);
     const custom = !mono && accent !== defaults.accent;
-    syncPalette([dark, palette, accent, intensity].join("/"));
+    syncPalette([dark, palette, accent, intensity, transparency, settings.solid].join("/"));
     const mode = dark ? "dark" : "light";
     if (root.dataset.theme !== mode) root.dataset.theme = mode;
     root.toggleAttribute("data-reduce-motion", settings.reduceMotion);

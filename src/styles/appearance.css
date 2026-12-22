@@ -7,7 +7,7 @@
   max-width: none;
   max-height: calc(100dvh - 92px);
   overflow: auto;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-specular), 0 22px 70px -16px #0004, var(--shadow-sm);
   color: var(--text-main);

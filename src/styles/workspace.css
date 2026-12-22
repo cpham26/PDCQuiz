@@ -163,9 +163,9 @@
   backdrop-filter: none !important;
 }
 /* A palette switch must reach all surfaces at the same paint. */
-:root[data-color-update] :is(body, .view, .quiz-card, .topbar, .btn, button,
+:root:is([data-color-update],[data-system-solid]) :is(body, .view, .quiz-card, .topbar, .btn, button,
   .modal-dialog, .modal-backdrop, .question-card-main, .option-letter, input,
-  textarea, select, .segmented, .appearance-panel, .surface, .switch-track) {
+  textarea, select, .segmented, #appearance-panel, .surface, .switch-track) {
   transition-property: transform, scale, opacity !important;
 }
 
@@ -173,7 +173,7 @@
   .site-nav [aria-current="page"], .library-layout [aria-pressed="true"] { color: var(--primary); background: var(--bg-surface); }
 }
 
-/* Solid cards already supply the backdrop for nested controls. */
+/* Nested controls borrow the surface of the surrounding panel. */
 :is(.quiz-runner-header, .palette-sidebar, .question-card-main, .review-item, .creator-card, .modal-dialog, .result-card-header, .edit-question-card)
 :is(.quiz-timer-box, .btn-auto-advance, .btn-flag, .palette-legend, .palette-cell, .form-input, .form-select, .form-textarea, .mode-card, .setting-switch-item, .slider, .practice-score-stats, .explanation-card, .question-image-container, .result-stat-card, .preview-question-card, .format-guide, .upload-dropzone, .format-code-preview, .mistake-item-card) {
   -webkit-backdrop-filter: none;

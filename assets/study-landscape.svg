@@ -1,7 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1120 272" fill="none" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -72 1120 348" fill="none" preserveAspectRatio="none">
+  <style>
+    #stars { display: none }
+    @media (prefers-color-scheme: dark) {
+      #sky stop:first-child { stop-color: #27212a }
+      #sky stop:nth-child(2) { stop-color: #533445 }
+      #sky stop:nth-child(3) { stop-color: #c07552 }
+      #sky stop:last-child { stop-color: #ffb475 }
+      #haze { opacity: .42 }
+      #stars { display: inline }
+      #clouds { opacity: .14 }
+      #far stop:first-child { stop-color: #855055 }
+      #far stop:last-child { stop-color: #e78a60 }
+      #slope stop:first-child { stop-color: #4f3140 }
+      #slope stop:last-child { stop-color: #b35c44 }
+      #hill stop:first-child { stop-color: #482731 }
+      #hill stop:last-child { stop-color: #9e4e32 }
+      #water stop:first-child { stop-color: #cf8656 }
+      #water stop:last-child { stop-color: #483138 }
+      #pines stop:first-child { stop-color: #41272a }
+      #pines stop:last-child { stop-color: #261923 }
+      [fill="#62351e"], [fill="#764427"] { fill: #2e1c23 }
+      [fill="#834928"], [fill="#864328"] { fill: #432730 }
+      [fill="#98542c"], [fill="#ac6742"], [fill="#a4623e"] { fill: #6b3737 }
+      [fill="#ca9163"] { fill: #a5553f }
+      #flight { stroke: #ffdeab }
+      #paper stop:first-child { stop-color: #fff6ed }
+      #wing stop:last-child { stop-color: #ffb574 }
+      #crease stop:first-child { stop-color: #743319 }
+    }
+  </style>
   <defs>
     <linearGradient id="sky" x2="0" y2="1">
-      <stop stop-color="#ebc3a4"/><stop offset=".45" stop-color="#ffe1bd"/><stop offset=".72" stop-color="#fff0ce"/>
+      <stop stop-color="#f5d6c1"/><stop offset=".26" stop-color="#f7cca7"/><stop offset=".55" stop-color="#ffe3b9"/><stop offset=".8" stop-color="#fff3d9"/>
     </linearGradient>
     <radialGradient id="light"><stop stop-color="#fff4cd"/><stop offset="1" stop-color="#fff5d8" stop-opacity="0"/></radialGradient>
     <linearGradient id="glow" x2="0" y2="1"><stop stop-color="#fffef0"/><stop offset="1" stop-color="#ffdf95"/></linearGradient>
@@ -23,10 +53,19 @@
     </g>
     <path id="bird" d="M-7 -2Q-2 -2 0 2Q1 -2 6 -4" stroke="#884c2d" stroke-width="1.7" stroke-linecap="round"/>
   </defs>
-  <path fill="url(#sky)" d="M0 0H1120V272H0Z"/>
-  <ellipse cx="883" cy="100" rx="266" ry="193" fill="url(#light)"/>
-  <circle cx="887" cy="107" r="48" fill="url(#glow)"/>
-  <g fill="#fff" opacity=".57">
+  <path fill="url(#sky)" d="M0 -72H1120V276H0Z"/>
+  <g id="stars" fill="#ffecd2">
+    <circle cx="435" cy="11" r="1.6"/><circle cx="478" cy="26" r="1.2"/><circle cx="597" cy="38" r="1.6"/>
+    <circle cx="626" cy="-9" r="1.1"/><circle cx="648" cy="8" r="2"/><circle cx="696" cy="24" r="1.2"/>
+    <circle cx="766" cy="-13" r="1.7"/><circle cx="864" cy="16" r="1.5"/><circle cx="909" cy="-5" r="1"/>
+    <circle cx="996" cy="13" r="1.3"/><circle cx="1074" cy="42" r="1.5"/><circle cx="526" cy="54" r="1.2"/>
+    <path d="m557 14 1.4 4.6L563 20l-4.6 1.4L557 26l-1.4-4.6L551 20l4.6-1.4Zm397 -7 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+  </g>
+  <ellipse id="haze" cx="883" cy="100" rx="266" ry="193" fill="url(#light)"/>
+  <circle cx="897" cy="91" r="82" fill="#fff1bf" opacity=".26"/>
+  <circle cx="897" cy="91" r="53" fill="url(#glow)"/>
+  <g id="clouds" fill="#fff" opacity=".57">
+    <path d="M487 9Q503 6 522 5C551 -14 575 -9 594 4L642 9Z" opacity=".6"/>
     <path d="M414 50Q432 46 455 46C473 17 501 32 507 43Q530 42 541 50Z"/>
     <path d="M796 63Q805 55 829 54Q849 29 879 52Q914 52 942 63Z" opacity=".56"/>
     <path d="M976 36Q997 31 1011 33Q1030 15 1057 33L1092 36Z"/>
@@ -36,6 +75,7 @@
   <path fill="url(#far)" d="m82 156 156-54 95 22 119-44 61 29 54-17 90 44 47-13 36 3 65-27 14 2 31 18 35 12 72-30 24-21 32 1 49-23 59 34 6 121H28Z"/>
   <path fill="#fff1d3" opacity=".5" d="m656 158 145-56-27 19-57 23Zm192-9 108-47 25-22 21 1-25 8-9 17Z"/>
   <path fill="url(#slope)" d="M0 130 212 90Q292 86 399 153Q493 123 545 117C590 115 648 149 703 155L799 178 960 135 1028 103 1069 104 1120 83V223H0Z"/>
+  <path d="M871 159Q909 127 954 125L982 117Q937 148 897 151Z" fill="#ffdeab" opacity=".42"/>
   <path fill="#ffebc4" d="M538 167Q640 144 706 155T824 161Q879 147 935 160L980 193H535Z" opacity=".65"/>
   <path fill="url(#hill)" d="M0 189V118Q60 106 125 104C289 96 304 170 481 154C555 144 597 169 635 175C697 184 729 177 822 201L0 202Z"/>
   <path fill="#ca9163" d="M1120 102C1039 107 1014 152 932 158S828 200 727 201H1120Z"/>
@@ -68,14 +108,16 @@
   <use xlink:href="#bird" transform="translate(964 77) scale(.8)"/>
   <use xlink:href="#bird" transform="translate(949 87) scale(.6)"/>
   <use xlink:href="#bird" transform="translate(804 81) scale(.7)"/>
-  <path d="M308 140C396 178 476 165 539 120C603 74 528 55 520 102C511 154 624 168 694 109" stroke="#99502b" stroke-width="2.8" stroke-dasharray="6 9" stroke-linecap="round"/>
-  <g transform="translate(640 27) scale(.92 1) rotate(-6 83 69)">
-    <path fill="#743c20" opacity=".14" d="m4 48 179-29-109 109-12-46Z"/>
+  <path id="flight" d="M260 146C342 213 534 177 557 100C574 43 488 54 508 112C529 171 628 168 704 111" stroke="#864321" stroke-width="2.45" stroke-dasharray="5 8" stroke-linecap="round"/>
+  <g transform="translate(633 14) scale(1.1 1.1) rotate(-7 83 69)">
+    <path fill="#743c20" opacity=".12" d="m-3 47 189-29-53 105-47-15-16 21-13-43Z"/>
     <path fill="url(#paper)" d="M0 37 189 8 60 76Z"/>
     <path fill="url(#crease)" d="M60 76 189 8 73 119Z"/>
     <path fill="#a66236" d="m73 119 14-38 37 5Z"/>
     <path fill="url(#wing)" d="M76 83 189 8 136 113Z"/>
     <path d="M76 83 189 8 136 113Z" stroke="#fff" stroke-width="1.2"/>
     <path fill="#fff" d="M0 37 187 8 41 36Z"/>
+    <path fill="#e6b78a" opacity=".6" d="m76 83 113-75-108 77-8 34Z"/>
+    <path fill="#fff" opacity=".9" d="m76 83 113-75-104 76Z"/>
   </g>
 </svg>

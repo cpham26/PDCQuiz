@@ -741,6 +741,7 @@ function initLibraryControls() {
   });
   let trigger;
   let menu;
+  let placement;
   const close = () => {
     if (!menu) return;
     const current = menu;
@@ -748,7 +749,7 @@ function initLibraryControls() {
     current.inert = true;
     PdcUI.dismiss(current, () => { current.hidden = true; });
     trigger.setAttribute("aria-expanded", "false");
-    menu = trigger = null;
+    menu = trigger = placement = null;
   };
   const quizActions = {
     share: openShareQuizModal, shuffle: openMultiCodeModal, word: exportQuizDocxById,
@@ -765,6 +766,7 @@ function initLibraryControls() {
     menu.hidden = false;
     trigger.setAttribute("aria-expanded", "true");
     const rect = trigger.getBoundingClientRect();
+    placement = { x: scrollX, y: scrollY, width: innerWidth, height: innerHeight };
     const height = menu.offsetHeight;
     menu.style.left = Math.max(10, Math.min(innerWidth - menu.offsetWidth - 10, rect.right - menu.offsetWidth)) + "px";
     const below = rect.bottom + 8;
@@ -794,8 +796,14 @@ function initLibraryControls() {
   document.addEventListener("focusin", event => {
     if (menu && !menu.contains(event.target) && trigger !== event.target) close();
   });
-  window.addEventListener("resize", close);
-  window.addEventListener("scroll", close, {passive: true});
+  // Focus can scroll the page before opening, with the event delivered after placement.
+  const closeIfMoved = () => {
+    if (!placement) return;
+    if (scrollX !== placement.x || scrollY !== placement.y ||
+        innerWidth !== placement.width || innerHeight !== placement.height) close();
+  };
+  window.addEventListener("resize", closeIfMoved);
+  window.addEventListener("scroll", closeIfMoved, {passive: true});
 
   document.getElementById("category-filters").addEventListener("change", event => {
     AppState.activeFilter = event.target.value;

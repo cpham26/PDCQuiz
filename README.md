@@ -1,4 +1,4 @@
-# PDC Quiz v4.11.1
+# PDC Quiz v4.12.2
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -51,7 +51,7 @@ Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ
 
 ## Tạo và kiểm tra đề
 
-1. Chọn **Tạo đề** để soạn từng câu hoặc dán văn bản. Chọn **Tải đề lên** để nhập tệp Word (`.docx`) hoặc PDF (`.pdf`).
+1. Chọn nút **+** (Tạo đề) ở góc trên bên phải để soạn từng câu hoặc dán văn bản. Chọn **Tải đề lên** để nhập tệp Word (`.docx`) hoặc PDF (`.pdf`).
 2. Mở **Cần kiểm tra** để xem số câu, dòng và nguyên nhân lỗi. Bấm **Sửa** để đến đúng dòng trong ô nhập. Danh sách cập nhật khi bạn sửa nội dung.
 3. Kiểm tra mỗi câu có nội dung, ít nhất hai phương án và đúng một đáp án. Bạn có thể lưu từ cả hai thẻ chỉnh sửa. Nếu trình duyệt hết dung lượng, bản nháp vẫn ở trên màn hình. Chọn **Tải bản JSON** trước khi đóng thẻ. Xem [kiểm tra lưu đề và nhập Word](docs/storage-4.7.0.md).
 
@@ -88,7 +88,7 @@ Bấm biểu tượng bảng màu để mở **Giao diện**. Chọn **Hệ th�
 
 Màu mặc định là nâu đồng (`#A66236`). Màu đã lưu được giữ khi nâng cấp. Chọn một trong chín màu, dùng bộ chọn màu hoặc nhập mã HEX. Kéo **Độ đậm màu** và **Độ trong suốt** để xem thay đổi. Bật **Giảm độ trong suốt** để dùng nền đặc, hoặc **Giảm chuyển động** để chuyển mục ngay. **Đặt lại** khôi phục chế độ theo hệ thống, nâu đồng `#A66236`, độ đậm 50% và độ trong suốt 35%. Chọn **Xong** để đóng.
 
-[Kiểm tra 4.6.1](docs/glass-4.6.0.md) · [Giao diện](docs/ui-review.md) · [Xem bảng tùy chỉnh](docs/images/appearance.png) · [Thư viện trên điện thoại](docs/images/compact.png) · [Đen trắng](docs/images/mono.png)
+[Thanh nổi](docs/design-system.md) · [Giao diện tối](docs/images/compact.png) · [Làm bài](docs/images/runner.png) · [Xem bảng tùy chỉnh](docs/images/appearance.png) · [Thư viện trên điện thoại](docs/images/phone.png) · [Đen trắng](docs/images/mono.png)
 
 Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút âm thanh để vào hoặc thoát toàn màn hình.
 

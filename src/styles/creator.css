@@ -1,7 +1,7 @@
 /* Khung chung cho màn tạo và chỉnh sửa đề */
 :is(#view-creator, #view-edit-quiz) {
-  --editor-inset: clamp(1rem, 2.4vw, 2rem);
-  --editor-gap: clamp(.8rem, 1.7vw, 1.35rem);
+  --editor-inset: clamp(1rem, 2.4vw, 1.375rem);
+  --editor-gap: 16px;
   --editor-wash: color-mix(in srgb, var(--primary) 6%, transparent);
   --editor-line: color-mix(in srgb, var(--primary) 18%, transparent);
   width: 100%;

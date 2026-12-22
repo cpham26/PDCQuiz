@@ -1,5 +1,20 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.12.2
+
+- Sửa lỗi menu thư viện và menu từng đề vừa mở đã tự đóng khi trình duyệt báo cuộn hoặc đổi khổ muộn. Giữ tiêu điểm trong menu và vẫn đóng khi cuộn hoặc thay đổi kích thước sau khi mở.
+
+## 4.12.1
+
+- Giảm độ trễ khi mở menu thư viện lần đầu. Nền menu che chữ phía dưới tốt hơn và vẫn giữ ánh viền, bóng cùng chuyển động khi mở và đóng.
+- Kiểm tra mở bằng Enter, trả tiêu điểm khi nhấn Esc và độ phủ của nền khi bật chế độ giảm trong suốt.
+
+## 4.12.0
+
+- Căn giữa thanh điều hướng, giữ logo và tài khoản trên cùng. Khi thu hẹp cửa sổ, điều hướng chuyển xuống hàng riêng.
+- Cập nhật cảnh đồi và máy bay giấy theo chế độ sáng, tối và màu đã chọn. Dùng chung hiệu ứng kính trên thư viện, vùng nhập, bài làm, kết quả và hộp thoại.
+- Tăng độ phủ vùng đọc. Đồng bộ các bề mặt ngay khi bật giảm độ trong suốt. Kiểm tra bố cục và vùng bấm từ 320 đến 1440 px.
+
 ## 4.11.1
 
 - Sửa lỗi tách nhầm phương án và mất đáp án khi nhập Word có kiểu đoạn riêng cho câu hỏi, lựa chọn và chú thích. Giữ nguyên dấu câu, ngắt dòng, hình và thứ tự lựa chọn khi xem trước, lưu và mở lại.

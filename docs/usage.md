@@ -4,7 +4,7 @@
 
 1. Giải nén toàn bộ ZIP. Mở `index.html` để sử dụng trực tiếp. Giữ nguyên các thư mục đi kèm. Nếu mở trực tiếp, hãy sao lưu đề trước khi chuyển tệp sang đường dẫn khác.
 2. Để cài như ứng dụng, truy cập bản do bạn tin cậy qua HTTPS hoặc máy chủ cục bộ tại `localhost`. Mở trang một lần khi có mạng, chờ tải xong rồi dùng mục **Cài đặt PDC Quiz** nếu trình duyệt hỗ trợ.
-3. Chọn **Tạo đề** để gõ hoặc dán câu hỏi, hoặc **Tải đề lên** để đọc Word và PDF. Đánh dấu phương án đúng bằng dấu sao, chẳng hạn `*A.`. Kiểm tra từng mục **Cần kiểm tra** trước khi lưu.
+3. Chọn nút **+** (Tạo đề) ở góc trên bên phải để gõ hoặc dán câu hỏi, hoặc **Tải đề lên** để đọc Word và PDF. Đánh dấu phương án đúng bằng dấu sao, chẳng hạn `*A.`. Kiểm tra từng mục **Cần kiểm tra** trước khi lưu.
 4. Chọn **Ôn tập**, **Thi thử**, **Flashcard** hoặc **Sinh tồn** trên thẻ đề. Nhấn `?` để xem phím tắt.
 5. Chọn **… → Sao lưu thư viện** để giữ đề và hình ảnh trong JSON. Để nhập lại, chọn **… → Khôi phục từ JSON**.
 

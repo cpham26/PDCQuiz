@@ -1,7 +1,7 @@
 /* Phòng thi và bảng điểm */
 :is(#view-runner, #view-result) {
-  --quiz-gap: clamp(14px, 1.65vw, 22px);
-  --quiz-inset: clamp(16px, 2.3vw, 30px);
+  --quiz-gap: 16px;
+  --quiz-inset: clamp(16px, 2.3vw, 22px);
   --quiz-line: 1px solid var(--border-subtle);
   --quiz-outline: color-mix(in srgb, var(--primary) 64%, transparent);
   --quiz-correct: var(--primary);

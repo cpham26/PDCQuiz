@@ -8,7 +8,6 @@
     --edge-fade: color-mix(in srgb, var(--primary) 7%, transparent);
     --glass-contact: 0 1px 2px #180e091c, 0 4px 9px -5px #24150a30;
     --glass-float: 0 2px 4px #1b110b0e, 0 14px 32px -10px #24150a36;
-    --glass-edge: inset 0 1px 0 var(--edge-light), inset 0 -1px 1px #20140815;
     --edge-spectrum: transparent;
     --edge-complement: transparent;
     --lens-press: .98;
@@ -25,32 +24,8 @@
     --edge-complement: rgb(255 174 99 / 31%);
   }
 
-  /* The header scrolls with the document. Only floating panels need diffusion. */
-  .main-header {
-    background-image: linear-gradient(110deg, var(--edge-fade), transparent 32%, transparent 72%, var(--edge-fade));
-    box-shadow: var(--glass-edge), 0 3px 12px -8px #26190924;
-  }
-  .action-sheet, #appearance-panel,
-  #view-runner :is(.focus-ambient-popover, .auto-advance-menu) {
-    background-image: linear-gradient(145deg, var(--edge-fade), transparent 38%),
-      linear-gradient(322deg, var(--edge-fade), transparent 35%);
-    border-color: color-mix(in srgb, var(--glass-border) 66%, transparent);
-    box-shadow: var(--glass-edge), var(--glass-float);
-  }
-  .modal-backdrop .modal-dialog, .modal-backdrop.open .modal-dialog {
-    box-shadow: var(--glass-edge), var(--glass-float);
-  }
-  .modal-backdrop .modal-header, .modal-backdrop .modal-footer {
-    background: linear-gradient(110deg, var(--edge-fade), transparent 70%), var(--bg-surface) !important;
-  }
-  :is(#modal-confirm-submit, #modal-confirm-delete, #modal-survival-gameover) .modal-dialog {
-    background: var(--glass-bg);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-  }
-
   /* The track is behind the moving lens. The button labels are its siblings. */
-  .segmented:is(.site-nav, .palette-modes, .library-layout),
+  .segmented:is(.palette-modes, .library-layout),
   :is(#view-creator,#view-edit-quiz) .creator-tabs.segmented {
     background:
       radial-gradient(ellipse 65% 180% at 4% -30%, var(--edge-tone), transparent 85%),
@@ -70,6 +45,145 @@
       linear-gradient(155deg, #ffffff24, transparent 42%, #ffffff06 86%, var(--edge-fade)),
       color-mix(in srgb, var(--bg-surface-elevated) calc(30% + var(--glass-opacity) * .7), transparent);
   }
+  /* Mix once on each surface, including during a live transparency preview. */
+  :root, .glass-preview {
+    --glass-transmission: calc(100% - var(--glass-opacity));
+    --rail: color-mix(in srgb, var(--bg-surface) max(50%, 100% - var(--glass-transmission) * var(--rail-factor, 1.26)), transparent);
+    --panel: color-mix(in srgb, var(--bg-surface) max(65%, 100% - var(--glass-transmission) * var(--panel-factor, .74)), transparent);
+    --control: color-mix(in srgb, var(--bg-surface-elevated) max(53%, 100% - var(--glass-transmission) * var(--control-factor, 1.14)), transparent);
+    --reading: color-mix(in srgb, var(--bg-surface) max(86%, 100% - var(--glass-transmission) * var(--read-factor, .31)), transparent);
+    --floating: color-mix(in srgb, var(--bg-surface) max(85%, 100% - var(--glass-transmission) * var(--float-factor, .34)), transparent);
+    --glass-card: var(--panel);
+    --glass-bg: var(--reading);
+    --glint: linear-gradient(128deg, var(--beam, #ffffff54), transparent 31%, transparent 75%, var(--edge-fade));
+    --surface-border: color-mix(in srgb, var(--text-main) 11%, transparent);
+    --glass-edge: inset 0 1px 0 var(--edge-light), inset 1px 0 0 var(--beam, #ffffff54), inset 0 -1px 1px #20140812;
+    --shadow-3d-card: var(--glass-edge), var(--shadow-md);
+    --glass-specular: var(--glass-edge), var(--shadow-sm);
+    --key-light: linear-gradient(161deg, #ffffff17, transparent 48%, #1005000e);
+    --glass-border: color-mix(in srgb, var(--text-main) 14%, transparent);
+  }
+  [data-theme="dark"] {
+    --rail-factor: 1.09;
+    --panel-factor: .63;
+    --control-factor: 1.03;
+    --read-factor: .26;
+    --float-factor: .23;
+    --beam: #ffffff0d;
+    --shadow-md: 0 5px 16px -6px #0005, 0 1px 3px #0001;
+  }
+
+  /* Repeated cards and rows borrow the light of their parent without a live filter. */
+  .quiz-card, .library-empty,
+  :is(#view-creator,#view-edit-quiz) .creator-card,
+  #view-runner :is(.quiz-runner-header,.palette-sidebar),
+  #view-result .result-card-header {
+    background: var(--glint), var(--panel);
+    border-color: var(--surface-border);
+    box-shadow: var(--shadow-3d-card);
+  }
+  .quiz-card:is(:focus-within,:hover) {
+    border-color: var(--edge-tone);
+    box-shadow: var(--glass-edge), var(--glass-float);
+  }
+  .library-empty { border-style: solid; }
+  .subject-icon { box-shadow: var(--glass-edge), 0 0 0 1px var(--surface-border); }
+  .quiz-top button { background: var(--glint), var(--control); box-shadow: var(--glass-specular); }
+  .quiz-card .study-actions { border-top-color: var(--surface-border); }
+  :is(#view-creator,#view-edit-quiz) :is(.creator-header,.creator-footer),
+  #view-runner .question-card-main, #view-result .review-item,
+  #view-edit-quiz .edit-question-card, #view-creator .preview-question-card {
+    background: var(--glint), var(--reading);
+    box-shadow: var(--shadow-3d-card);
+  }
+  #view-runner .option-btn:not(:hover,.locked,.selected,.correct-choice,.wrong-choice,[aria-pressed="true"]) {
+    background: var(--glint), var(--reading);
+    border-color: var(--glass-border);
+  }
+
+  /* Diffuse the navigation once. The search row uses a denser static tint above the horizon. */
+  .site-nav {
+    border: 1px solid var(--surface-border);
+    background: var(--glint), var(--rail);
+    box-shadow: var(--glass-edge), var(--glass-float);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+  .library-controls :is(.search-field,.subject-picker,.library-layout) {
+    background: var(--glint), color-mix(in srgb, var(--reading) 60%, var(--bg-surface));
+  }
+  .site-nav:not(.segmented) [aria-current], .site-nav.segmented .selection {
+    background: var(--key-light), var(--primary);
+    box-shadow: inset 0 1px 1px #fff5, inset 0 -2px 3px #1f0d001b, var(--glass-contact);
+  }
+  .site-nav:not(.segmented) [aria-current], .site-nav.segmented button.chosen { color: var(--on-primary) !important; }
+  .site-nav.segmented button:hover { background: transparent; }
+  .site-nav.segmented button:not(.chosen) { color: var(--text-main); }
+  .top-actions .icon-control, .top-actions #sync-avatar, .library-controls > button,
+  .btn.btn-secondary, .btn.btn-outline, #view-runner #btn-quit-quiz:not(:hover),
+  .form-input, .form-select, .form-textarea, .appearance-heading #appearance-close {
+    background: var(--glint), var(--control);
+    border-color: var(--glass-border);
+    box-shadow: var(--glass-specular);
+  }
+  .top-actions .icon-control, .library-controls > button { color: var(--text-main); }
+  .top-actions .icon-control { border-radius: 50%; }
+  .top-actions #sync-avatar { color: var(--primary); }
+  .top-actions .icon-control:hover, .library-controls > button:hover { color: var(--primary); background: var(--bg-surface-elevated); }
+  .btn:is(.btn-primary,.btn-success,.btn-danger,.btn-ai,.btn-ai-generator) { background-image: var(--key-light); }
+  .search-field:focus-within, .subject-picker:focus-within,
+  :is(.form-input,.form-select,.form-textarea):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .study-actions [data-mode="PRACTICE"] {
+    background: var(--glint), color-mix(in srgb, var(--primary-light) 86%, var(--control));
+    box-shadow: var(--glass-specular);
+    border-color: var(--surface-border);
+  }
+  .action-sheet, #appearance-panel, #sync-panel, .access-panel,
+  #view-runner :is(.focus-ambient-popover, .auto-advance-menu),
+  .modal-backdrop .modal-dialog, .modal-backdrop.open .modal-dialog {
+    background: var(--glint), linear-gradient(20deg, var(--edge-fade), transparent 35%), var(--floating);
+    border-color: var(--surface-border);
+    box-shadow: var(--glass-edge), var(--glass-float);
+    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(22px);
+  }
+  /* The library menu sits over several rows of text. Keep its highlights
+     and shadow static, and respect any stronger opacity preference. */
+  #library-menu {
+    --floating: color-mix(in srgb, var(--bg-surface) max(97%, var(--glass-opacity)), transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Keep private text fully covered even in a browser without diffusion. */
+  .access-panel, #sync-panel { background-color: var(--bg-surface); }
+  .modal-backdrop .modal-header, .modal-backdrop .modal-footer {
+    background: var(--glint), var(--control) !important;
+  }
+  .access-panel label:not(:has(:checked)), #sync-list label, #sync-list select,
+  #access-link, #browse-list button:not(.btn):not(:hover), .modal-dialog .mode-card:not(.selected),
+  .modal-dialog .mistake-item-card, .modal-dialog .form-input:not(:focus) {
+    background: var(--glint), var(--reading);
+    box-shadow: var(--glass-specular);
+  }
+  .modal-dialog :is(th,td), .modal-dialog .analytics-history-row, #modal-analytics .analytics-kpi-card {
+    background: var(--glint), var(--reading);
+  }
+  :is(#view-creator,#view-edit-quiz) .creator-header {
+    box-shadow: var(--glass-edge);
+  }
+  .top-actions .icon-control:focus-visible, .quiz-top button:focus-visible,
+  .site-nav button:focus-visible, .library-layout button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  @media (max-width: 560px) {
+    .action-sheet button, .palette-modes button, #appearance-close, .modal-dialog .btn { min-height: 44px; }
+    #appearance-close { width: 44px; }
+  }
+
   .segmented > button:active { scale: 1; }
   .segmented:active .selection {
     scale: var(--lens-press);
@@ -103,7 +217,7 @@
     background: color-mix(in srgb, var(--bg-surface) calc(62% + var(--glass-opacity) * .38), transparent);
   }
   .optical-control.icon-control { border-radius: var(--radius-full); }
-  .optical-control.icon-control:not(:hover,:active,:focus-visible)::after { opacity: 0; }
+  .optical-control.icon-control:not(:hover,:active,:focus-visible)::after { opacity: .35; }
   @media (hover: hover) {
     .optical-control:enabled:hover {
       border-top-color: var(--edge-light);
@@ -191,11 +305,14 @@
   :root:is([data-solid],[data-system-solid],[data-reduce-motion],[data-system-reduce]) .surface-light { display: none; }
   :root:is([data-solid],[data-system-solid],[data-economy]) .selection::before { content: none; }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    :root .glass-preview { --glass-bg: var(--bg-surface) !important; }
+    :root, :root .glass-preview { --glass-opacity: 100% !important; }
   }
 }
 @media (prefers-contrast: more), (forced-colors: active) {
+  :root { --glass-opacity: 100% !important; --surface-border: currentColor; --glass-border: currentColor; --glint: none; --key-light: none; }
+  .landscape { display: none; }
+  :root .site-nav:not(.segmented) [aria-current], :root .site-nav.segmented button.chosen { color: var(--text-main) !important; }
   :root .selection::before, :root .selection::after, :root .optical-control::after { content: none; }
-  :root .segmented .selection { background: var(--bg-surface); box-shadow: none; }
+  :root .site-nav.segmented .selection, :root .segmented .selection { background: var(--bg-surface); box-shadow: none; }
   :root .segmented button.chosen { outline: 2px solid currentColor; }
 }
