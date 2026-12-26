@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.12.3
+
+- Đọc PDF EduQuiz có phương án hai cột, ghép dấu tiếng Việt, giữ hình minh họa và tách lời giải. Các câu thiếu dấu sao hoặc có nhiều dấu sao được đưa vào danh sách cần kiểm tra.
+- Khi gửi lại đề giống hệt đã đồng bộ, lựa chọn Công khai được áp dụng sau khi xác nhận. Thêm lối đăng từ cửa sổ chia sẻ đề trên máy.
+
 ## 4.12.2
 
 - Sửa lỗi menu thư viện và menu từng đề vừa mở đã tự đóng khi trình duyệt báo cuộn hoặc đổi khổ muộn. Giữ tiêu điểm trong menu và vẫn đóng khi cuộn hoặc thay đổi kích thước sau khi mở.

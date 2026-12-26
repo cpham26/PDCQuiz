@@ -562,6 +562,54 @@ function convertPdfImageToDataUrl(imgObj) {
   }
 }
 
+// EduQuiz places separate font runs (even single Vietnamese vowels) on one
+// baseline. Keep the PDF's logical order, including wrapped two-column choices.
+function readEduQuizPage(items, height) {
+  const lines = [];
+  for (const item of items) {
+    const [, , , , x, y] = item.transform;
+    const text = item.str.trim();
+    if (!text || y < height * .035) continue;
+    const label = /^[A-H]\.$/.test(text);
+    let row = lines.at(-1);
+    const star = text === "*" && item.height >= 11;
+    if (!row || Math.abs(row.y - y) > 3 || star || (label && row.text !== "*")) {
+      row = { y, text: "", size: item.height, x };
+      lines.push(row);
+    }
+    const gap = x - row.end;
+    row.text += (gap > 1.1 || row.space || /^\s/.test(item.str) ? " " : "") + text;
+    row.space = /\s$/.test(item.str);
+    row.end = x + item.width;
+  }
+  return lines;
+}
+
+function formatEduQuiz(lines) {
+  const output = [];
+  let note = false, option = false;
+  for (const row of lines) {
+    let s = row.text.trim();
+    if (/^Câu\s*\d+\s*:/i.test(s)) {
+      output.push(s);
+      note = option = false;
+    } else if (!output.length || /^PHẦN\s+\d+/.test(s)) continue;
+    else if (/^(?:-\s*){4,}H\s*Ế\s*T/i.test(s)) break;
+    else if (!note && /^\*?\s*[A-H]\.\s*/.test(s) && row.size >= 11.5) {
+      output.push(s.replace(/^\*\s*/, "*"));
+      option = true;
+    } else {
+      if (option && !note && (/^(?:HƯỚNG DẪN GIẢI|\*?\s*Bổ sung)/i.test(s) || row.size < 11.5)) {
+        output.push("Giải thích:");
+        note = true;
+        s = s.replace(/^HƯỚNG DẪN GIẢI CHI TIẾT\s*:\s*/i, "");
+      }
+      if (s) output[output.length - 1] += " " + s;
+    }
+  }
+  return output.join("\n");
+}
+
 async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
   if (typeof pdfjsLib === "undefined") {
     showToast("Thư viện PDF.js chưa sẵn sàng! Vui lòng tải lại trang.", "danger");
@@ -597,13 +645,14 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     }
 
     if (!task.current()) return;
-    loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+    loadingTask = pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false });
     task.signal?.addEventListener("abort", releasePdf, { once: true });
     const pdfDoc = await loadingTask.promise;
     const numPages = pdfDoc.numPages;
 
     let fullText = "";
     const questionImageMap = new Map();
+    let eduLines = null;
 
     for (let pageNum = 1; pageNum <= numPages; pageNum++) {
       if (!task.current()) return;
@@ -632,6 +681,9 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
 
       // Nhận diện bố cục 2 cột (Two-Column Layout) trong đề thi:
       // Chỉ coi là 2 cột NẾU không có nhiều dòng vắt ngang (dưới 3 dòng) VÀ có các đầu mục độc lập ở cột 2
+      if (pageNum === 1 && rawItems.some(item => /eduquiz\.vn/i.test(item.str)) &&
+          validItems.some(item => /^Câu\s*\d+\s*:/.test(item.str.trim()))) eduLines = [];
+      if (eduLines) eduLines.push(...readEduQuizPage(validItems, pageHeight));
       let isTwoColumn = false;
       const midLeft = pageWidth * 0.42;
       const midRight = pageWidth * 0.55;
@@ -770,6 +822,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
             const imgName = args[0];
             // Bỏ qua logo trang 1 trước Câu 1
             if (pageNum === 1 && i < 100) continue;
+            if (eduLines && args[2] < 90) continue; // Repeated footer logos
             if (curQ !== null) {
               await new Promise(resolve => {
                 let resolved = false;
@@ -822,6 +875,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     if (!task.current()) return;
 
     // Chèn các thẻ token [HINHANH:pdf_img_...] vào đúng vị trí câu hỏi (siêu nhẹ, không làm nặng DOM)
+    if (eduLines) fullText = formatEduQuiz(eduLines);
     for (const [qNum, tokens] of questionImageMap.entries()) {
       const qRegex = new RegExp(`((?:Câu|Bài)\\s*${qNum}[:\\.\\s][^\\n]*\\??)`, "i");
       if (qRegex.test(fullText)) {
@@ -833,7 +887,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     let extractedText = fullText;
 
     // 1. Kiểm tra xem có bảng đáp án riêng ở cuối không
-    const sepResult = autoDetectAndApplySeparateAnswers(extractedText);
+    const sepResult = eduLines ? { appliedCount: 0 } : autoDetectAndApplySeparateAnswers(extractedText);
     let sepApplied = false;
     if (sepResult.appliedCount > 0) {
       extractedText = sepResult.text;
@@ -841,12 +895,12 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     }
 
     // 2. Chạy bộ lọc AI làm sạch rác và chuẩn hóa câu hỏi
-    extractedText = aiFilterAndCleanExam(extractedText);
+    if (!eduLines) extractedText = aiFilterAndCleanExam(extractedText);
 
     // 3. Đưa vào textarea và cập nhật giao diện
     const textarea = document.getElementById("smart-text-input");
     if (textarea) {
-      wordParagraphDraft = false;
+      wordParagraphDraft = !!eduLines;
       pdfImageRegistry.clear();
       for (const [token, data] of images) pdfImageRegistry.set(token, data);
       textarea.value = extractedText;

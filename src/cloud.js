@@ -3,7 +3,7 @@ const QuizCloud = (() => {
   const el = id => document.getElementById("sync-" + id);
   const records = new Map();
   let session, revision, panel, channel, expiry, active = false, busy = false, closed = false;
-  let script, loginAttempt = 0;
+  let script, loginAttempt = 0, publishCandidate;
   let access, links = new Map(), starting = true;
   function setLinks(next) {
     links = next;
@@ -133,9 +133,11 @@ const QuizCloud = (() => {
         if (JSON.stringify(prev) !== JSON.stringify(row)) throw problem(412);
         return false;
       });
-      if (incoming.length) {
+      // A confirmed publication also applies to identical, already-synced quizzes.
+      // The default private selection must never silently revoke an existing link.
+      const ids = approved.filter(id => !published.has(id));
+      if (incoming.length || ids.length) {
         rows.unshift(...incoming);
-        const ids = incoming.filter(row=>approved.includes(row.id)).map(row=>row.id);
         const saved = await upload(rows,version,[...published.keys(),...ids]);
         version = saved.version;
         published = new Map(saved.links);
@@ -144,6 +146,7 @@ const QuizCloud = (() => {
     for (const quiz of rows) for (const q of quiz.questions) q.image = q.images[0] || null;
     setLinks(published);
     showRows(rows, version);
+    if (approved.length) tell("Đã đồng bộ. " + approved.length + " đề đã công khai.");
     const kept = selected.filter(row=>approved.includes(row.id)!==links.has(row.id));
     if (kept.length) {
       const open = kept.filter(row=>links.has(row.id)).length;
@@ -200,6 +203,14 @@ const QuizCloud = (() => {
       choice.hidden = true;
       box.onchange = () => { choice.hidden = !box.checked; choice.value = "private"; };
       list.append(label,choice);
+      if (quiz === publishCandidate) {
+        box.checked = true;
+        choice.hidden = false;
+        choice.value = "public";
+        el("choose").open = true;
+        el("send").disabled = false;
+        list.prepend(label,choice);
+      }
     });
     if (!list.childElementCount) list.textContent = "Chưa có đề trên máy.";
   }
@@ -277,6 +288,7 @@ const QuizCloud = (() => {
       if ((info.client || info.binding) && !access.catalog.enabled) {
         el("open").hidden = false;
         access.init();
+        document.getElementById("share-publish").hidden = false;
       }
       return info;
     }).finally(()=>{ checking = null; });
@@ -346,16 +358,23 @@ const QuizCloud = (() => {
         else if (info.client) await login(info.client);
       } catch (error) { if (attempt === loginAttempt) unavailable(error); }
     };
-    const open = () => {
+    const open = quiz => {
       if (busy || libraryBusy || panel.open) return;
+      publishCandidate = quiz;
       panel.showModal();
       connect();
     };
     el("retry").onclick = () => { if (!busy) connect(); };
-    el("avatar").onclick = el("open").onclick = el("banner").onclick = open;
+    el("avatar").onclick = el("open").onclick = el("banner").onclick = () => open();
+    document.getElementById("share-publish").onclick = () => {
+      if (!currentShareQuiz || active || !onDashboard()) return;
+      const quiz = currentShareQuiz;
+      closeShareQuizModal();
+      open(quiz);
+    };
     el("close").onclick = () => panel.close();
     panel.oncancel = event => { if (busy) event.preventDefault(); };
-    panel.onclose = () => { loginAttempt++; el("login").replaceChildren(); };
+    panel.onclose = () => { publishCandidate = null; loginAttempt++; el("login").replaceChildren(); };
     el("pull").onclick = () => perform(() => sync([]));
     el("send").onclick = () => perform(() => {
       const boxes = Array.from(el("list").querySelectorAll("input:checked"));

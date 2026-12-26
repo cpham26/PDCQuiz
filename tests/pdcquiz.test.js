@@ -28,6 +28,28 @@ function mockStorage(data) {
   };
 }
 
+test("PDF EduQuiz giữ dấu sao theo cột, ghép chữ và tách lời giải khỏi phương án", () => {
+  const { ctx } = boot();
+  const run = (str,x,y,height=12) => ({str,width:str.length*5,transform:[1,0,0,1,x,y],height});
+  const rows = ctx.readEduQuizPage([
+    run("Câu 1:",42,700),run("M",80,700),run("ạ",85,700),run("ng?",90,700),
+    run("A.",57,680),run("Một",72,680),run("*",310,680),run("B.",318,680),run("Hai",333,680),
+    run("HƯỚNG DẪN GIẢI CHI TIẾT:",86,656,10),run("A. là ví dụ",86,639,11),
+    run("Trang 1 / 2",520,16),run("Câu 2: Chọn",42,610),
+    run("*",57,590),run("A. Ví dụ",66,590),run("*",310,590),run("B. Khác",319,590),
+    run("Câu 3: Kiểm tra",42,560),run("A. Có",57,540),run("B. Không",310,540),
+    run("*",57,520),run("Bổ sung • Kiểm tra lại",66,520,10),
+    run("- - - - H Ế T - - - -",200,490),run("Cuối trang",40,455)
+  ],842);
+  const draft = ctx.formatEduQuiz(rows);
+  const result = ctx.parseWordParagraphs(draft);
+  assert.equal(result.questions[0].text,"Mạng?");
+  assert.equal(result.questions[0].correctIndex,1);
+  assert.equal(result.questions[0].explanation,"A. là ví dụ");
+  assert.deepEqual(Array.from(result.issues,i=>i.number),[2,3]);
+  assert.doesNotMatch(draft,/Trang 1|Cuối trang/);
+});
+
 function boot(library = testLibrary, data = new Map(), ctx = vm.createContext({})) {
   if (library) data.set(quizKey, JSON.stringify(library));
   const elements = new Map();
