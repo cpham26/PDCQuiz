@@ -38,6 +38,12 @@ async function check() {
   assert.equal(fragments(head+"<b>Đoạn mã thử</b> "),"");
   assert.equal(fragments(head+"password=example123 "),"");
   assert.equal(answer(head+"\\u0074"+key.slice(1)+'"}',key),refusal);
+  const privateMessage="chuỗi nhạy cảm giả";
+  const denials=[
+    {question:"sample-client-denied",status:403,code:"client_not_allowed",failure:"clientDenied",expected:"không cho phép PDC Quiz"},
+    {question:"sample-unauthorized",status:401,failure:"unauthorized",expected:"401"},
+    {question:"sample-forbidden",status:403,failure:"accessDenied",expected:"403"}
+  ];
   let finishStream;
   const events=[];
   const provider=async(url,opts)=>{
@@ -50,6 +56,8 @@ async function check() {
     events.push(payload);
     assert(!opts.body.includes(key));
     const current=payload.instructions && JSON.parse(payload.input[0].content[0].text).question;
+    const denial=denials.find(row=>row.question===current);
+    if(denial) return Response.json({error:{code:denial.code,message:privateMessage}},{status:denial.status});
     if(current==="sample-slow" && payload.stream) {
       const first="Đáp án là B. ",output_text=head+first+'Đọc lại câu 3."}';
       return new Response(new ReadableStream({start(c) {
@@ -365,6 +373,33 @@ async function check() {
     assert.equal(events.length,baseline+3);
     assert.equal(events.at(-1).stream,undefined);
     assert.match(await live.textContent("#help-mode"),/3 lượt chat/);
+    await live.click("#help-new");
+    // The chat reader cancels after the done frame. Clone before it consumes the stream.
+    await live.evaluate(()=>{
+      const send=window.fetch;
+      window.chatResponses=[];
+      window.fetch=async(...args)=>{
+        const response=await send(...args);
+        if(response.headers.get("content-type")?.startsWith("application/x-ndjson"))
+          window.chatResponses.push(response.clone().text());
+        return response;
+      };
+    });
+    for(const {question,failure,expected} of denials) {
+      const before=events.length;
+      await live.fill("#help-question",question);
+      await live.click("#help-send");
+      await live.waitForSelector("#help-send");
+      const body=await live.evaluate(()=>window.chatResponses.shift());
+      const frames=body.trim().split("\n").map(line=>JSON.parse(line));
+      assert(!JSON.stringify(frames).includes(privateMessage));
+      assert.equal(frames.find(frame=>frame.phase==="done")?.data?.failure,failure);
+      assert((await live.innerText("#help-status")).includes(expected),question);
+      assert(!(await live.textContent("#help-chat")).includes(privateMessage));
+      assert.equal(await live.inputValue("#help-question"),question);
+      assert.equal(events.length,before+1);
+    }
+    assert.equal(await live.evaluate(()=>window.chatResponses.length),0);
     await live.close();
     assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:unlimited.revision})).data.shared,null);
     assert.equal((await member.call("status")).data.shared,null);

@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.17.1
+
+- Trợ lý và các công cụ AI phân biệt lỗi xác thực, quyền truy cập, giới hạn ứng dụng, mô hình và định dạng yêu cầu. Khi dịch vụ không nêu rõ lý do, Quiz chỉ báo nhóm lỗi đã xác nhận.
+- Giữ nguyên cấu hình, hạn mức và cách tính lượt. Không tự gửi lại hay hiển thị chi tiết lỗi riêng của nhà cung cấp.
+
 ## 4.17.0
 
 - Trợ lý hiển thị dần câu trả lời khi nhà cung cấp hỗ trợ. Dừng hoặc mất kết nối sẽ bỏ phần trả lời dở và giữ câu hỏi để bạn quyết định có gửi lại hay không.

@@ -133,7 +133,10 @@ async function testRequest() {
     [413,"too large","context"],[422,"input_too_long","context"],
     [400,"This model does not support image inputs","vision"],[422,"image_not_supported","vision"],
     [400,"Invalid content type. input_image is only supported by certain models","vision"],
-    [400,"Unsupported parameter: temperature","model"],[429,"context_length_exceeded","quota"]
+    [400,"Unsupported parameter: temperature","invalidRequest"],[429,"context_length_exceeded","quota"],
+    [400,"stream must be set to true","streamRequired"],[404,"model_not_found","model"],
+    [401,"client_not_allowed","unauthorized"],[403,"no details","accessDenied"],
+    [403,"仅支持最新官方交互式编程客户端使用","clientDenied"]
   ];
   for (const [status,message,code] of failures) {
     await expect(generate({...fixture,onResponse},async()=>{
@@ -245,7 +248,7 @@ async function testEarlyText() {
     await expect(generate(options,async()=>{ calls++; return response; }),"streamUnsupported");
     assert.equal(calls,1);
   }
-  await expect(generate(options,async()=>Response.json({error:{message:"Unsupported parameter: temperature"}},{status:400})),"model");
+  await expect(generate(options,async()=>Response.json({error:{message:"Unsupported parameter: temperature"}},{status:400})),"invalidRequest");
 }
 
 async function test() {
@@ -318,9 +321,24 @@ async function test() {
   await expect(generate({...fixture,signal:AbortSignal.abort()},forbidden),"timeout");
   assert.equal(calls,0);
   await expect(generate(fixture,forbidden),"upstream");
-  for (const [status,code] of [[302,"upstream"],[401,"credentials"],[429,"quota"],[404,"model"],[504,"timeout"]]) {
+  for (const [status,code] of [[302,"upstream"],[401,"unauthorized"],[403,"accessDenied"],[429,"quota"],[404,"notFound"],[504,"timeout"]]) {
     await expect(generate(fixture,async()=>new Response(key,{status})),code);
   }
+  for(const [code,expected] of [
+    ["client_not_allowed","clientDenied"],["model_not_allowed","modelDenied"],
+    ["batch_processing_not_allowed","batchDenied"],["ip_not_allowed","networkDenied"],
+    ["unknown-"+key,"accessDenied"],["toString","accessDenied"]
+  ]) {
+    let attempts=0;
+    const denied=async()=>{
+      attempts++;
+      return Response.json({error:{code,message:key}},{status:403});
+    };
+    await expect(generate({...fixture,provider:"xingchi",onText:()=>assert.fail("preview of error")},denied),expected);
+    await expect(listModels({...fixture,provider:"xingchi"},denied),expected);
+    assert.equal(attempts,2);
+  }
+  await expect(generate(fixture,async()=>new Response("x".repeat(33000),{status:403})),"accessDenied");
   await expect(listModels(fixture,async()=>Response.json({data:[]})),"unsupported");
   await expect(generate(fixture,async()=>Response.json({output_text:key})),"upstream");
   const channelOutput={output:[{type:"message",role:"assistant",content:[

@@ -13,7 +13,9 @@ const empty = () => ({
 });
 const fresh = () => ({used:0, accounts:{}, kinds:{}});
 const integer = (n,min,max) => Number.isInteger(n) && n>=min && n<=max;
-const errors = new Set(["model","credentials","quota","upstream","timeout","vision","unsupported","context","insufficient","streamUnsupported"]);
+const errors = new Set(["model","credentials","quota","upstream","timeout","vision","unsupported","context","insufficient",
+  "streamUnsupported","streamRequired","unauthorized","accessDenied","clientDenied","batchDenied","networkDenied",
+  "modelDenied","notFound","invalidRequest"]);
 const validKey = key => typeof key==="string" && /^[!-~]{8,2048}$/.test(key);
 const validModel = name => typeof name==="string" && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(name);
 function shared(settings) {

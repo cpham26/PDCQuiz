@@ -1,4 +1,4 @@
-# PDC Quiz v4.17.0
+# PDC Quiz v4.17.1
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 

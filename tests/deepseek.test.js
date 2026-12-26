@@ -32,7 +32,7 @@ async function run() {
     {choices:[{message:{reasoning_content:"hidden",content:""}}]}]) {
     await assert.rejects(generate(options,async()=>Response.json(data)),{code:"upstream"});
   }
-  for(const [status,code] of [[401,"credentials"],[429,"quota"],[504,"timeout"]]) {
+  for(const [status,code] of [[401,"unauthorized"],[403,"accessDenied"],[429,"quota"],[504,"timeout"]]) {
     await assert.rejects(generate(options,async()=>new Response(null,{status})),{code});
   }
   console.log("DeepSeek mock OK · model discovery, system messages, errors and blocked responses");

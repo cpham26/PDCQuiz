@@ -23,16 +23,37 @@ function resolve(provider, key) {
   return route;
 }
 
+// An API key may be allowed to list models but not generate content. Use
+// explicit policy codes only. Never expose the upstream message to the UI.
+function forbidden(error) {
+  const fields=[error?.code,error?.type,error?.error?.code,error?.error?.type,error?.error,error];
+  for (const field of fields) {
+    if(typeof field!=="string" || field.length>100) continue;
+    switch(field.trim().toLowerCase()) {
+      case "client_not_allowed": case "client_not_supported": case "unsupported_client": return "clientDenied";
+      case "batch_processing_not_allowed": return "batchDenied";
+      case "ip_not_allowed": case "ip_restricted": return "networkDenied";
+      case "model_not_allowed": case "model_access_denied": return "modelDenied";
+    }
+  }
+  const detail=[error?.error?.message,error?.message,error?.error,error]
+    .filter(v=>typeof v==="string").map(v=>v.slice(0,1024)).join(" ");
+  if (/\bclient_not_allowed\b|仅支持.{0,20}编程客户端|only (?:supports?|allows?) (?:the )?(?:latest )?(?:official )?(?:interactive )?(?:coding|programming) clients/i.test(detail)) return "clientDenied";
+  return "accessDenied";
+}
+
 function issue(error,streamRequested) {
   // Consult only a short excerpt in memory. Return a fixed local code.
   const fields = [error,error?.code,error?.type,error?.param,error?.message];
   const detail = fields.filter(s=>typeof s==="string").map(s=>s.slice(0,1024)).join(" ")
     .toLowerCase().replace(/[_-]/g," ");
+  if (/\bmodel (?:not found|not allowed|access denied|does not exist|is not available|not supported)\b/.test(detail)) return "model";
   if (/context (?:length|window)|(?:prompt|input|request|payload)(?: size)? too (?:long|large)|too many (?:input )?tokens|(?:input|prompt) token count exceeds/.test(detail)) return "context";
   if (/\b(?:images?|vision)\b/.test(detail) &&
       /unsupported|not support|doesn't support|only supported|not allowed|invalid (?:image|content type)|text only/.test(detail)) return "vision";
   if (streamRequested && /\bstream(?:ing)?\b/.test(detail) &&
-      /unsupported|not support|doesn't support|not allowed|unrecognized|unknown (?:parameter|argument)|must be false/.test(detail)) return "streamUnsupported";
+      /unsupported|not support|doesn't support|not allowed|not permitted|unrecognized|unknown (?:parameter|argument)|must be false|must be set to false|not available|disabled/.test(detail)) return "streamUnsupported";
+  if (/\bstream(?:ing)?\b.{0,35}(?:required|must be (?:set to )?true)/.test(detail)) return "streamRequired";
 }
 
 async function readBody(body,deadline,maxBytes) {
@@ -204,12 +225,12 @@ async function request(route, path, key, body, signal, fetcher, onResponse, onTe
     deadline.throwIfAborted();
     const length = Number(res.headers.get("content-length"));
     const stream = route.protocol === "Responses" && res.headers.get("content-type")?.toLowerCase().startsWith("text/event-stream");
-    if (body && !res.redirected && [400,422].includes(res.status) && length <= errorLimit) {
+    if (!res.redirected && (res.status===403 || (body && [400,404,422].includes(res.status))) && length <= errorLimit) {
       try {
         const raw = await readBody(res.body,deadline,errorLimit);
         let error;
         try { error = JSON.parse(raw); } catch { error = raw; }
-        problem = issue(error?.error ?? error,body.stream);
+        problem = res.status===403 ? forbidden(error) : issue(error?.error ?? error,body.stream);
       } catch { deadline.throwIfAborted(); } // retain the HTTP status for unreadable errors
     } else if (!res.ok || res.redirected || length > (stream ? streamLimit : limit)) {
       res.body?.cancel().catch(()=>{});
@@ -222,12 +243,14 @@ async function request(route, path, key, body, signal, fetcher, onResponse, onTe
   } catch {
     fail(deadline.aborted ? "timeout" : "upstream");
   }
-  if ([401,403].includes(res.status)) fail("credentials");
+  if (res.status===401) fail("unauthorized");
+  if (res.status===403) fail(problem || "accessDenied");
   if ([402,429].includes(res.status)) fail("quota");
   if ([408,504].includes(res.status)) fail("timeout");
   if (body && res.status === 413) fail("context");
   if (problem) fail(problem);
-  if ([400,404,422].includes(res.status)) fail(body ? "model" : "unsupported");
+  if (res.status===404) fail("notFound");
+  if ([400,422].includes(res.status)) fail(body ? "invalidRequest" : "unsupported");
   if (!res.ok || !data || data.error) fail((body && issue(data?.error,body.stream)) || "upstream");
   return data;
 }

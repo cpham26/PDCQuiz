@@ -490,8 +490,6 @@ const QuizCloud = (() => {
         try { data = await send("aiRun",{kind,revision,...body},controller.signal,onProgress); }
         finally { clearTimeout(timer); signal?.removeEventListener("abort",cancel); }
         if(data.failure==="streamUnsupported") noPreviewRevision=revision;
-        if (["credentials","model","unsupported"].includes(data.failure))
-          throw new Error("AI chung chưa sẵn sàng. Hãy báo quản trị viên kiểm tra cấu hình.");
         if (data.failure) throw new Error(QuizOffice.message(data.failure));
         if(data.refused && parts?.batch?.stage==="part") throw new Error(data.text);
         return data.text;

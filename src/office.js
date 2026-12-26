@@ -10,13 +10,22 @@ const QuizOffice = (() => {
     429:"Đã đạt hạn mức hoặc gửi quá nhanh. Thử lại sau. Hạn mức ngày đặt lại lúc 7 giờ sáng.",
     timeout:"Quá thời gian chờ. Lượt vừa gửi có thể đã được tính. Hãy thử lại sau hoặc chọn phần ngắn hơn.",
     streamUnsupported:"Nhà cung cấp từ chối trả lời từng đoạn. Quiz chưa gửi lại. Lần gửi tiếp theo trong trang này sẽ chờ câu trả lời đầy đủ và tính lượt mới.",
+    streamRequired:"Nhà cung cấp yêu cầu nhận câu trả lời theo từng đoạn. Thao tác này cần cấu hình AI tương thích.",
+    unauthorized:"Nhà cung cấp từ chối xác thực (401). Quản trị viên cần kiểm tra khóa API có đúng và còn hiệu lực không.",
+    accessDenied:"Nhà cung cấp từ chối quyền truy cập (403). Hãy kiểm tra quyền của khóa, mô hình và ứng dụng.",
+    clientDenied:"Nhà cung cấp không cho phép PDC Quiz gửi yêu cầu từ ứng dụng web (403). Quản trị viên cần dùng dịch vụ cho phép tích hợp web.",
+    batchDenied:"Nhà cung cấp không cho phép cách xử lý yêu cầu này (403). Hãy kiểm tra quyền xử lý theo lô.",
+    networkDenied:"Nhà cung cấp không cho phép địa chỉ mạng của máy chủ Quiz (403). Quản trị viên cần kiểm tra giới hạn IP của dịch vụ.",
+    modelDenied:"Nhà cung cấp chưa cấp quyền dùng mô hình này (403). Quản trị viên cần chọn mô hình được phép.",
+    notFound:"Không tìm thấy đường dẫn API hoặc mô hình (404). Quản trị viên cần kiểm tra nhà cung cấp và mã mô hình.",
+    invalidRequest:"Nhà cung cấp không chấp nhận định dạng hoặc tham số yêu cầu (400 hoặc 422). Hãy kiểm tra tính tương thích của mô hình.",
     context:"Mô hình không nhận được nhiều nội dung như vậy. Hãy chọn một phần ngắn hơn hoặc gỡ bớt tệp.",
     insufficient:"Số lượt AI còn lại không đủ để đọc hết tài liệu. Hãy chọn một phần ngắn hơn hoặc đợi đến ngày mai.",
     credentials:"Nhà cung cấp từ chối xác thực. Hãy kiểm tra khóa và quyền sử dụng API.",
     model:"Mã mô hình chưa hợp lệ hoặc chưa được cấp quyền.",
     quota:"Nhà cung cấp đang giới hạn lượt dùng hoặc đã hết số dư.",
     vision:"Mô hình không nhận được ảnh. Hãy gỡ ảnh và gửi văn bản hoặc chọn mô hình hỗ trợ ảnh trong Quản trị.",
-    unsupported:"Chưa hỗ trợ thao tác này. Bạn có thể nhập mã mô hình thủ công.",
+    unsupported:"Cấu hình AI hiện tại không hỗ trợ thao tác này.",
     upstream:"Không đọc được phản hồi của nhà cung cấp. Hãy kiểm tra dịch vụ và mô hình."
   };
   const message = code => messages[code] || "Dịch vụ tạm thời không khả dụng. Hãy thử lại sau.";

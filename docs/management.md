@@ -17,6 +17,8 @@ Từ bản 4.14.0, tất cả tính năng AI dùng cấu hình và hạn mức d
 
 Khi mở lại **Nhà cung cấp**, chọn đúng dịch vụ và tìm dấu **✓ Đã lưu khóa**. Ô nhập luôn trống vì máy chủ không gửi khóa đã lưu về trình duyệt. Bạn có thể đổi mã mô hình và bấm **Lưu cấu hình** mà không cần nhập lại khóa. Trạng thái đã lưu chỉ xác nhận máy chủ có khóa, không xác nhận khóa còn hiệu lực hay còn lượt.
 
+**Tìm mô hình** chỉ kiểm tra quyền xem danh sách. Nếu dịch vụ trả lỗi 401 khi tạo nội dung, hãy kiểm tra hiệu lực của khóa. Với lỗi 403, xem quyền dùng mô hình và quy định của dịch vụ về ứng dụng được phép kết nối. Khi dịch vụ chặn ứng dụng web, hãy liên hệ nhà cung cấp hoặc chọn dịch vụ cho phép tích hợp web. Gửi lại liên tục có thể tốn thêm lượt. Quiz chỉ hiển thị thông báo cố định và không chuyển nội dung lỗi gốc tới trình duyệt.
+
 Xingchi dùng đường dẫn cố định `https://api.xingchiapi.com/v1/responses` với tùy chọn không lưu phản hồi (`store: false`). Một số mô hình có thể nhận ảnh, cần người dùng xác nhận trước khi gửi thử. Không chuyển cờ tính năng, đường dẫn hay thông tin đăng nhập riêng của Codex và OpenCode sang trang web. Nếu nhà cung cấp chặn ứng dụng, hãy xác nhận quyền API với họ hoặc chọn nhà cung cấp khác. Hệ thống không tự chuyển khóa hay nội dung sang dịch vụ khác.
 
 ## Giới hạn và quyền riêng tư
