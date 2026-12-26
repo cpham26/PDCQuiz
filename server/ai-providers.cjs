@@ -6,7 +6,6 @@ const providers = Object.freeze([
   {id:"deepseek", label:"DeepSeek", base:"https://api.deepseek.com", protocol:"Chat Completions", example:"deepseek-flash", vision:true},
   {id:"openai", label:"OpenAI", base:"https://api.openai.com/v1", protocol:"Responses", example:"gpt-5-mini", vision:true},
   {id:"openai-chat", label:"OpenAI Chat", base:"https://api.openai.com/v1", protocol:"Chat Completions", example:"gpt-5-mini", vision:true},
-  {id:"xingchi", label:"Xingchi", base:"https://api.xingchiapi.com/v1", protocol:"Responses", example:"gpt-6.1-sol", vision:false}
 ].map(Object.freeze));
 
 const validModel = id => typeof id === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(id);
@@ -272,9 +271,9 @@ async function listModels({provider,key,signal},fetcher=globalThis.fetch) {
   return [...ids].sort();
 }
 
-function payloadParts(parts,route,model,visionEnabled) {
+function payloadParts(parts,route,model) {
   if (!Array.isArray(parts) || !parts.length) fail("unsupported");
-  const vision = route.id === "xingchi" ? visionEnabled === true : route.vision;
+  const vision = route.vision;
   return parts.map(part => {
     const responses = route.protocol === "Responses";
     if (typeof part?.text === "string") {
@@ -291,11 +290,11 @@ function payloadParts(parts,route,model,visionEnabled) {
   });
 }
 
-async function generate({provider,model,key,parts,system,maxTokens=4096,temperature,signal,visionEnabled,onResponse,onText},fetcher=globalThis.fetch) {
+async function generate({provider,model,key,parts,system,maxTokens=4096,temperature,signal,onResponse,onText},fetcher=globalThis.fetch) {
   const route = resolve(provider,key);
   if (!validModel(model)) fail("model");
   if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 65536) fail("unsupported");
-  const content = payloadParts(parts,route,model,visionEnabled);
+  const content = payloadParts(parts,route,model);
   const temp = Number.isFinite(temperature) && temperature >= 0 && temperature <= 2 ? {temperature} : {};
   let text;
   if (provider === "gemini") {

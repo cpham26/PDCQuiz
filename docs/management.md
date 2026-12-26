@@ -10,8 +10,8 @@ Từ bản 4.14.0, tất cả tính năng AI dùng cấu hình và hạn mức d
 
 ## Chọn nhà cung cấp
 
-1. Mở **Nhà cung cấp**. Chọn Google Gemini, DeepSeek, OpenAI, OpenAI Chat hoặc Xingchi. Đọc tên miền và giao thức bên dưới trước khi nhập khóa. Mỗi lựa chọn có một ô lưu riêng.
-2. Nhập khóa nếu chưa lưu. Mở **Mô hình** để chọn mã đã lưu, chọn **Tìm mô hình** để lấy danh sách từ nhà cung cấp hoặc chọn **Nhập mã khác…**. Riêng Xingchi còn có nhóm gợi ý từ cấu hình OpenCode. Gợi ý không đảm bảo khóa có quyền sử dụng. **Thử mô hình** gửi một câu toán cố định, dùng một lượt kể cả khi dịch vụ từ chối. Bước thử không gửi đề, không thay đổi khóa hoặc mô hình đang lưu. Kết quả chỉ cho biết có nhận được phản hồi văn bản hay không.
+1. Mở **Nhà cung cấp**. Chọn Google Gemini, DeepSeek, OpenAI hoặc OpenAI Chat. Đọc tên miền và giao thức bên dưới trước khi nhập khóa. Mỗi lựa chọn có một ô lưu riêng.
+2. Nhập khóa nếu chưa lưu. Mở **Mô hình** để chọn mã đã lưu, chọn **Tìm mô hình** để lấy danh sách từ nhà cung cấp hoặc chọn **Nhập mã khác…**. **Thử mô hình** gửi một câu toán cố định, dùng một lượt kể cả khi dịch vụ từ chối. Bước thử không gửi đề, không thay đổi khóa hoặc mô hình đang lưu. Kết quả chỉ cho biết có nhận được phản hồi văn bản hay không.
 3. Chọn **Dùng cấu hình này cho AI chung** rồi **Lưu cấu hình**. Mở **Cài đặt**, đặt hạn mức, bật quyền cho tài khoản đã đăng nhập và lưu. Đổi mô hình đã lưu bằng cách để trống ô khóa. Xóa khóa đang dùng sẽ tắt AI chung.
 4. Xem **Tổng quan** để biết số lượt từng tính năng, số tài khoản sử dụng và số lượt còn lại. Chọn **Làm mới** để cập nhật. Không có danh sách nội dung câu hỏi hay dữ liệu đề cá nhân.
 
@@ -19,7 +19,6 @@ Khi mở lại **Nhà cung cấp**, chọn đúng dịch vụ và tìm dấu **�
 
 **Tìm mô hình** chỉ kiểm tra quyền xem danh sách. Nếu dịch vụ trả lỗi 401 khi tạo nội dung, hãy kiểm tra hiệu lực của khóa. Với lỗi 403, xem quyền dùng mô hình và quy định của dịch vụ về ứng dụng được phép kết nối. Khi dịch vụ chặn ứng dụng web, hãy liên hệ nhà cung cấp hoặc chọn dịch vụ cho phép tích hợp web. Gửi lại liên tục có thể tốn thêm lượt. Quiz chỉ hiển thị thông báo cố định và không chuyển nội dung lỗi gốc tới trình duyệt.
 
-Xingchi dùng đường dẫn cố định `https://api.xingchiapi.com/v1/responses` với tùy chọn không lưu phản hồi (`store: false`). Một số mô hình có thể nhận ảnh, cần người dùng xác nhận trước khi gửi thử. Không chuyển cờ tính năng, đường dẫn hay thông tin đăng nhập riêng của Codex và OpenCode sang trang web. Nếu nhà cung cấp chặn ứng dụng, hãy xác nhận quyền API với họ hoặc chọn nhà cung cấp khác. Hệ thống không tự chuyển khóa hay nội dung sang dịch vụ khác.
 
 ## Giới hạn và quyền riêng tư
 
@@ -41,7 +40,7 @@ Mỗi lần gọi mô hình dùng một lượt. Khi một câu hỏi cần nhi�
 
 ![Trợ lý trên màn hình điện thoại với dữ liệu giả](images/quiz-assistant.png)
 
-Máy chủ chờ tối đa 210 giây cho mỗi yêu cầu tạo nội dung, trình duyệt chờ 235 giây. Giới hạn thời gian của hàm Vercel là 270 giây. Với OpenAI Responses và Xingchi, trợ lý có thể hiện từng đoạn văn bản sau khi kiểm tra chủ đề và lọc nội dung. Chỉ câu trả lời hoàn chỉnh mới được đưa vào lịch sử. Nếu dịch vụ trả JSON một lần, Quiz chờ kết quả đó. Khi dịch vụ báo rõ rằng không hỗ trợ trả lời từng đoạn, lần gửi kế tiếp trong cùng trang với cùng cấu hình sẽ dùng chế độ thông thường.
+Máy chủ chờ tối đa 210 giây cho mỗi yêu cầu tạo nội dung, trình duyệt chờ 235 giây. Giới hạn thời gian của hàm Vercel là 270 giây. Với OpenAI Responses, trợ lý có thể hiện từng đoạn văn bản sau khi kiểm tra chủ đề và lọc nội dung. Chỉ câu trả lời hoàn chỉnh mới được đưa vào lịch sử. Nếu dịch vụ trả JSON một lần, Quiz chờ kết quả đó. Khi dịch vụ báo rõ rằng không hỗ trợ trả lời từng đoạn, lần gửi kế tiếp trong cùng trang với cùng cấu hình sẽ dùng chế độ thông thường.
 
 Quiz không gọi AI để giữ kết nối hay tự gửi lại khi lỗi. Bộ đếm trong trợ lý chỉ tính lượt chat mà máy chủ đã báo nhận trong tab, tách riêng với hạn mức ngày ở Quản trị và cách nhà cung cấp tính phiên. Khi người dùng chọn hỏi tiếp từ đoạn chat, Quiz bỏ tệp khỏi lượt đó và chỉ gửi câu hỏi cùng lịch sử gần nhất.
 

@@ -49,8 +49,8 @@ async function check() {
   const provider=async(url,opts)=>{
     assert.equal(opts.headers.Authorization,"Bearer "+key);
     assert.equal(opts.redirect,"error");
-    if(url==="https://api.xingchiapi.com/v1/models")return Response.json({data:[{id:"demo-1"}]});
-    assert.equal(url,"https://api.xingchiapi.com/v1/responses");
+    if(url==="https://api.openai.com/v1/models")return Response.json({data:[{id:"demo-1"}]});
+    assert.equal(url,"https://api.openai.com/v1/responses");
     const payload=JSON.parse(opts.body);
     events.push(payload);
     assert(!opts.body.includes(key));
@@ -140,7 +140,7 @@ async function check() {
     const start=await admin.call("adminRead");
     assert.equal(start.data.enabled,false);
     assert.equal((await admin.call("adminSave",{revision:"",change:"profile",provider:"https://other.invalid",key,model:"m"})).status,400);
-    assert.equal((await admin.call("adminSave",{revision:"",change:"profile",provider:"xingchi",key,model:key})).status,400);
+    assert.equal((await admin.call("adminSave",{revision:"",change:"profile",provider:"openai",key,model:key})).status,400);
     assert.equal((await member.call("aiRun",{kind:"help",question:"Đăng đề?",revision:""})).status,403);
     browser=await chromium.launch({channel:process.env.PDC_BROWSER||"chrome",headless:true,args:["--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
     async function open(as,width,height,hash=""){
@@ -160,13 +160,13 @@ async function check() {
     const page=await open(admin,1330,900,"#quan-tri");
     await page.waitForSelector("#office[open] #office-home");
     await page.click("#office-start");
-    await page.selectOption("#office-route","xingchi");
+    await page.selectOption("#office-route","openai");
     assert.equal(await page.textContent("#office-key-state"),"Chưa lưu khóa");
     await page.fill("#office-key",key);
     await page.click("#office-list");
     await page.waitForSelector('#office-models option[value="demo-1"]',{state:"attached"});
     const suggestions=page.locator('#office-models option:is([value="gpt-6.1-sol"],[value="gpt-6.3-astra"])');
-    assert.equal(await suggestions.count(),2);
+    assert.equal(await suggestions.count(),0);
     await page.selectOption("#office-models","");
     await page.fill("#office-model","manual-sample");
     await page.selectOption("#office-models","demo-1");
@@ -176,10 +176,10 @@ async function check() {
     await page.click("#office-provider [type=submit]");
     await page.waitForFunction(()=>!document.querySelector("#office-key").value);
     assert.match(await page.textContent("#office-key-state"),/Đã lưu khóa/);
-    assert.match(await page.textContent("#office-status"),/Đã lưu khóa Xingchi/);
+    assert.match(await page.textContent("#office-status"),/Đã lưu khóa OpenAI/);
     const record=records.get("management/settings-v1");
     assert(record && !record.bytes.toString().includes(key));
-    assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:""})).status,409);
+    assert.equal((await admin.call("adminSave",{change:"remove",provider:"openai",revision:""})).status,409);
     await page.click('[data-office=settings]');
     await page.check("#office-enabled");
     for(const field of ["personal","total"]){
@@ -217,7 +217,7 @@ async function check() {
     await page.selectOption("#office-route","gemini");
     assert.equal(await suggestions.count(),0);
     assert.equal(await page.textContent("#office-key-state"),"Chưa lưu khóa");
-    await page.selectOption("#office-route","xingchi");
+    await page.selectOption("#office-route","openai");
     await page.click("#office-provider [type=submit]");
     await page.waitForFunction(()=>document.querySelector("#office-status").textContent.includes("giữ nguyên khóa"));
     assert.equal(await page.inputValue("#office-key"),"");
@@ -272,7 +272,7 @@ async function check() {
     assert.equal(await mobile.locator("#ai-gen-provider-select, #ai-gen-key-input, #gemini-key-modal").count(),0);
     const {data:info}=await member.call("status");
     const {revision}=info.shared;
-    assert.equal(info.shared.trialImages,true);
+    assert.equal(info.shared.vision,true);
     assert(!info.providers && !info.stats && !info.admin);
     const request={kind:"quiz",parts:[{text:"Mẫu"}],revision};
     assert.equal((await member.call("aiRun",{...request,provider:"gemini"})).status,400);
@@ -304,14 +304,11 @@ async function check() {
     assert.equal((await member.call("aiRun",{...request,revision:unlimited.revision})).status,200);
     const picture={question:"Đọc câu 2",files:[{inlineData:{mimeType:"image/jpeg",data:"/9j/2Q=="}}]};
     const imageRequest={...chat,revision:unlimited.revision,conversation:picture};
-    assert.equal((await member.call("aiRun",imageRequest)).status,400);
-    picture.tryImages=true;
     assert.equal((await member.call("aiRun",imageRequest)).status,200);
     assert.equal(events.at(-1).input[0].content[1].type,"input_image");
     assert(!JSON.stringify(events.at(-1)).includes("tryImages"));
     const ocr={kind:"ocr",revision:unlimited.revision,parts:[{text:"Đọc ảnh"},...picture.files]};
-    assert.equal((await member.call("aiRun",ocr)).status,400);
-    assert.equal((await member.call("aiRun",{...ocr,tryImages:true})).status,200);
+    assert.equal((await member.call("aiRun",ocr)).status,200);
     assert.equal(events.at(-1).input[0].content.at(-1).type,"input_image");
     assert.equal((await member.call("aiRun",{...longPart,revision:unlimited.revision})).status,200);
     assert.equal(JSON.parse(events.at(-1).input[0].content[0].text).batch.index,1);
@@ -411,14 +408,15 @@ async function check() {
     assert.equal(await live.evaluate(()=>window.chatResponses.length),0);
     await live.close();
 
-    const trial={provider:"xingchi",model:"gpt-6.1-sol",revision:unlimited.revision};
+    const trial={provider:"openai",model:"gpt-6.1-sol",revision:unlimited.revision};
     const saved=records.get("management/settings-v1"),beforeTrial=events.length;
     const used=(await admin.call("adminRead")).data.stats.used;
     assert.equal((await member.call("adminTest",trial)).status,403);
     await page.click("#office-open");
     await page.waitForSelector("#office-home");
     await page.click("[data-office=provider]");
-    await page.selectOption("#office-models",trial.model);
+    await page.selectOption("#office-models","");
+    await page.fill("#office-model",trial.model);
     assert.equal(await page.inputValue("#office-model"),trial.model);
     assert.equal(events.length,beforeTrial);
     const tested=page.waitForResponse(r=>r.url()===origin+"/api/sync" && r.request().postDataJSON()?.action==="adminTest");
@@ -437,7 +435,7 @@ async function check() {
     assert.equal(afterTrial.revision,trial.revision);
     assert.equal(afterTrial.providers.find(p=>p.id===trial.provider).model,"demo-1");
     assert.equal(records.get("management/settings-v1"),saved);
-    assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:unlimited.revision})).data.shared,null);
+    assert.equal((await admin.call("adminSave",{change:"remove",provider:"openai",revision:unlimited.revision})).data.shared,null);
     assert.equal((await member.call("status")).data.shared,null);
     assert.equal((await admin.call("logout")).status,200);
     assert.equal((await admin.call("adminRead")).status,401);

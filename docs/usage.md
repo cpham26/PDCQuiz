@@ -18,7 +18,7 @@ Mở **Trợ lý PDC Quiz** dưới danh sách đề hoặc trong menu **…** c
 
 - Bấm **+** để chọn tối đa 4 tệp, mỗi tệp tối đa 20 MiB và 2 triệu ký tự văn bản. Bạn cũng có thể kéo thả tệp hoặc dán ảnh.
 - Trợ lý mặc định đọc **Toàn bộ** phần chữ từ Word (.docx), PDF có lớp chữ (tối đa 500 trang), TXT, CSV và JSON. Với Word, Quiz lấy cả bảng, đầu trang, chân trang và chú thích. Hình, sơ đồ và chữ nằm trong ảnh không được tự trích từ tệp. Nếu PDF có trang không lấy được chữ, Quiz báo số trang đó trước khi gửi.
-- Chọn PNG, JPEG hoặc WebP riêng để hỏi về hình hoặc trang quét. Với Xingchi, Quiz hỏi trước khi gửi thử ảnh vì khả năng đọc ảnh phụ thuộc mô hình và dịch vụ. Nếu mô hình từ chối, hãy gỡ ảnh rồi gửi lại phần chữ.
+- Chọn PNG, JPEG hoặc WebP riêng để hỏi về hình hoặc trang quét. Nếu mô hình từ chối, hãy gỡ ảnh rồi gửi lại phần chữ.
 - Bấm tên tệp để xem trước. Tệp dài có danh sách **Toàn bộ** và các phần nhỏ tối đa 32.000 ký tự. Chọn một phần để chỉ gửi phần đó. Giới hạn 3.000 ký tự áp dụng cho câu hỏi bạn gõ.
 - Mỗi lượt đọc tối đa 192.000 ký tự từ tệp. Khi cần chia nhỏ, Quiz báo số lượt trước khi gửi. Ví dụ, 2 phần cần 2 lượt đọc và 1 lượt tổng hợp. Hãy giữ trang mở trong lúc chờ. Nếu không đủ lượt, chọn một phần ngắn hơn. Giới hạn đầu vào của mô hình có thể thấp hơn.
 - Khi chờ lâu, xem thời gian và trạng thái ngay dưới ô nhập. Nếu dịch vụ hỗ trợ, bạn sẽ thấy câu trả lời hiện dần. Đợi nút **Sao chép** xuất hiện để lấy kết quả đầy đủ. Bấm **Dừng** để bỏ phần trả lời dở và giữ lại câu hỏi, tệp. Quiz không tự thử lại. Gửi lại sẽ tính lượt từ đầu.

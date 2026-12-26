@@ -61,7 +61,7 @@ const PdcChat = (() => {
     revision=ai?.revision;
     el("label").textContent=ai?ai.label+" · "+(ai.perUser?ai.perUser+" lượt/ngày":"Không giới hạn mỗi người"):"Hướng dẫn nhanh";
     describeMode();
-    el("input").accept=PdcFiles.accept(ai?.vision || ai?.trialImages);
+    el("input").accept=PdcFiles.accept(ai?.vision);
     el("attach").title=ai?"Đính kèm tối đa 4 tệp · "+el("input").accept:"Cần đăng nhập và bật AI để gửi tệp";
     el("question").placeholder=ai?"Hỏi về đề hoặc cách dùng web…":"Tìm hướng dẫn PDC Quiz…";
   }
@@ -114,12 +114,10 @@ const PdcChat = (() => {
     if(el("skip").checked) return status("Chỉ gửi câu hỏi và lịch sử gần nhất. Bỏ chọn để đọc lại tệp.");
     const selected=files.filter(f=>!f.inlineData);
     const omitted=selected.reduce((n,f)=>n+f.empty,0);
-    const hasTrial=QuizCloud.shared?.trialImages && files.some(f=>f.inlineData);
     const count=PdcFiles.plan(files).length;
     const words=selected.reduce((n,f)=>n+PdcFiles.selected(f).length,0);
     const info=[words?words.toLocaleString("vi-VN")+" ký tự":"",count===1?"1 lượt AI":count+" phần + 1 lượt tổng hợp"];
     if(omitted) info.push(omitted+" trang PDF không có lớp chữ");
-    if(hasTrial) info.push("Chưa xác nhận mô hình nhận ảnh");
     status(info.filter(Boolean).join(" · ")+". Bấm tên tệp để xem trước.");
   }
   function resumeLabel() {
@@ -153,7 +151,7 @@ const PdcChat = (() => {
   function start() {
     reset();mode();
     line(QuizCloud.shared
-      ?"Mình có thể kiểm tra đáp án, giải thích câu khó và hướng dẫn dùng PDC Quiz. Bấm + để gửi Word, PDF có chữ, TXT, CSV, JSON"+(QuizCloud.shared.vision || QuizCloud.shared.trialImages?" hoặc ảnh":"")+"."
+      ?"Mình có thể kiểm tra đáp án, giải thích câu khó và hướng dẫn dùng PDC Quiz. Bấm + để gửi Word, PDF có chữ, TXT, CSV, JSON"+(QuizCloud.shared.vision?" hoặc ảnh":"")+"."
       :"Bạn cần giúp gì trên PDC Quiz? Chọn một hướng dẫn hoặc nhập thao tác muốn tìm.");
     el("question").focus();fit();
   }
@@ -183,7 +181,7 @@ const PdcChat = (() => {
       const prepared=[];
       for(const file of picked) {
         status("Đang đọc "+file.name+" trên máy…");
-        prepared.push(await PdcFiles.read(file,ai.vision || ai.trialImages,job.ctl.signal,(n,total)=>{
+        prepared.push(await PdcFiles.read(file,ai.vision,job.ctl.signal,(n,total)=>{
           if(active===job) status("Đang đọc trang "+n+"/"+total+" trên máy…");
         }));
         if(active!==job) return;
@@ -210,7 +208,6 @@ const PdcChat = (() => {
       const prefix=!batch?"":batch.stage==="merge"?"Tổng hợp · ":"Phần "+batch.index+"/"+total+" · ";
       const conversation={question,history,files:attachments};
       if(batch) conversation.batch=batch;
-      if(ai.trialImages && attachments.some(p=>p.inlineData)) conversation.tryImages=true;
       let counted=false;
       const progress=(phase,delta)=>{
         if(active!==job) return;
@@ -270,8 +267,6 @@ const PdcChat = (() => {
       prompts.push("Đọc "+batches.length+" phần rồi tổng hợp cần tối đa "+turnsNeeded+" lượt AI. Từng phần đã gửi vẫn tính lượt nếu dừng.");
     }
     if(selected.some(f=>f.empty)) prompts.push("Một số trang không có lớp chữ. Chỉ phần chữ đọc được sẽ được gửi.");
-    if(ai.trialImages && selected.some(f=>f.inlineData))
-      prompts.push("Chưa xác nhận "+ai.label+" nhận ảnh với mô hình này. Nếu bị từ chối, yêu cầu vẫn có thể tính lượt.");
     if(prompts.length && !confirm(prompts.join("\n\n")+"\n\nGửi tới "+ai.label+"?")) return;
     const job={ctl:new AbortController()};
     el("examples").hidden=true;

@@ -479,7 +479,6 @@ const QuizCloud = (() => {
     async ask(kind,parts,signal,revision,onProgress) {
       if (!session?.shared || session.shared.revision !== revision) throw new Error("Hãy tải lại trang để cập nhật cấu hình AI.");
       const body = kind==="chat" ? {conversation:parts,progress:true,preview:noPreviewRevision!==revision && parts.batch?.stage!=="part"} : {parts};
-      if(kind==="ocr" && session.shared.trialImages) body.tryImages=true;
       try {
         const controller = new AbortController();
         const cancel = () => controller.abort();

@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const path = require("node:path");
 const script = new vm.Script(["core","parser","ai"].map(name=>
   fs.readFileSync(path.join(__dirname,"../src",name+".js"),"utf8")).join("\n"));
-const config = {provider:"xingchi",revision:"one",label:"Xingchi",model:"test-model",vision:true,perUser:4};
+const config = {provider:"openai",revision:"one",label:"OpenAI",model:"test-model",vision:true,perUser:4};
 const longQuiz = Array.from({length:18},(_,i)=>`Câu ${i+1}: Ví dụ?\n*A. Một\nB. Hai`).join("\n\n");
 
 function boot() {
@@ -44,7 +44,7 @@ async function test() {
   await assert.rejects(ctx.enhanceQuizText("disabled"),/chưa bật/);
   cloud.shared = config;
   refresh();
-  assert.match(fields["ai-gen-provider-hint"].textContent,/Xingchi · test-model · 4/);
+  assert.match(fields["ai-gen-provider-hint"].textContent,/OpenAI · test-model · 4/);
   assert.equal(storage.get("pdcquiz_gemini_api_key"),"unused");
   for (const name of ["core","ai","app","generator","review"]) {
     const source = fs.readFileSync(path.join(__dirname,"../src",name+".js"),"utf8");

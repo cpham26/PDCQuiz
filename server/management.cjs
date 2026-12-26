@@ -25,7 +25,7 @@ function shared(settings) {
   if (!profile?.key) return null;
   return {revision:settings.revision,provider:current.id,label:current.label,model:profile.model,
     vision:current.vision && (current.id!=="deepseek" || profile.model==="deepseek-flash"),
-    trialImages:current.id==="xingchi",perUser:settings.perUser};
+    perUser:settings.perUser};
 }
 function userInfo(settings) {
   return {shared:shared(settings),chat:settings.chat,notice:settings.notice};
@@ -154,11 +154,9 @@ function createManagement(env, store, ensure, fetcher) {
       ensure(!["key","model","provider","endpoint","apiKey"].some(field=>field in body));
       const {kind} = body;
       let parts,needed=1;
-      const trial=info.trialImages && ((kind==="chat" && body.conversation?.tryImages===true) ||
-        (kind==="ocr" && body.tryImages===true));
       if (kind==="chat") {
         ensure(s.chat,403);
-        parts=chat.prepare(body.conversation,info.vision || trial,ensure);
+        parts=chat.prepare(body.conversation,info.vision,ensure);
         const batch=body.conversation.batch;
         if(batch?.stage==="part") needed=batch.total-batch.index+2;
       } else if (kind==="help") {
@@ -172,7 +170,7 @@ function createManagement(env, store, ensure, fetcher) {
         parts=body.parts.map(p=>{
           if (typeof p?.text==="string") { length+=p.text.length; return {text:p.text}; }
           const {mimeType,data}=p?.inlineData||{};
-          ensure(kind==="ocr" && (info.vision || trial) && ["image/png","image/jpeg","image/webp"].includes(mimeType) &&
+          ensure(kind==="ocr" && (info.vision) && ["image/png","image/jpeg","image/webp"].includes(mimeType) &&
             typeof data==="string" && data.length>0 && data.length<=3400000 && /^[a-zA-Z0-9+/]+=*$/.test(data));
           images++;
           return {inlineData:{mimeType,data}};
@@ -189,7 +187,7 @@ function createManagement(env, store, ensure, fetcher) {
       const live=kind==="chat" && body.preview===true && transfer.progress && body.conversation.batch?.stage!=="part";
       const text=await generate({...profile,provider:info.provider,parts,
         onText:live?chat.preview(profile.key,delta=>transfer.progress("preview",delta)):undefined,
-        signal:transfer.signal,onResponse:()=>transfer.progress?.("receiving"),visionEnabled:trial,
+        signal:transfer.signal,onResponse:()=>transfer.progress?.("receiving"),
         system:kind==="chat"?chat.system:undefined,
         maxTokens:kind==="help"?256:s.maxTokens,temperature:kind==="help"?0:0.2},fetcher);
       if (kind==="chat") {

@@ -12,7 +12,6 @@ const routes = {
   deepseek:"https://api.deepseek.com",
   openai:"https://api.openai.com/v1",
   "openai-chat":"https://api.openai.com/v1",
-  xingchi:"https://api.xingchiapi.com/v1"
 };
 const fixture = {provider:"openai",model:"test-model",key,parts:[text],maxTokens:128};
 const completed = {status:"completed",output:[
@@ -55,7 +54,7 @@ async function testStream() {
   let timer;
   try {
     const result = await Promise.race([
-      generate({...fixture,provider:"xingchi",onResponse:()=>progress.push("headers")},async()=>new Response(body,{headers:events})),
+      generate({...fixture,provider:"openai",onResponse:()=>progress.push("headers")},async()=>new Response(body,{headers:events})),
       new Promise((_,reject)=>{ timer=setTimeout(()=>reject(Error("Waited for connection close")),2000); })
     ]);
     assert.equal(result,"Được");
@@ -166,12 +165,12 @@ async function testEarlyText() {
   const emit = event => source.enqueue(Buffer.from(sse(event)));
   let notify, timer;
   const first = new Promise(resolve=>{ notify = resolve; });
-  const result = generate({...fixture,provider:"xingchi",onText:part=>{
+  const result = generate({...fixture,provider:"openai",onText:part=>{
     received.push(part);
     notify();
   }},async(url,opt)=>{
     requests++;
-    assert.equal(url,routes.xingchi+"/responses");
+    assert.equal(url,routes.openai+"/responses");
     const body = JSON.parse(opt.body);
     assert.equal(body.stream,true);
     assert.equal(body.store,false);
@@ -279,7 +278,7 @@ async function test() {
         return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{thought:true,text:"ignore"},{text:"Được"}]}}]});
       }
       assert.equal(body.model,example);
-      if (id === "openai" || id === "xingchi") {
+      if (id === "openai") {
         assert.equal(url,base + "/responses");
         assert.equal(body.max_output_tokens,128);
         assert.equal(body.store,false);
@@ -305,19 +304,16 @@ async function test() {
   await expect(generate({...fixture,maxTokens:1000000},forbidden),"unsupported");
   await expect(generate({...fixture,parts:[{image_url:"https://invalid.test"}]},forbidden),"vision");
   await expect(generate({...fixture,provider:"deepseek",model:"deepseek-v4-pro",parts:[image]},forbidden),"vision");
-  await expect(generate({...fixture,provider:"xingchi",parts:[image]},forbidden),"vision");
-  await expect(generate({...fixture,provider:"xingchi",visionEnabled:"true",parts:[image]},forbidden),"vision");
-  await expect(generate({...fixture,provider:"xingchi",visionEnabled:true,parts:[{image_url:"https://invalid.test"}]},forbidden),"vision");
-  assert.equal(await generate({...fixture,provider:"xingchi",visionEnabled:true,parts:[text,image]},async(url,opt)=>{
-    common(url,opt,"xingchi");
+  await expect(generate({...fixture,provider:"xingchi",parts:[image]},forbidden),"unsupported");
+  assert.equal(await generate({...fixture,provider:"openai",parts:[text,image]},async(url,opt)=>{
+    common(url,opt,"openai");
     const body = JSON.parse(opt.body);
-    assert.equal(url,routes.xingchi+"/responses");
+    assert.equal(url,routes.openai+"/responses");
     assert.equal(body.store,false);
     assert.equal("visionEnabled" in body,false);
     assert.deepEqual(body.input[0].content[1],{type:"input_image",image_url:"data:image/png;base64,AQID"});
     return Response.json(completed);
   }),"Được");
-  assert.equal(providers.find(p=>p.id==="xingchi").vision,false);
   await expect(generate({...fixture,signal:AbortSignal.abort()},forbidden),"timeout");
   assert.equal(calls,0);
   await expect(generate(fixture,forbidden),"upstream");
@@ -334,8 +330,8 @@ async function test() {
       attempts++;
       return Response.json({error:{code,message:key}},{status:403});
     };
-    await expect(generate({...fixture,provider:"xingchi",onText:()=>assert.fail("preview of error")},denied),expected);
-    await expect(listModels({...fixture,provider:"xingchi"},denied),expected);
+    await expect(generate({...fixture,provider:"openai",onText:()=>assert.fail("preview of error")},denied),expected);
+    await expect(listModels({...fixture,provider:"openai"},denied),expected);
     assert.equal(attempts,2);
   }
   await expect(generate(fixture,async()=>new Response("x".repeat(33000),{status:403})),"accessDenied");

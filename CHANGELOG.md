@@ -1,5 +1,9 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.18.1
+
+- Gỡ Xingchi và các gợi ý riêng của dịch vụ này khỏi Quản trị và máy chủ.
+
 ## 4.18.0
 
 - Quản trị viên có thể chọn mô hình từ danh sách nhà cung cấp, xem gợi ý OpenCode cho Xingchi hoặc nhập mã khác.

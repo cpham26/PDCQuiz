@@ -43,14 +43,6 @@ const QuizOffice = (() => {
     office("status").classList.toggle("office-error",failed);
   }
   function selected() { return settings.providers.find(x=>x.id===office("route").value); }
-  // IDs supplied in the owner's OpenCode configuration. They are suggestions,
-  // never a claim that a key can use them or an automatic fallback sequence.
-  const xingchiModels=[
-    "gpt-6.3-astra","gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-sol","gpt-6.1-terra",
-    "gpt-6","gpt-6-astra","gpt-6-sol","gpt-6-luna","gpt-5.6","gpt-5.6-sol",
-    "gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.4","gpt-5.4-mini",
-    "gpt-5.3-codex-spark","gpt-5.2","codex-mini-latest"
-  ];
   let listed;
   function testResult(text="",failed=false) {
     office("test-result").textContent=text;
@@ -61,9 +53,7 @@ const QuizOffice = (() => {
     const note=listed
       ?p.label+" trả về "+listed.size+" mô hình."+(id && !listed.has(id)?" Mã đã chọn không có trong danh sách này.":"")
       :"Bấm Tìm mô hình để lấy danh sách từ "+p.label+".";
-    const hint=p.id==="xingchi" && xingchiModels.includes(id) && !listed?.has(id)
-      ?" Gợi ý từ OpenCode chưa được xác nhận quyền sử dụng.":"";
-    office("model-info").textContent=note+hint+" Thử mô hình dùng 1 lượt và không thay đổi cấu hình chung.";
+    office("model-info").textContent=note+" Thử mô hình dùng 1 lượt và không thay đổi cấu hình chung.";
   }
   function picker(models) {
     const p=selected(),menu=office("models"),input=office("model");
@@ -81,7 +71,6 @@ const QuizOffice = (() => {
     };
     add("Đã lưu",[p.model]);
     if(listed) add("Danh sách từ "+p.label,listed);
-    if(p.id==="xingchi") add("Gợi ý từ OpenCode · Chưa xác nhận",xingchiModels);
     menu.append(new Option("Nhập mã khác…",""));
     menu.value=seen.has(input.value)?input.value:"";
     office("manual").hidden=!!menu.value;
