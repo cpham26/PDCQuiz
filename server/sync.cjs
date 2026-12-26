@@ -245,7 +245,7 @@ function createHandler(env, store, keys, aiFetch) {
       ensure(body && !Array.isArray(body) && typeof body === "object" &&
         !("owner" in body || "sub" in body || "path" in body || "url" in body || "userId" in body));
       const { action } = body;
-      const managed = ["aiRun","adminRead","adminSave","adminModels"].includes(action);
+      const managed = ["aiRun","adminRead","adminSave","adminModels","adminTest"].includes(action);
       ensure(managed || ["status","challenge","login","logout","part","pull","commit","revoke","browse","readPublic"].includes(action));
       const ip = req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown";
       if (action !== "logout") limit(ip, 100);

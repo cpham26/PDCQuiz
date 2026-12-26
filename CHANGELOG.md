@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.18.0
+
+- Quản trị viên có thể chọn mô hình từ danh sách nhà cung cấp, xem gợi ý OpenCode cho Xingchi hoặc nhập mã khác.
+- Thử một câu mẫu có xác nhận trước khi lưu. Mỗi lần thử dùng một lượt, tách riêng trong Tổng quan. Chọn hoặc thử mô hình không thay đổi cấu hình chung.
+
 ## 4.17.1
 
 - Trợ lý và các công cụ AI phân biệt lỗi xác thực, quyền truy cập, giới hạn ứng dụng, mô hình và định dạng yêu cầu. Khi dịch vụ không nêu rõ lý do, Quiz chỉ báo nhóm lỗi đã xác nhận.

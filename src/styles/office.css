@@ -45,6 +45,13 @@
 .office-card>.btn,.office-snapshot>.btn { justify-self:start }
 .office-row { align-items:end }
 .office-row label { flex:1 1 150px;min-width:0 }
+.office-picker {gap:8px}
+.office-picker label {flex-basis:210px}
+.office-picker button {flex:1 0 auto}
+#office-models {text-overflow:ellipsis}
+#office-test-result:empty {display:none}
+#office-test-result:not(:empty) {padding:10px 14px;border-radius:16px;background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-specular)}
+@media(max-width:480px){.office-picker button {font-size:.84rem;padding:6px 8px}}
 .office-check {justify-content:flex-start;min-height:44px;flex-wrap:nowrap;cursor:pointer}
 .office-check input { width:20px;height:20px;flex-shrink:0;accent-color:var(--primary) }
 .pdc-office .btn,.office-links .btn { min-height:44px;white-space:normal }

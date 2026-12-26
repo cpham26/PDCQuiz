@@ -79,7 +79,7 @@ const QuizCloud = (() => {
       method: "POST", credentials: guest ? "omit" : "same-origin", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json", "X-PDC-Sync": "1" },
       body: JSON.stringify({action, binding: guest ? undefined : session?.binding, ...payload}),
-      signal: signal || AbortSignal.timeout(action === "browse" || action === "status" ? 10000 : 60000)
+      signal: signal || AbortSignal.timeout(action==="adminTest"?235000:action === "browse" || action === "status" ? 10000 : 60000)
     });
     if (!guest && response.status === 401 && session) leave();
     if (!response.ok || closed) throw problem(response.status);

@@ -43,6 +43,50 @@ const QuizOffice = (() => {
     office("status").classList.toggle("office-error",failed);
   }
   function selected() { return settings.providers.find(x=>x.id===office("route").value); }
+  // IDs supplied in the owner's OpenCode configuration. They are suggestions,
+  // never a claim that a key can use them or an automatic fallback sequence.
+  const xingchiModels=[
+    "gpt-6.3-astra","gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-sol","gpt-6.1-terra",
+    "gpt-6","gpt-6-astra","gpt-6-sol","gpt-6-luna","gpt-5.6","gpt-5.6-sol",
+    "gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.4","gpt-5.4-mini",
+    "gpt-5.3-codex-spark","gpt-5.2","codex-mini-latest"
+  ];
+  let listed;
+  function testResult(text="",failed=false) {
+    office("test-result").textContent=text;
+    office("test-result").classList.toggle("office-error",failed);
+  }
+  function describeModel() {
+    const p=selected(),id=office("model").value.trim();
+    const note=listed
+      ?p.label+" trả về "+listed.size+" mô hình."+(id && !listed.has(id)?" Mã đã chọn không có trong danh sách này.":"")
+      :"Bấm Tìm mô hình để lấy danh sách từ "+p.label+".";
+    const hint=p.id==="xingchi" && xingchiModels.includes(id) && !listed?.has(id)
+      ?" Gợi ý từ OpenCode chưa được xác nhận quyền sử dụng.":"";
+    office("model-info").textContent=note+hint+" Thử mô hình dùng 1 lượt và không thay đổi cấu hình chung.";
+  }
+  function picker(models) {
+    const p=selected(),menu=office("models"),input=office("model");
+    listed=models?new Set(models):null;
+    const seen=new Set();
+    menu.replaceChildren();
+    const add=(label,ids)=>{
+      const group=document.createElement("optgroup");
+      group.label=label;
+      for(const id of ids) {
+        if(!id || seen.has(id)) continue;
+        seen.add(id);group.append(new Option(id,id));
+      }
+      if(group.childElementCount) menu.append(group);
+    };
+    add("Đã lưu",[p.model]);
+    if(listed) add("Danh sách từ "+p.label,listed);
+    if(p.id==="xingchi") add("Gợi ý từ OpenCode · Chưa xác nhận",xingchiModels);
+    menu.append(new Option("Nhập mã khác…",""));
+    menu.value=seen.has(input.value)?input.value:"";
+    office("manual").hidden=!!menu.value;
+    describeModel();
+  }
   function profile() {
     const p=selected();
     office("address").textContent=p.base+" · "+p.protocol;
@@ -53,10 +97,9 @@ const QuizOffice = (() => {
     office("key-state").classList.toggle("office-saved",p.saved);
     key.placeholder=p.saved?"••••••••  Giữ khóa đã lưu":"Nhập khóa của "+p.label;
     office("key-info").textContent=p.saved?"Máy chủ đã lưu khóa "+p.label+". Để trống nếu chỉ đổi mô hình. Chỉ nhập khi muốn thay khóa.":"Chỉ nhập khóa do "+p.label+" cấp. Khóa được mã hóa trên máy chủ.";
-    office("models").replaceChildren();
     office("model").value=p.model;
     office("model").placeholder="Ví dụ "+p.example;
-    office("model-info").textContent="Nhập mã mô hình hoặc chọn Tìm mô hình để kiểm tra khóa và xem danh sách.";
+    picker();testResult();
     office("active").checked=!settings.active || settings.active===p.id;
     office("active").disabled=settings.active===p.id;
     office("delete").hidden=!p.saved;
@@ -71,7 +114,7 @@ const QuizOffice = (() => {
     office("left").textContent=data.total?Math.max(0,data.total-data.stats.used):"Không giới hạn";
     const breakdown=office("breakdown");
     breakdown.replaceChildren();
-    for(const [id,name] of Object.entries({quiz:"Tạo đề",audit:"Rà soát",tutor:"Gia sư",ocr:"Đọc ảnh",help:"Trợ lý"})) {
+    for(const [id,name] of Object.entries({quiz:"Tạo đề",audit:"Rà soát",tutor:"Gia sư",ocr:"Đọc ảnh",help:"Trợ lý",modelTest:"Thử mô hình"})) {
       const group=document.createElement("div");
       const label=document.createElement("span"), count=document.createElement("strong");
       label.textContent=name;
@@ -101,17 +144,20 @@ const QuizOffice = (() => {
     pending=true;
     office("retry").hidden=true;
     office("content").inert=true;
-    status(action==="adminRead"?"Đang tải…":action==="adminModels"?"Đang lấy danh sách…":"Đang lưu…");
+    const testing=action==="adminTest";
+    if(testing) testResult("Đang thử "+payload.model+"…");
+    status(testing?"":action==="adminRead"?"Đang tải…":action==="adminModels"?"Đang lấy danh sách…":"Đang lưu…");
     try {
       const result=await QuizCloud.adminAction(action,{revision:settings?.revision,...payload});
       if (n!==generation) return;
-      if (action==="adminModels") {
-        const options=result.models.map(id=>new Option(id,id));
-        office("models").replaceChildren(...options);
-        office("model-info").textContent=options.length?"Đã tìm thấy "+options.length+" mô hình. Chọn hoặc gõ mã trong ô trên.":"Không có danh sách. Hãy nhập mã mô hình.";
+      if(testing) {
+        if(!result.ok) throw new Error(message("upstream"));
+        testResult("Đã nhận phản hồi từ "+payload.model+". Cấu hình chung vẫn giữ nguyên.");
+      } else if (action==="adminModels") {
+        picker(result.models);
         status("");
         office("content").inert=false;
-        office("model").focus();
+        office("models").focus();
       } else {
         draw(result.overview || result,preferred);
         if(action==="adminRead") status("");
@@ -123,7 +169,9 @@ const QuizOffice = (() => {
       }
     } catch(error) {
       if (n!==generation) return;
-      status(error.status?message(error.status):Object.values(messages).includes(error.message)?error.message:message(),true);
+      const reason=error.status?message(error.status):Object.values(messages).includes(error.message)?error.message:message();
+      if(testing) testResult(reason,true);
+      else status(reason,true);
       office("retry").hidden=action!=="adminRead" && error.status!==409;
     } finally {
       if(n===generation) {
@@ -172,7 +220,35 @@ const QuizOffice = (() => {
     office("retry").onclick=office("update").onclick=()=>work("adminRead");
     office("start").onclick=()=>tab("provider");
     office("route").onchange=()=>{profile();status("");};
+    office("models").onchange=()=>{
+      const id=office("models").value;
+      office("model").value=id;
+      office("manual").hidden=!!id;
+      if(!id) office("model").focus();
+      status("");testResult();describeModel();
+    };
+    office("model").oninput=()=>{status("");testResult();describeModel();};
+    office("key").oninput=()=>{
+      status("");testResult();
+      if(listed) picker();
+    };
     const credentials=()=>({provider:selected().id,key:office("key").value.trim()||undefined});
+    const validSelection=()=>{
+      if(!office("provider").reportValidity()) return false;
+      const id=office("model").value.trim();
+      if(!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id) || /^(?:sk-|AIza)/i.test(id)) {
+        testResult("Hãy nhập mã mô hình, không nhập khóa API hay đường dẫn.",true);
+        return false;
+      }
+      return true;
+    };
+    office("test").onclick=()=>{
+      if(pending || !validSelection()) return;
+      const p=selected(),model=office("model").value.trim();
+      const caution=listed && !listed.has(model)?"Mã này không có trong danh sách vừa tải. ":"";
+      if(confirm(caution+"Gửi một câu toán mẫu đến "+p.label+" với "+model+"? Tính 1 lượt, có thể phát sinh phí. Không lưu thay đổi."))
+        work("adminTest",{...credentials(),model});
+    };
     office("list").onclick=()=>{
       const p=selected();
       if(!office("key").reportValidity())return;
@@ -180,9 +256,10 @@ const QuizOffice = (() => {
     };
     office("provider").onsubmit=e=>{
       e.preventDefault();
+      if(!validSelection())return;
       const p=selected(),activate=office("active").checked;
       if ((activate&&settings.enabled || p.saved&&office("key").value) &&
-        !confirm("Lưu cấu hình "+p.label+"? Thay đổi áp dụng ngay nếu cấu hình đang được dùng."))return;
+        !confirm("Lưu "+office("model").value.trim()+" cho "+p.label+"? Thay đổi áp dụng ngay nếu cấu hình đang được dùng."))return;
       work("adminSave",{change:"profile",...credentials(),model:office("model").value.trim(),activate},p.id);
     };
     office("delete").onclick=()=>{

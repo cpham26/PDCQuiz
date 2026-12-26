@@ -129,10 +129,21 @@ function createManagement(env, store, ensure, fetcher) {
       return {overview:overview(s,counts),...userInfo(s)};
     }
     try {
-      if (action==="adminModels") {
+      if (action==="adminModels" || action==="adminTest") {
         ensure(route(provider));
         const value = key===undefined ? s.profiles[provider]?.key : key;
         ensure(validKey(value));
+        if(action==="adminTest") {
+          ensure(validModel(model) && !model.includes(value) && !/^(?:sk-|AIza)/i.test(model));
+          ensure(!["endpoint","parts","conversation","prompt","messages","input"].some(field=>field in body));
+          // Exactly one fixed sample. Never trust a browser-supplied prompt or
+          // return model output, and never write the candidate to settings.
+          await budget(session,s,"modelTest",1,guard);
+          await generate({provider,key:value,model,maxTokens:256,
+            parts:[{text:"Hai cộng hai bằng mấy? Chỉ trả lời bằng một chữ số."}],
+            onText:()=>{}},fetcher);
+          return {ok:true};
+        }
         await guard();
         const models = await listModels({provider,key:value},fetcher);
         return {models:models.filter(id=>validModel(id)&&!id.includes(value)).slice(0,200)};

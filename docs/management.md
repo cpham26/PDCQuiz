@@ -11,7 +11,7 @@ Từ bản 4.14.0, tất cả tính năng AI dùng cấu hình và hạn mức d
 ## Chọn nhà cung cấp
 
 1. Mở **Nhà cung cấp**. Chọn Google Gemini, DeepSeek, OpenAI, OpenAI Chat hoặc Xingchi. Đọc tên miền và giao thức bên dưới trước khi nhập khóa. Mỗi lựa chọn có một ô lưu riêng.
-2. Nhập khóa của đúng dịch vụ. Chọn **Tìm mô hình** để yêu cầu danh sách, hoặc nhập mã mô hình chính xác do dịch vụ cấp. Danh sách không đảm bảo mô hình có thể tạo nội dung hay đọc ảnh.
+2. Nhập khóa nếu chưa lưu. Mở **Mô hình** để chọn mã đã lưu, chọn **Tìm mô hình** để lấy danh sách từ nhà cung cấp hoặc chọn **Nhập mã khác…**. Riêng Xingchi còn có nhóm gợi ý từ cấu hình OpenCode. Gợi ý không đảm bảo khóa có quyền sử dụng. **Thử mô hình** gửi một câu toán cố định, dùng một lượt kể cả khi dịch vụ từ chối. Bước thử không gửi đề, không thay đổi khóa hoặc mô hình đang lưu. Kết quả chỉ cho biết có nhận được phản hồi văn bản hay không.
 3. Chọn **Dùng cấu hình này cho AI chung** rồi **Lưu cấu hình**. Mở **Cài đặt**, đặt hạn mức, bật quyền cho tài khoản đã đăng nhập và lưu. Đổi mô hình đã lưu bằng cách để trống ô khóa. Xóa khóa đang dùng sẽ tắt AI chung.
 4. Xem **Tổng quan** để biết số lượt từng tính năng, số tài khoản sử dụng và số lượt còn lại. Chọn **Làm mới** để cập nhật. Không có danh sách nội dung câu hỏi hay dữ liệu đề cá nhân.
 
