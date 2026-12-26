@@ -23,6 +23,10 @@ Xingchi dùng đường dẫn cố định `https://api.xingchiapi.com/v1/respon
 - Tạo đề, rà soát, đọc ảnh và giải thích câu sai nhận tối đa 48.000 ký tự văn bản mỗi lượt. Chỉ tính năng đọc ảnh và trợ lý nhận ảnh với mô hình có hỗ trợ. Nhà cung cấp có thể áp dụng giới hạn thấp hơn và tính phí. Nên đặt trần chi phí tại nhà cung cấp nếu có.
 - Thông báo tối đa 240 ký tự, hiển thị cho tài khoản đã đăng nhập khi làm mới.
 
+## Tùy chỉnh hạn mức
+
+Trong Quản trị → Cài đặt, nhập số lượt mỗi ngày hoặc chọn **Không giới hạn** riêng cho mỗi người hoặc toàn web. Mỗi giới hạn còn bật vẫn được áp dụng. Chọn cả hai để bỏ giới hạn lượt trong ngày. Việc này có thể làm tăng phí API. Giới hạn mỗi yêu cầu và hạn mức của nhà cung cấp vẫn áp dụng. Lưu cài đặt rồi tải lại trang. Thay đổi không xóa lượt đã dùng.
+
 ## Trợ lý PDC Quiz
 
 Bật AI chung và quyền trò chuyện để tài khoản đã đăng nhập có thể hỏi tiếp về cách dùng PDC Quiz, soạn, kiểm tra và giải thích đề. Trợ lý không tự sửa hoặc công khai đề. Khách và người dùng ngoại tuyến vẫn tra cứu được hướng dẫn miễn phí ngay trên máy.

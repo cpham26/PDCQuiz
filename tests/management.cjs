@@ -119,6 +119,13 @@ async function check() {
     assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:""})).status,409);
     await page.click('[data-office=settings]');
     await page.check("#office-enabled");
+    for(const field of ["personal","total"]){
+      const id="#office-"+field;
+      await page.check(id+"-free");
+      assert(await page.isDisabled(id));
+      await page.uncheck(id+"-free");
+      assert(await page.isEnabled(id));
+    }
     await page.fill("#office-total","4");
     await page.fill("#office-personal","3");
     await page.fill("#office-announcement","Hôm nay ôn tập.");
@@ -202,7 +209,19 @@ async function check() {
     assert.equal((await admin.call("aiRun",request)).status,429);
     assert.equal(events.length,4);
     assert.equal((await admin.call("adminRead")).data.stats.used,4);
-    assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision})).data.shared,null);
+    const limits={change:"settings",revision,enabled:true,chat:true,perUser:0,total:0,maxTokens:4096,notice:""};
+    assert.equal((await member.call("adminSave",limits)).status,403);
+    assert.equal((await admin.call("adminSave",{...limits,total:-1})).status,400);
+    for(const [perUser,total] of [[0,4],[3,0]]){
+      const update=await admin.call("adminSave",{...limits,perUser,total});
+      assert.equal(update.status,200);
+      limits.revision=update.data.shared.revision;
+      assert.equal((await member.call("aiRun",{...request,revision:limits.revision})).status,429);
+    }
+    const unlimited=(await admin.call("adminSave",limits)).data.shared;
+    assert.equal(unlimited.perUser,0);
+    assert.equal((await member.call("aiRun",{...request,revision:unlimited.revision})).status,200);
+    assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:unlimited.revision})).data.shared,null);
     assert.equal((await member.call("status")).data.shared,null);
     assert.equal((await admin.call("logout")).status,200);
     assert.equal((await admin.call("adminRead")).status,401);

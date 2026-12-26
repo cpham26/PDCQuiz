@@ -1,5 +1,9 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.15.0
+
+- Quản trị viên có thể bỏ giới hạn lượt AI mỗi ngày theo từng người hoặc toàn web. Các mức đang dùng và số lượt đã tính vẫn được giữ nguyên.
+
 ## 4.14.1
 
 - Sửa lỗi trang Quản trị có thể trống khi đóng rồi mở lại ngay. Lần mở mới luôn tải lại cấu hình hiện tại.

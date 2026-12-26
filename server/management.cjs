@@ -68,7 +68,7 @@ function createManagement(env, store, ensure, fetcher) {
     // The per-day identifier, counts and action names are the only usage data.
     const id = sha(bucket+":"+session.owner);
     const used = counts.accounts[id] || 0;
-    ensure(used < settings.perUser && counts.used < settings.total,429);
+    ensure((settings.perUser===0 || used < settings.perUser) && (settings.total===0 || counts.used < settings.total),429);
     counts.accounts[id] = used + 1;
     counts.used++;
     counts.kinds[kind] = (counts.kinds[kind]||0)+1;
@@ -99,7 +99,7 @@ function createManagement(env, store, ensure, fetcher) {
         if (s.active===provider) { s.active=""; s.enabled=false; }
       } else {
         ensure(body.change==="settings" && typeof body.enabled==="boolean" && typeof body.chat==="boolean" &&
-          integer(body.perUser,1,100) && integer(body.total,body.perUser,1000) && integer(body.maxTokens,256,8192) &&
+          integer(body.perUser,0,100) && integer(body.total,0,1000) && (!body.total || body.perUser<=body.total) && integer(body.maxTokens,256,8192) &&
           typeof body.notice==="string" && body.notice.length<=240 && !help.sensitive(body.notice) &&
           (!body.enabled || !!s.profiles[s.active]));
         for (const p of Object.values(s.profiles)) ensure(!body.notice.includes(p.key));

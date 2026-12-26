@@ -51,10 +51,10 @@ const QuizOffice = (() => {
     settings=data;
     const live=data.providers.find(p=>p.id===data.active);
     office("live").textContent=data.enabled?"Đang bật · "+live.label:"Đang tắt";
-    office("detail").textContent=live?live.label+" · "+live.model+" · "+data.perUser+" lượt/người/ngày":"Lưu khóa và chọn mô hình trước khi bật AI cho người dùng.";
-    office("count").textContent=data.stats.used+" / "+data.total;
+    office("detail").textContent=live?live.label+" · "+live.model+" · "+(data.perUser?data.perUser+" lượt/người/ngày":"Không giới hạn mỗi người"):"Lưu khóa và chọn mô hình trước khi bật AI cho người dùng.";
+    office("count").textContent=data.stats.used+" / "+(data.total||"∞");
     office("users").textContent=data.stats.users;
-    office("left").textContent=Math.max(0,data.total-data.stats.used);
+    office("left").textContent=data.total?Math.max(0,data.total-data.stats.used):"Không giới hạn";
     const breakdown=office("breakdown");
     breakdown.replaceChildren();
     for(const [id,name] of Object.entries({quiz:"Tạo đề",audit:"Rà soát",tutor:"Gia sư",ocr:"Đọc ảnh",help:"Trợ lý"})) {
@@ -71,8 +71,12 @@ const QuizOffice = (() => {
     office("enabled").disabled=!live;
     office("enable-note").textContent=live?"Các yêu cầu sẽ dùng "+live.label+" · "+live.model+". Phí API tính theo tài khoản của bạn.":"Hãy chọn một cấu hình ở mục Nhà cung cấp trước.";
     office("chat").checked=data.chat;
-    office("personal").value=data.perUser;
-    office("total").value=data.total;
+    for(const [id,value,fallback] of [["personal",data.perUser,5],["total",data.total,50]]) {
+      const field=office(id), free=office(id+"-free");
+      field.value=value||fallback;
+      field.disabled=free.checked=value===0;
+      free.onchange=()=>{field.disabled=free.checked;};
+    }
     office("tokens").value=data.maxTokens;
     office("announcement").value=data.notice;
     office("content").hidden=false;
@@ -169,10 +173,13 @@ const QuizOffice = (() => {
     office("settings").onsubmit=e=>{
       e.preventDefault();
       const enabled=office("enabled").checked;
-      const perUser=office("personal").valueAsNumber,total=office("total").valueAsNumber;
-      if(perUser>total)return status("Số lượt mỗi người phải nhỏ hơn hoặc bằng tổng lượt toàn web.",true);
-      if(enabled && (!settings.enabled || total>settings.total || office("tokens").valueAsNumber>settings.maxTokens) &&
-        !confirm("Cho phép tài khoản đã đăng nhập dùng tối đa "+total+" lượt AI mỗi ngày trên toàn web? Nhà cung cấp có thể tính phí."))return;
+      const limit=id=>office(id+"-free").checked?0:office(id).valueAsNumber;
+      const perUser=limit("personal"),total=limit("total");
+      if(total && perUser>total)return status("Số lượt mỗi người phải nhỏ hơn hoặc bằng tổng lượt toàn web.",true);
+      if(enabled && (!settings.enabled || total!==settings.total || perUser!==settings.perUser || office("tokens").valueAsNumber>settings.maxTokens)) {
+        const show=n=>n?n+" lượt/ngày":"không giới hạn";
+        if(!confirm("Mỗi người "+show(perUser)+". Toàn web "+show(total)+". Nhà cung cấp có thể tính phí. Lưu thay đổi?"))return;
+      }
       work("adminSave",{change:"settings",enabled,perUser,total,chat:office("chat").checked,
         maxTokens:office("tokens").valueAsNumber,notice:office("announcement").value.trim()});
     };

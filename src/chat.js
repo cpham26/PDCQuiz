@@ -47,7 +47,7 @@ const PdcChat = (() => {
   function mode() {
     const ai=QuizCloud.shared;
     revision=ai?.revision;
-    el("label").textContent=ai?ai.label+" · "+ai.perUser+" lượt/ngày":"Hướng dẫn nhanh";
+    el("label").textContent=ai?ai.label+" · "+(ai.perUser?ai.perUser+" lượt/ngày":"Không giới hạn mỗi người"):"Hướng dẫn nhanh";
     el("mode").textContent=ai
       ?"Mỗi lần gửi dùng 1 lượt. "+ai.label+" nhận câu hỏi, tối đa 6 lượt gần nhất và phần tệp đang đính kèm. Đóng để xóa trò chuyện."
       :(QuizCloud.signedIn?"AI đang tắt.":"Đăng nhập để chat và gửi tệp khi AI đã bật.")+" Hướng dẫn có sẵn dùng miễn phí.";

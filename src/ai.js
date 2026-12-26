@@ -106,7 +106,7 @@ function aiUnavailableMessage() {
 
 function refreshAiProviderUi() {
   const cfg = sharedAiConfig();
-  const status = cfg ? cfg.label + " · " + cfg.model + " · " + cfg.perUser + " lượt/ngày" : aiUnavailableMessage();
+  const status = cfg ? cfg.label + " · " + cfg.model + " · " + (cfg.perUser?cfg.perUser+" lượt/ngày":"Không giới hạn mỗi người") : aiUnavailableMessage();
   const hints = {
     "ai-provider-hint": cfg ? status : status + " Bạn vẫn có thể lọc ngoại tuyến.",
     "ai-gen-provider-hint": cfg ? status : status + " Bạn vẫn có thể trộn câu từ thư viện.",
@@ -148,8 +148,8 @@ async function askSharedAi(route, parts, signal, onProgress) {
     const subject = {quiz:"chủ đề và yêu cầu tạo đề", audit:"nội dung đề, đáp án và lời giải",
       tutor:"các câu sai, lựa chọn của bạn, đáp án và lời giải", ocr:"ảnh đề thi bạn đã chọn"}[kind];
     const count = route.batches || 1;
-    if (count > config.perUser) throw failed(`Đề cần ${count} lượt, vượt giới hạn ${config.perUser} lượt/ngày. Hãy chia nhỏ đề.`);
-    if (!confirm(`Gửi ${subject} qua PDC Quiz đến ${config.label} (${config.model})?\n\nTác vụ dùng ${count} lượt AI chung. Hạn mức của bạn là ${config.perUser} lượt/ngày.`)) {
+    if (config.perUser && count > config.perUser) throw failed(`Đề cần ${count} lượt, vượt giới hạn ${config.perUser} lượt/ngày. Hãy chia nhỏ đề.`);
+    if (!confirm(`Gửi ${subject} qua PDC Quiz đến ${config.label} (${config.model})?\n\nTác vụ dùng ${count} lượt AI chung. ${config.perUser?"Hạn mức của bạn là "+config.perUser+" lượt/ngày.":"Không giới hạn riêng mỗi người."}`)) {
       throw Object.assign(failed("Bạn đã hủy gửi."),{cancelled:true});
     }
     route.approved = true;
