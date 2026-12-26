@@ -77,12 +77,17 @@
 #help-compose svg,#help-new svg {width:21px;height:21px}
 #help-files {max-height:22dvh;overflow-y:auto;overscroll-behavior:contain}
 #help-files>div {display:flex;gap:6px;align-items:flex-start;background:var(--bg-muted);border-radius:17px;padding:4px 7px;margin-bottom:5px;font-size:.84rem}
-#help-files .btn {padding:0;min-height:38px;width:38px;font-size:1.28rem}
+#help-files .btn {padding:0;min-height:44px;width:44px;font-size:1.28rem}
 #help-files details {flex:1;min-width:0;overflow-wrap:anywhere}
 #help-files summary {cursor:pointer;padding:10px 4px}
 #help-files pre {white-space:pre-wrap;max-height:140px;overflow:auto;padding:7px;font:inherit}
 #help-files img {max-width:100%;max-height:160px}
-#help-files select {border-radius:12px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-subtle);min-height:38px}
+#help-files select {border-radius:12px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-subtle);min-height:44px;max-width:42%;font:inherit}
+#help-files>div:has(details[open]) {flex-wrap:wrap}
+#help-files details[open] {flex-basis:100%}
+#help-progress {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#help-progress:has(#help-status:empty) {display:none}
+#help-elapsed:not(:empty) {font-size:.82rem;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--primary);padding:4px 9px;background:var(--glass-bg);border-radius:16px;border:1px solid var(--glass-border)}
 #help-chat #help-mode,#help-chat #help-status {margin:0;font-size:.8rem;line-height:1.45}
 #help-status:empty {display:none}
 #help-chat #help-status {color:var(--text-main)}

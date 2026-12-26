@@ -8,7 +8,9 @@ const {site}=require("../tools/site.cjs");
 const check=(value,vision=true)=>prepare({question:"Sửa câu 1 giúp mình",...value},vision,assert.ok);
 const bad=[
   {question:"  "},{question:"x".repeat(3001)},{files:[{text:"api_key=abc1234567"}]},
-  {files:[{text:"x".repeat(32001)}]},{files:Array(5).fill({text:"x"})},
+  {files:[{text:"x".repeat(192001)}]},{files:Array(5).fill({text:"x"})},
+  {files:[{text:"A",source:5}]},{files:[{text:"A"}],batch:{stage:"part",index:0,total:2}},
+  {files:[{text:"A"}],batch:{stage:"part",index:1,total:65}},
   {history:[{question:"test",answer:"x".repeat(12000)}]},
   {history:Array(7).fill({question:"test",answer:"x"})},
   {files:[{inlineData:{mimeType:"image/png",data:"AQID"}}]}
@@ -35,14 +37,16 @@ async function browserTest() {
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
     await page.route("**/*",r=>r.request().url().startsWith(host.url)?r.continue():r.abort());
-    await page.setContent("<p>Question 1. How many? A. Four B. Five</p>");
+    await page.setContent('<p>Question 1. How many? A. Four B. Five</p><p style="break-before:page">END OF FILE</p>');
     const pdf=await page.pdf();
     await page.goto(host.url);
     await page.evaluate(()=>libraryReady);
     const result=await page.evaluate(async bytes=>{
       const zip=new JSZip();
       zip.file("word/document.xml","<w:document><w:p><w:r><w:t>Câu 1.</w:t></w:r></w:p><w:p><w:t>A. Bốn</w:t></w:p></w:document>");
-      const doc=await zip.generateAsync({type:"uint8array"});
+      zip.file("word/header1.xml","<w:p><w:t>Đầu trang</w:t></w:p>");
+      zip.file("word/footnotes.xml","<w:p><w:t>Chú thích cuối</w:t></w:p>");
+      const doc=await zip.generateAsync({type:"uint8array",compression:"DEFLATE"});
       const file=(name,data)=>new File([data],name);
       const word=await PdcFiles.read(file("test.docx",doc),true);
       const pdf=await PdcFiles.read(file("test.pdf",bytes),true);
@@ -55,13 +59,22 @@ async function browserTest() {
       for(const f of [img,file("fake.exe","exe"),file("error.csv","sk-notarealkey")]) {
         try {await PdcFiles.read(f,false);}catch{failures.push(f.name);}
       }
+      const full=PdcFiles.plan([txt])[0][0].text;
+      const sample="abc\n".repeat(120000)+"Cuối tệp";
+      const data=await PdcFiles.read(file("dài.csv",sample),false);
+      const restored=PdcFiles.plan([data]).flat().map(p=>p.text).join("");
+      const json=await PdcFiles.read(file("test.json",'{"đề":"câu 12"}'),false);
       txt.index=1;
-      return {failures,n:txt.chunks.length,parts:PdcFiles.payload([word,pdf,txt,image])};
+      return {failures,n:txt.chunks.length,parts:PdcFiles.plan([word,pdf,txt,image])[0],
+        full:full==="B".repeat(32000)+"Câu 2",roundTrip:restored===sample,json:json.text};
     },new Uint8Array(pdf));
     assert.deepEqual(result.failures,["test.png","fake.exe","error.csv"]);
     assert.equal(result.n,2);
-    assert.equal(result.parts[0].text,"Câu 1.\nA. Bốn");
-    assert(result.parts[1].text.includes("How many?"));
+    assert(result.full && result.roundTrip);
+    assert.equal(result.json,'{"đề":"câu 12"}');
+    assert(result.parts[0].text.startsWith("Câu 1.\nA. Bốn"));
+    assert(result.parts[0].text.includes("Chú thích cuối") && result.parts[0].text.includes("Đầu trang"));
+    assert(result.parts[1].text.includes("How many?") && result.parts[1].text.includes("END OF FILE"));
     assert.equal(result.parts[2].text,"Câu 2");
     assert.equal(check({files:result.parts}).length,2);
     assert.throws(()=>check({files:result.parts},false));
@@ -77,6 +90,8 @@ async function browserTest() {
       document.getElementById("help-open").click();
     });
     await page.setInputFiles("#help-input",{name:"long.txt",mimeType:"text/plain",buffer:Buffer.from("X".repeat(32000)+"Câu 2")});
+    await page.waitForSelector("#help-files select");
+    assert.equal(await page.inputValue("#help-files select"),"-1");
     await page.selectOption("#help-files select","1");
     await page.click("#help-files summary");
     assert.equal(await page.innerText("#help-files pre"),"Câu 2");
@@ -96,6 +111,25 @@ async function browserTest() {
     assert.equal(await page.evaluate(()=>turnsSent.at(-1).history.length),6);
     await page.click("#help-new");
     assert.equal(await page.locator("#help-files summary, .help-copy, .help-user").count(),0);
+    const long="MỞ ĐẦU "+"t".repeat(196000)+" KẾT THÚC";
+    await page.setInputFiles("#help-input",{name:"big.txt",mimeType:"text/plain",buffer:Buffer.from(long)});
+    await page.waitForSelector("#help-files select");
+    const prev=await page.evaluate(()=>turnsSent.length);
+    await page.fill("#help-question","Giải thích câu cuối cùng");
+    page.once("dialog",d=>d.dismiss());
+    await page.click("#help-send");
+    assert.equal(await page.evaluate(()=>turnsSent.length),prev);
+    page.once("dialog",d=>d.accept());
+    await page.click("#help-send");
+    await page.waitForSelector(".help-copy");
+    const sent=await page.evaluate(n=>turnsSent.slice(n),prev);
+    assert.equal(sent.length,3);
+    assert.deepEqual(sent.map(t=>t.batch.stage),["part","part","merge"]);
+    assert.equal(sent[0].files[0].text+sent[1].files[0].text,long);
+    assert.equal(sent[1].files[0].source,1);
+    assert(sent[2].files[0].text.includes("Phần 2/2"));
+    assert(!JSON.stringify(sent).includes("big.txt"));
+    await page.click("#help-new");
     assert.equal(await page.locator('input[type="password"]:not(#office-key)').count(),0);
     await page.evaluate(()=>{
       document.getElementById("help-close").click();

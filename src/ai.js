@@ -110,7 +110,8 @@ function refreshAiProviderUi() {
   const hints = {
     "ai-provider-hint": cfg ? status : status + " Bạn vẫn có thể lọc ngoại tuyến.",
     "ai-gen-provider-hint": cfg ? status : status + " Bạn vẫn có thể trộn câu từ thư viện.",
-    "ai-ocr-hint": cfg && !cfg.vision ? "AI chung hiện chỉ nhận văn bản." : status
+    "ai-ocr-hint": cfg?.trialImages ? status+" · Chưa xác nhận khả năng đọc ảnh." :
+      cfg && !cfg.vision ? "AI chung hiện chỉ nhận văn bản." : status
   };
   for (const [id, message] of Object.entries(hints)) {
     const field = document.getElementById(id);
@@ -133,7 +134,7 @@ async function askSharedAi(route, parts, signal, onProgress) {
     }
   };
   check();
-  if (kind === "ocr" && !config.vision) throw failed("AI chung hiện chỉ nhận văn bản. Hãy dán nội dung đề vào khung soạn thảo.");
+  if (kind === "ocr" && !config.vision && !config.trialImages) throw failed("AI chung hiện chỉ nhận văn bản. Hãy dán nội dung đề vào khung soạn thảo.");
   if (parts.reduce((sum,p)=>sum+(p.text?.length || 0),0) > 48000) {
     throw failed("Nội dung quá dài cho một lượt AI chung. Hãy chia nhỏ nội dung rồi thử lại.");
   }
@@ -149,7 +150,8 @@ async function askSharedAi(route, parts, signal, onProgress) {
       tutor:"các câu sai, lựa chọn của bạn, đáp án và lời giải", ocr:"ảnh đề thi bạn đã chọn"}[kind];
     const count = route.batches || 1;
     if (config.perUser && count > config.perUser) throw failed(`Đề cần ${count} lượt, vượt giới hạn ${config.perUser} lượt/ngày. Hãy chia nhỏ đề.`);
-    if (!confirm(`Gửi ${subject} qua PDC Quiz đến ${config.label} (${config.model})?\n\nTác vụ dùng ${count} lượt AI chung. ${config.perUser?"Hạn mức của bạn là "+config.perUser+" lượt/ngày.":"Không giới hạn riêng mỗi người."}`)) {
+    const trial=kind==="ocr" && config.trialImages?"\n\nChưa xác nhận mô hình nhận ảnh. Yêu cầu bị từ chối vẫn có thể tính lượt.":"";
+    if (!confirm(`Gửi ${subject} qua PDC Quiz đến ${config.label} (${config.model})?\n\nTác vụ dùng ${count} lượt AI chung. ${config.perUser?"Hạn mức của bạn là "+config.perUser+" lượt/ngày.":"Không giới hạn riêng mỗi người."}${trial}`)) {
       throw Object.assign(failed("Bạn đã hủy gửi."),{cancelled:true});
     }
     route.approved = true;

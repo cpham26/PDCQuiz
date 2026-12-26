@@ -1,5 +1,6 @@
 {
   "regions": ["sin1"],
+  "functions": { "api/sync.js": { "maxDuration": 270 } },
   "buildCommand": "node tools/build.cjs",
   "outputDirectory": ".artifacts/web",
   "headers": [

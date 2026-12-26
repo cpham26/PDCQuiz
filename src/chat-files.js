@@ -1,38 +1,64 @@
 // Local extraction only. Never pass a filename, File object or original document to the API.
 const PdcFiles = (() => {
   const allowed = [".docx",".pdf",".txt",".csv",".json",".png",".jpg",".jpeg",".webp"];
-  const limit = 32000;
+  const sectionLimit = 32000;
+  const requestLimit = 192000;
   const maxText = 2000000;
   class AttachmentError extends Error {}
   const check = (test,message)=>{if(!test) throw new AttachmentError(message);};
 
-  async function word(file) {
+  async function word(file,signal) {
     const zip=await JSZip.loadAsync(await file.arrayBuffer());
     const doc=zip.file("word/document.xml");
     check(doc,"Không tìm thấy nội dung Word. Hãy lưu lại ở dạng DOCX.");
-    check(doc._data?.uncompressedSize<=8*1024*1024,"Phần văn bản Word quá lớn. Hãy tách tài liệu.");
-    const xml=await doc.async("string");
-    check(xml.length<=8*1024*1024 && !/<!DOCTYPE/i.test(xml),"Không đọc được định dạng Word này.");
-    return xml.split("</w:p>").map(readWordText).join("\n");
+    const extras=zip.file(/^word\/(?:(?:header|footer)\d+|footnotes|endnotes)\.xml$/);
+    const parts=[doc,...extras.sort((a,b)=>a.name.localeCompare(b.name))];
+    let available=20*1024*1024;
+    const texts=[];
+    for(const part of parts) {
+      signal?.throwIfAborted();
+      // Limit both the declared size and the actual expanded bytes.
+      const message="Phần văn bản Word quá lớn. Hãy tách tài liệu.";
+      check(part._data?.uncompressedSize<=available,message);
+      const xml=await new Promise((resolve,reject)=>{
+        const stream=part.internalStream("uint8array"),decoder=new TextDecoder();
+        let result="";
+        stream.on("data",bytes=>{
+          available-=bytes.length;
+          if(available<0 || signal?.aborted) {
+            stream.pause();
+            reject(signal?.reason||new AttachmentError(message));return;
+          }
+          result+=decoder.decode(bytes,{stream:true});
+        }).on("error",reject).on("end",()=>resolve(result+decoder.decode())).resume();
+      });
+      check(!/<!DOCTYPE/i.test(xml),"Không đọc được định dạng Word này.");
+      const content=xml.split("</w:p>").map(readWordText).join("\n").trim();
+      if(content) texts.push(content);
+    }
+    return texts.join("\n\n");
   }
 
-  async function pdf(file,signal) {
+  async function pdf(file,signal,progress) {
     if(!pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js";
     const task=pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false});
     try {
       const doc=await task.promise;
-      check(doc.numPages<=150,"Hãy tách PDF thành các tệp tối đa 150 trang.");
-      let text="";
+      check(doc.numPages<=500,"Hãy tách PDF thành các tệp tối đa 500 trang.");
+      let text="",empty=0;
       for(let n=1;n<=doc.numPages;n++) {
         signal?.throwIfAborted();
+        progress?.(n,doc.numPages);
         const page=await doc.getPage(n);
         const content=await page.getTextContent();
-        text+=content.items.map(i=>(i.str||"")+(i.hasEOL?"\n":" ")).join("")+"\n";
+        const line=content.items.map(i=>(i.str||"")+(i.hasEOL?"\n":" ")).join("");
+        if(!line.trim()) empty++;
+        text+=line+"\n";
         page.cleanup();
         check(text.length<=maxText,"PDF có quá nhiều chữ. Hãy tách tệp.");
       }
       check(text.trim(),"PDF không có lớp chữ. Hãy gửi ảnh trang cần hỏi nếu AI hỗ trợ ảnh.");
-      return text;
+      return {text,empty};
     } finally { await task.destroy(); }
   }
 
@@ -53,7 +79,7 @@ const PdcFiles = (() => {
     } finally {bitmap.close();}
   }
 
-  function split(text) {
+  function split(text,limit) {
     const chunks=[];
     for(let start=0;start<text.length;) {
       let end=Math.min(start+limit,text.length);
@@ -62,29 +88,33 @@ const PdcFiles = (() => {
         if(line>start+limit*0.75) end=line+1;
         if(/[\uD800-\uDBFF]/.test(text[end-1])) end--;
       }
-      const chunk=text.slice(start,end).trim();
-      if(chunk) chunks.push(chunk);
+      const chunk=text.slice(start,end);
+      if(chunk.trim()) chunks.push(chunk);
       start=end;
     }
     return chunks;
   }
 
-  async function read(file,vision,signal) {
+  async function read(file,vision,signal,progress) {
     const ext=file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
     check(allowed.includes(ext),"Chọn Word (.docx), PDF, TXT, CSV, JSON"+(vision?" hoặc ảnh PNG, JPEG, WebP.":"."));
-    check(file.size && file.size<=12*1024*1024,"Tệp trống hoặc vượt 12 MB. Hãy kiểm tra và tách tệp nếu cần.");
+    check(file.size && file.size<=20*1024*1024,"Tệp trống hoặc vượt 20 MiB. Hãy kiểm tra và tách tệp nếu cần.");
     try {
       signal?.throwIfAborted();
       if(allowed.indexOf(ext)>=5) return await image(file,vision);
-      let text;
-      if(ext===".docx") text=await word(file);
-      else if(ext===".pdf") text=await pdf(file,signal);
-      else text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+      let text,empty=0;
+      if(ext===".docx") text=await word(file,signal);
+      else if(ext===".pdf") ({text,empty}=await pdf(file,signal,progress));
+      else {
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        const encoding=bytes[0]===255 && bytes[1]===254?"utf-16le":bytes[0]===254 && bytes[1]===255?"utf-16be":"utf-8";
+        text=new TextDecoder(encoding,{fatal:true}).decode(bytes);
+      }
       text=text.replace(/data:image\/[\w.+-]+;base64,[\w+/=]+/gi,"[ảnh]").trim();
       check(text && !text.includes("\0"),"Không đọc được chữ trong tệp này.");
       check(text.length<=maxText,"Văn bản quá dài. Hãy tách tệp.");
       check(!PdcGuide.secret(text),"Tệp có vẻ chứa thông tin xác thực. Hãy xóa thông tin này rồi gửi lại.");
-      return {name:file.name,chunks:split(text),index:0};
+      return {name:file.name,text,empty,chunks:split(text,sectionLimit),index:-1};
     } catch(e) {
       if(e.name==="AbortError") throw e;
       if(e.name==="PasswordException") throw new Error("Hãy chọn PDF không khóa.");
@@ -93,20 +123,27 @@ const PdcFiles = (() => {
     }
   }
 
-  function payload(files) {
+  const selected=file=>file.index<0?file.text:file.chunks[file.index];
+  function plan(files) {
     check(files.length<=4,"Bạn có thể đính kèm tối đa 4 tệp.");
-    let letters=0,bytes=0;
-    return files.map(file=>{
-      if(file.inlineData) {
-        bytes+=file.inlineData.data.length;
-        check(bytes<=3400000,"Tổng dung lượng ảnh quá lớn. Hãy gỡ bớt ảnh.");
-        return {inlineData:file.inlineData};
+    const batches=[[]], encoder=new TextEncoder();
+    let letters=0,bytes=0,images=0;
+    files.forEach((file,index)=>{
+      const parts=file.inlineData?[{inlineData:file.inlineData}]:split(selected(file),requestLimit).map(text=>({text}));
+      for(const part of parts) {
+        const size=encoder.encode(JSON.stringify(part)).byteLength;
+        const chars=part.text?.length||0, image=part.inlineData?.data.length||0;
+        // Keep space for the question, history, session and JSON framing.
+        if(letters+chars>requestLimit || bytes+size>3800000 || images+image>3400000 || batches.at(-1).length>=4) {
+          batches.push([]);letters=bytes=images=0;
+        }
+        letters+=chars;bytes+=size;images+=image;
+        batches.at(-1).push({...part,source:index+1});
       }
-      const text=file.chunks[file.index];
-      letters+=text.length;
-      check(letters<=limit,"Tổng văn bản vượt 32.000 ký tự. Hãy gỡ bớt tệp hoặc chọn phần ngắn hơn.");
-      return {text};
     });
+    check(batches.length<=64,"Tài liệu cần quá nhiều lượt. Hãy chọn một phần hoặc gỡ bớt tệp.");
+    if(batches.length===1) return [batches[0].map(({source,...part})=>part)];
+    return batches;
   }
-  return {read,payload,accept:vision=>(vision?allowed:allowed.slice(0,5)).join(",")};
+  return {read,plan,selected,requestLimit,accept:vision=>(vision?allowed:allowed.slice(0,5)).join(",")};
 })();

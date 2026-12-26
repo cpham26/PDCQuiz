@@ -8,11 +8,13 @@ const QuizOffice = (() => {
     409:"Cấu hình hoặc số lượt vừa thay đổi. Tải lại trước khi thử tiếp.",
     413:"Yêu cầu quá lớn. Hãy chia nhỏ nội dung hoặc giảm số ảnh.",
     429:"Đã đạt hạn mức hoặc gửi quá nhanh. Thử lại sau. Hạn mức ngày đặt lại lúc 7 giờ sáng.",
-    timeout:"Nhà cung cấp phản hồi quá lâu. Hãy thử lại sau.",
+    timeout:"Quá thời gian chờ. Lượt vừa gửi có thể đã được tính. Hãy thử lại sau hoặc chọn phần ngắn hơn.",
+    context:"Mô hình không nhận được nhiều nội dung như vậy. Hãy chọn một phần ngắn hơn hoặc gỡ bớt tệp.",
+    insufficient:"Số lượt AI còn lại không đủ để đọc hết tài liệu. Hãy chọn một phần ngắn hơn hoặc đợi đến ngày mai.",
     credentials:"Nhà cung cấp từ chối xác thực. Hãy kiểm tra khóa và quyền sử dụng API.",
     model:"Mã mô hình chưa hợp lệ hoặc chưa được cấp quyền.",
     quota:"Nhà cung cấp đang giới hạn lượt dùng hoặc đã hết số dư.",
-    vision:"Cấu hình này chưa hỗ trợ ảnh.",
+    vision:"Mô hình không nhận được ảnh. Hãy gỡ ảnh và gửi văn bản hoặc chọn mô hình hỗ trợ ảnh trong Quản trị.",
     unsupported:"Chưa hỗ trợ thao tác này. Bạn có thể nhập mã mô hình thủ công.",
     upstream:"Không đọc được phản hồi của nhà cung cấp. Hãy kiểm tra dịch vụ và mô hình."
   };

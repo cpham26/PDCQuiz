@@ -29,6 +29,126 @@ function common(url,options,id) {
   assert.equal(headers.get("x-goog-api-key"),id === "gemini" ? key : null);
 }
 const expect = (p,code) => assert.rejects(p,err=>err.code===code && err.message===code && !err.stack.includes(key));
+const events = {"content-type":"text/event-stream; charset=utf-8"};
+const sse = evt => "data: " + JSON.stringify(evt) + "\r\n\r\n";
+const stream = (...rows) => new Response(rows.map(sse).join("") + "data: [DONE]\r\n\r\n",{headers:events});
+const finish = {type:"response.completed",response:{id:"r1",status:"completed"}};
+const delta = (sequence_number,delta) => ({type:"response.output_text.delta",sequence_number,delta,
+  item_id:"m1",output_index:1,content_index:0});
+const done = {type:"response.output_text.done",text:"Được",item_id:"m1",output_index:1,content_index:0};
+
+async function testStream() {
+  // Split every UTF-8 character and CRLF across reads. The connection remains
+  // open after the final event, including while the transport is cancelled.
+  const progress = [];
+  const bytes = Buffer.from(": ping\r\n\r\nevent: ping\r\ndata: ping\r\n\r\ndata: heartbeat\n\n" +
+    sse({type:"response.reasoning_text.delta",delta:"ignore"}) +
+    sse(done) + 'event: response.completed\r\ndata: {"response":\r\ndata: {"status":"completed"}}\r\n\r\n');
+  let cancelled = 0, offset = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      if (!progress.includes("body")) progress.push("body");
+      if (offset < bytes.length) controller.enqueue(bytes.subarray(offset,++offset));
+    },
+    cancel() { cancelled++; return new Promise(()=>{}); }
+  },{highWaterMark:0});
+  let timer;
+  try {
+    const result = await Promise.race([
+      generate({...fixture,provider:"xingchi",onResponse:()=>progress.push("headers")},async()=>new Response(body,{headers:events})),
+      new Promise((_,reject)=>{ timer=setTimeout(()=>reject(Error("Waited for connection close")),2000); })
+    ]);
+    assert.equal(result,"Được");
+    assert.deepEqual(progress,["headers","body"]);
+    assert.equal(cancelled,1);
+  } finally { clearTimeout(timer); }
+
+  const reasoning = {type:"response.reasoning_summary_text.delta",delta:"x".repeat(64000)};
+  const long = Array(24).fill(reasoning);
+  assert.equal(await generate(fixture,async()=>stream(...long,{type:"response.completed",response:completed})),"Được");
+  const chunk = Buffer.from(sse(reasoning));
+  let blocks = 264;
+  const oversized = new ReadableStream({
+    pull(controller) {
+      if (blocks-- > 0) controller.enqueue(chunk);
+      else {
+        controller.enqueue(Buffer.from(sse({type:"response.completed",response:completed})));
+        controller.close();
+      }
+    }
+  });
+  await expect(generate(fixture,async()=>new Response(oversized,{headers:events})),"upstream");
+  const pieces = [delta(0,"Đư"),delta(1,"ợc")];
+  assert.equal(await generate(fixture,async()=>stream(...pieces,{...finish,sequence_number:2})),"Được");
+  assert.equal(await generate(fixture,async()=>stream(
+    {type:"response.created",response:{id:"r1"},sequence_number:0},
+    {...reasoning,sequence_number:1},delta(2,"Đư"),delta(3,"ợc"),{...finish,sequence_number:4}
+  )),"Được");
+  assert.equal(await generate(fixture,async()=>stream(done,{...finish,response:{status:"completed",output:[]}})),"Được");
+  const note = {type:"response.output_item.added",output_index:0,item:{
+    id:"note",type:"message",role:"assistant",phase:"commentary"
+  }};
+  const aside = {...done,item_id:"note",output_index:0,text:"ignore"};
+  assert.equal(await generate(fixture,async()=>stream(note,aside,done,finish)),"Được");
+  assert.equal(await generate(fixture,async()=>stream({...done,text:"draft"},{type:"response.completed",response:completed})),"Được");
+  for (const rows of [
+    [done], [...pieces], [reasoning,finish], [note,aside,finish], [note,{...aside,output_index:undefined},finish],
+    [{...done,phase:"commentary"},finish], [done,{type:"response.failed"},finish],
+    [done,{type:"response.incomplete"},finish], [done,{type:"error"},finish],
+    [done,{...finish,response:{status:"incomplete"}}], [done,{...finish,response:{incomplete_details:{reason:"max_output_tokens"}}}],
+    [delta(8,"tail"),finish],
+    [delta(0,"Đư"),delta(2,"ợc"),finish], [delta(1,"ợc"),delta(0,"Đư"),finish],
+    [delta(0,"Đư"),delta(0,"Đư"),finish], [delta(undefined,"draft"),finish],
+    [pieces[0],{...pieces[1],item_id:"m2"},finish], [pieces[0],{...pieces[1],content_index:1},finish],
+    [pieces[0],{...pieces[1],output_index:2},finish],
+    [{type:"response.created",response:{id:"other"}},done,finish],
+    [{...done,text:key},finish], [{...done,text:"x".repeat(1024*1024)},finish]
+  ]) await expect(generate(fixture,async()=>stream(...rows)),"upstream");
+  await expect(generate(fixture,async()=>new Response(sse(done),{headers:events})),"upstream");
+  await expect(generate(fixture,async()=>new Response(sse(done)+"data: {broken}\n\n"+sse(finish),{headers:events})),"upstream");
+  await expect(generate(fixture,async()=>new Response(Buffer.concat([
+    Buffer.from('data: {"type":"response.output_text.done","text":"'),Buffer.from([0xff]),Buffer.from('"}\n\n'+sse(finish))
+  ]),{headers:events})),"upstream");
+  const controller = new AbortController();
+  const partial = new ReadableStream({
+    pull() { controller.abort(); },
+    cancel() { cancelled++; }
+  },{highWaterMark:0});
+  await expect(generate({...fixture,signal:controller.signal},async()=>new Response(partial,{headers:events})),"timeout");
+  assert.equal(cancelled,2);
+}
+
+async function testRequest() {
+  const delays = [], original = AbortSignal.timeout;
+  let count = 0, attempts = 0;
+  const onResponse = () => count++;
+  try {
+    AbortSignal.timeout = delay => { delays.push(delay); return original(delay); };
+    await generate({...fixture,onResponse},async()=>Response.json(completed));
+    await listModels({...fixture,onResponse},async()=>Response.json({data:[{id:"fixture"}]}));
+    assert.deepEqual(delays,[210000,10000]);
+  } finally { AbortSignal.timeout = original; }
+  const failures = [
+    [400,"context_length_exceeded","context"],[400,"Maximum context length is 8192 tokens","context"],
+    [413,"too large","context"],[422,"input_too_long","context"],
+    [400,"This model does not support image inputs","vision"],[422,"image_not_supported","vision"],
+    [400,"Invalid content type. input_image is only supported by certain models","vision"],
+    [400,"Unsupported parameter: temperature","model"],[429,"context_length_exceeded","quota"]
+  ];
+  for (const [status,message,code] of failures) {
+    await expect(generate({...fixture,onResponse},async()=>{
+      attempts++;
+      return Response.json({error:{message:message+" "+key}},{status});
+    }),code);
+  }
+  assert.equal(count,1);
+  assert.equal(attempts,failures.length);
+  await expect(generate(fixture,async()=>Response.json({error:{code:"context_length_exceeded",message:key}})),"context");
+  await expect(generate(fixture,async()=>stream({type:"response.failed",response:{
+    error:{code:"unsupported_image",message:key}
+  }})),"vision");
+  await expect(generate(fixture,async()=>stream({type:"error",message:"Input exceeds the context window "+key})),"context");
+}
 
 async function test() {
   assert.deepEqual(providers.map(p=>p.id).sort(),Object.keys(routes).sort());
@@ -84,6 +204,18 @@ async function test() {
   await expect(generate({...fixture,parts:[{image_url:"https://invalid.test"}]},forbidden),"vision");
   await expect(generate({...fixture,provider:"deepseek",model:"deepseek-v4-pro",parts:[image]},forbidden),"vision");
   await expect(generate({...fixture,provider:"xingchi",parts:[image]},forbidden),"vision");
+  await expect(generate({...fixture,provider:"xingchi",visionEnabled:"true",parts:[image]},forbidden),"vision");
+  await expect(generate({...fixture,provider:"xingchi",visionEnabled:true,parts:[{image_url:"https://invalid.test"}]},forbidden),"vision");
+  assert.equal(await generate({...fixture,provider:"xingchi",visionEnabled:true,parts:[text,image]},async(url,opt)=>{
+    common(url,opt,"xingchi");
+    const body = JSON.parse(opt.body);
+    assert.equal(url,routes.xingchi+"/responses");
+    assert.equal(body.store,false);
+    assert.equal("visionEnabled" in body,false);
+    assert.deepEqual(body.input[0].content[1],{type:"input_image",image_url:"data:image/png;base64,AQID"});
+    return Response.json(completed);
+  }),"Được");
+  assert.equal(providers.find(p=>p.id==="xingchi").vision,false);
   await expect(generate({...fixture,signal:AbortSignal.abort()},forbidden),"timeout");
   assert.equal(calls,0);
   await expect(generate(fixture,forbidden),"upstream");
@@ -94,11 +226,11 @@ async function test() {
   await expect(generate(fixture,async()=>Response.json({output_text:key})),"upstream");
   await expect(generate(fixture,async()=>Response.json({output_text:"x".repeat(1024*1024)})),"upstream");
   await expect(generate(fixture,async()=>Response.json({...completed,status:"incomplete"})),"upstream");
-  const stream = event => new Response("data: " + JSON.stringify(event) + "\n\ndata: [DONE]\n\n",
-    {headers:{"content-type":"text/event-stream; charset=utf-8"}});
   assert.equal(await generate(fixture,async()=>stream({type:"response.completed",response:completed})),"Được");
   await expect(generate(fixture,async()=>stream({type:"response.output_text.delta",delta:"partial"})),"upstream");
-  console.log("AI providers OK · fixed routes, credentials, models, images, limits, errors and cancellation");
+  await testRequest();
+  await testStream();
+  console.log("AI providers OK · fixed routes, credentials, models, opt-in images, streaming, limits, errors and cancellation");
 }
 
 test().catch(err=>{console.error(err);process.exitCode=1;});

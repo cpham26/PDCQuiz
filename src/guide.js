@@ -23,7 +23,7 @@ const PdcGuide = (() => {
     ["ai","Cấu hình AI và hạn mức","api|ai chung|mô hình|model|hạn mức|nhà cung cấp|khóa ai|key|lượt ai|trợ lý|chatbot",
       "Đăng nhập để dùng AI khi quản trị viên đã bật dịch vụ. Các tính năng AI dùng chung hạn mức, tính lại lúc 7 giờ sáng giờ Việt Nam. Chỉ quản trị viên có thể cấu hình AI trong trang Quản trị. Đừng gửi khóa vào khung chat."],
     ["attach","Gửi tệp cho trợ lý","đính kèm|gửi tệp|gửi file|gửi ảnh|gửi tài liệu",
-      "Khi AI đã bật, mở Trợ lý PDC Quiz và bấm dấu cộng để chọn tệp. Chọn phần cần hỏi nếu tệp dài. Nhập câu hỏi rồi bấm Gửi. Mỗi lượt sẽ gửi lại phần tệp đang đính kèm. Gỡ tệp bằng dấu × hoặc bắt đầu cuộc trò chuyện mới để xóa cả ngữ cảnh."],
+      "Khi AI đã bật, mở Trợ lý PDC Quiz và bấm dấu cộng. Mặc định Quiz lấy toàn bộ chữ. Với tệp dài, bạn có thể chọn từng phần để tiết kiệm lượt. Bấm tên tệp để xem trước. Chỉ khi bạn bấm Gửi, Quiz mới chuyển nội dung đã chọn đến nhà cung cấp. Gỡ tệp bằng dấu × hoặc bắt đầu trò chuyện mới để xóa cả ngữ cảnh."],
     ["practice","Ôn tập và thi thử","ôn tập|thi thử|làm bài|bắt đầu thi|đảo câu|đảo đáp án|trộn câu|thời gian|đếm giờ|xáo trộn",
       "Trên thẻ đề, chọn Ôn tập để xem phản hồi sau từng câu hoặc Thi thử để làm bài có giới hạn thời gian. Trước khi bắt đầu, bạn có thể chọn số câu và bật đảo thứ tự câu hỏi hoặc phương án."],
     ["review","Ôn lại câu sai","câu sai|làm sai|thống kê|kết quả|điểm số|lịch sử|xem lại",

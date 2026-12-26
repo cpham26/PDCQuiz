@@ -15,7 +15,7 @@ Từ bản 4.14.0, tất cả tính năng AI dùng cấu hình và hạn mức d
 3. Chọn **Dùng cấu hình này cho AI chung** rồi **Lưu cấu hình**. Mở **Cài đặt**, đặt hạn mức, bật quyền cho tài khoản đã đăng nhập và lưu. Đổi mô hình đã lưu bằng cách để trống ô khóa. Xóa khóa đang dùng sẽ tắt AI chung.
 4. Xem **Tổng quan** để biết số lượt từng tính năng, số tài khoản sử dụng và số lượt còn lại. Chọn **Làm mới** để cập nhật. Không có danh sách nội dung câu hỏi hay dữ liệu đề cá nhân.
 
-Xingchi dùng đường dẫn cố định `https://api.xingchiapi.com/v1/responses` và hiện chỉ nhận văn bản. Nếu nhà cung cấp chặn ứng dụng, hãy xác nhận quyền API với họ hoặc chọn nhà cung cấp khác. Hệ thống không tự chuyển khóa hay nội dung sang dịch vụ khác.
+Xingchi dùng đường dẫn cố định `https://api.xingchiapi.com/v1/responses` với tùy chọn không lưu phản hồi (`store: false`). Một số mô hình có thể nhận ảnh, cần người dùng xác nhận trước khi gửi thử. Không chuyển cờ tính năng, đường dẫn hay thông tin đăng nhập riêng của Codex và OpenCode sang trang web. Nếu nhà cung cấp chặn ứng dụng, hãy xác nhận quyền API với họ hoặc chọn nhà cung cấp khác. Hệ thống không tự chuyển khóa hay nội dung sang dịch vụ khác.
 
 ## Giới hạn và quyền riêng tư
 
@@ -31,11 +31,13 @@ Trong Quản trị → Cài đặt, nhập số lượt mỗi ngày hoặc chọ
 
 Bật AI chung và quyền trò chuyện để tài khoản đã đăng nhập có thể hỏi tiếp về cách dùng PDC Quiz, soạn, kiểm tra và giải thích đề. Trợ lý không tự sửa hoặc công khai đề. Khách và người dùng ngoại tuyến vẫn tra cứu được hướng dẫn miễn phí ngay trên máy.
 
-Mỗi lượt trò chuyện dùng một lượt AI. Khi người dùng nhấn **Gửi**, máy chủ chuyển câu hỏi, tối đa 6 cặp hỏi đáp gần nhất (tối đa 12.000 ký tự lịch sử) và nội dung các tệp còn đính kèm tới nhà cung cấp đã chọn. Ứng dụng không gửi tên tệp. Xem [định dạng và giới hạn tệp](usage.md#đính-kèm-tài-liệu) trước khi chọn mô hình.
+Mỗi lần gọi mô hình dùng một lượt. Khi một câu hỏi cần nhiều lượt, máy chủ kiểm tra số lượt còn lại trước mỗi phần và tính từng lượt thực sự cấp. Không đặt trước toàn bộ số lượt, nên người dùng khác vẫn có thể dùng hết hạn mức chung trong khi đọc. Khi người dùng nhấn **Gửi**, máy chủ chuyển câu hỏi, tối đa 6 cặp hỏi đáp gần nhất (tối đa 12.000 ký tự lịch sử) và nội dung các tệp còn đính kèm tới nhà cung cấp đã chọn. Ứng dụng không gửi tên tệp. Xem [định dạng và giới hạn tệp](usage.md#đính-kèm-tài-liệu) trước khi chọn mô hình.
 
 Đóng trợ lý hoặc bắt đầu cuộc trò chuyện mới sẽ xóa hội thoại khỏi bộ nhớ của trang. PDC Quiz đếm số lượt dùng AI và không lưu hội thoại hay nội dung tệp đính kèm vào kho đồng bộ. Nhà cung cấp xử lý dữ liệu theo chính sách riêng.
 
 ![Trợ lý trên màn hình điện thoại với dữ liệu giả](images/quiz-assistant.png)
+
+Máy chủ chờ tối đa 210 giây cho mỗi yêu cầu tạo nội dung, trình duyệt chờ 235 giây. Giới hạn thời gian của hàm Vercel là 270 giây. Trợ lý báo trạng thái trong khi chờ và chỉ hiển thị câu trả lời hoàn chỉnh đã kiểm tra. Không tự động gửi lại yêu cầu lỗi.
 
 ## Vận hành trên máy chủ
 

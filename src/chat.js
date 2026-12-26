@@ -49,14 +49,15 @@ const PdcChat = (() => {
     revision=ai?.revision;
     el("label").textContent=ai?ai.label+" · "+(ai.perUser?ai.perUser+" lượt/ngày":"Không giới hạn mỗi người"):"Hướng dẫn nhanh";
     el("mode").textContent=ai
-      ?"Mỗi lần gửi dùng 1 lượt. "+ai.label+" nhận câu hỏi, tối đa 6 lượt gần nhất và phần tệp đang đính kèm. Đóng để xóa trò chuyện."
+      ?ai.label+" nhận câu hỏi, tối đa 6 lượt gần nhất và nội dung đã chọn mỗi lần gửi. Quiz sẽ hỏi trước khi dùng nhiều lượt. Đóng để xóa trò chuyện."
       :(QuizCloud.signedIn?"AI đang tắt.":"Đăng nhập để chat và gửi tệp khi AI đã bật.")+" Hướng dẫn có sẵn dùng miễn phí.";
-    el("input").accept=PdcFiles.accept(ai?.vision);
+    el("input").accept=PdcFiles.accept(ai?.vision || ai?.trialImages);
     el("attach").title=ai?"Đính kèm tối đa 4 tệp · "+el("input").accept:"Cần đăng nhập và bật AI để gửi tệp";
     el("question").placeholder=ai?"Hỏi về đề hoặc cách dùng web…":"Tìm hướng dẫn PDC Quiz…";
   }
   function fileTitle(file) {
-    return file.name+(file.chunks?.length>1?" · Phần "+(file.index+1)+"/"+file.chunks.length:"");
+    if(file.inlineData) return file.name;
+    return file.name+(file.index<0?" · Toàn bộ chữ":" · Phần "+(file.index+1)+"/"+file.chunks.length);
   }
   function renderFiles() {
     const list=el("files");
@@ -71,25 +72,45 @@ const PdcChat = (() => {
       } else {
         const text=document.createElement("pre");
         const update=()=>{
-          text.textContent=file.chunks[file.index];
-          title.textContent=file.name+" · "+text.textContent.length.toLocaleString("vi-VN")+" ký tự";
+          const value=PdcFiles.selected(file);
+          title.textContent=file.name+" · "+value.length.toLocaleString("vi-VN")+" ký tự"+
+            (file.empty?" · "+file.empty+" trang không có chữ":"");
+          if(preview.open) {
+            text.textContent=value.length<=64000?value:
+              value.slice(0,32000)+"\n\n… Xem trước đầu và cuối tệp. Chọn từng phần để xem chi tiết. …\n\n"+value.slice(-32000);
+          } else text.textContent="";
         };
-        update();preview.append(text);
+        preview.ontoggle=update;update();preview.append(text);
         if(file.chunks.length>1) {
           const parts=document.createElement("select");
           parts.setAttribute("aria-label","Phần sẽ gửi của "+file.name);
+          parts.add(new Option("Toàn bộ","-1"));
           file.chunks.forEach((_,i)=>parts.add(new Option("Phần "+(i+1)+"/"+file.chunks.length,String(i))));
-          parts.selectedIndex=file.index;parts.disabled=!!active;
-          parts.onchange=()=>{file.index=parts.selectedIndex;update();text.scrollTop=0;status("");};
+          parts.value=String(file.index);parts.disabled=!!active;
+          parts.onchange=()=>{file.index=Number(parts.value);update();text.scrollTop=0;describe();};
           row.append(parts);
         }
       }
-      const remove=button("×",()=>{files.splice(index,1);status("");renderFiles();});
+      const remove=button("×",()=>{files.splice(index,1);renderFiles();describe();});
       remove.setAttribute("aria-label","Gỡ "+file.name);remove.disabled=!!active;
       row.prepend(preview);row.append(remove);list.append(row);
     });
   }
+  function describe() {
+    if(!files.length) return status("");
+    const selected=files.filter(f=>!f.inlineData);
+    const omitted=selected.reduce((n,f)=>n+f.empty,0);
+    const hasTrial=QuizCloud.shared?.trialImages && files.some(f=>f.inlineData);
+    const count=PdcFiles.plan(files).length;
+    const words=selected.reduce((n,f)=>n+PdcFiles.selected(f).length,0);
+    const info=[words?words.toLocaleString("vi-VN")+" ký tự":"",count===1?"1 lượt AI":count+" phần + 1 lượt tổng hợp"];
+    if(omitted) info.push(omitted+" trang PDF không có lớp chữ");
+    if(hasTrial) info.push("Chưa xác nhận mô hình nhận ảnh");
+    status(info.filter(Boolean).join(" · ")+". Bấm tên tệp để xem trước.");
+  }
   function busy(job) {
+    clearInterval(active?.timer);
+    el("elapsed").textContent="";
     active=job;
     el("question").readOnly=!!job;
     el("attach").disabled=!!job || !QuizCloud.shared;
@@ -112,7 +133,7 @@ const PdcChat = (() => {
   function start() {
     reset();mode();
     line(QuizCloud.shared
-      ?"Mình có thể kiểm tra đáp án, giải thích câu khó và hướng dẫn dùng PDC Quiz. Bấm + để gửi Word, PDF có chữ, TXT, CSV, JSON"+(QuizCloud.shared.vision?" hoặc ảnh":"")+"."
+      ?"Mình có thể kiểm tra đáp án, giải thích câu khó và hướng dẫn dùng PDC Quiz. Bấm + để gửi Word, PDF có chữ, TXT, CSV, JSON"+(QuizCloud.shared.vision || QuizCloud.shared.trialImages?" hoặc ảnh":"")+"."
       :"Bạn cần giúp gì trên PDC Quiz? Chọn một hướng dẫn hoặc nhập thao tác muốn tìm.");
     el("question").focus();fit();
   }
@@ -138,16 +159,55 @@ const PdcChat = (() => {
       const prepared=[];
       for(const file of picked) {
         status("Đang đọc "+file.name+" trên máy…");
-        prepared.push(await PdcFiles.read(file,ai.vision,job.ctl.signal));
+        prepared.push(await PdcFiles.read(file,ai.vision || ai.trialImages,job.ctl.signal,(n,total)=>{
+          if(active===job) status("Đang đọc trang "+n+"/"+total+" trên máy…");
+        }));
         if(active!==job) return;
       }
       files.push(...prepared);
       el("examples").hidden=true;
-      status(files.some(f=>f.chunks?.length>1)
-        ?"Tệp dài đã chia phần. Chọn phần muốn gửi rồi bấm tên tệp để xem trước."
-        :"Bấm tên tệp để xem trước. Chỉ gửi khi bạn bấm Gửi.");
+      describe();
     } catch(e) { if(active===job) status(e.message); }
     finally { if(active===job) {busy(null);el("question").focus();} }
+  }
+
+  // Keep intermediate notes in this operation only. No partial model text is rendered.
+  async function discuss(job,ai,question,batches) {
+    const history=context(),total=batches.length;
+    const started=performance.now();
+    const tick=()=>{
+      const seconds=Math.floor((performance.now()-started)/1000);
+      el("elapsed").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+    };
+    tick();job.timer=setInterval(tick,1000);
+    async function ask(attachments,batch) {
+      job.ctl.signal.throwIfAborted();
+      const prefix=!batch?"":batch.stage==="merge"?"Tổng hợp · ":"Phần "+batch.index+"/"+total+" · ";
+      const conversation={question,history,files:attachments};
+      if(batch) conversation.batch=batch;
+      if(ai.trialImages && attachments.some(p=>p.inlineData)) conversation.tryImages=true;
+      const progress=phase=>{
+        if(active!==job) return;
+        const label={sending:"Đang gửi…",waiting:"Đã gửi, đang chờ AI…",receiving:"Đang nhận phản hồi…"};
+        status(prefix+label[phase]);
+      };
+      progress("sending");
+      const result=await QuizCloud.ask("chat",conversation,job.ctl.signal,revision,progress);
+      job.ctl.signal.throwIfAborted();
+      if(!result?.trim()) throw new Error("Chưa nhận được câu trả lời. Bạn thử lại nhé.");
+      return result;
+    }
+    if(total===1) return ask(batches[0]);
+    const notes=[];
+    for(let i=0;i<total;i++) {
+      const result=await ask(batches[i],{stage:"part",index:i+1,total});
+      notes.push("Phần "+(i+1)+"/"+total+"\n"+result);
+      job.finished=notes.length;
+    }
+    const text=notes.join("\n\n");
+    // Never silently truncate a model's analysis to fit the final call.
+    if(text.length>PdcFiles.requestLimit) return "Ghi chú quá dài để tổng hợp. Đây là kết quả từng phần.\n\n"+text;
+    return ask([{text}],{stage:"merge",total});
   }
 
   async function send() {
@@ -162,20 +222,29 @@ const PdcChat = (() => {
       line(PdcGuide.get(id)?.answer || "Mình chỉ tra cứu hướng dẫn về PDC Quiz. Bạn thử hỏi cách tải đề, chia sẻ hoặc đồng bộ nhé.");
       input.value="";fit();return;
     }
-    let attachments;
-    try {attachments=PdcFiles.payload(files);}
+    let batches;
+    try {batches=PdcFiles.plan(files);}
     catch(e) {return status(e.message);}
+    const prompts=[];
+    if(batches.length>1) {
+      const turnsNeeded=batches.length+1;
+      if(ai.perUser && turnsNeeded>ai.perUser)
+        return status("Cần "+turnsNeeded+" lượt, vượt hạn mức "+ai.perUser+" lượt/ngày. Hãy chọn một phần hoặc gỡ bớt tệp.");
+      prompts.push("Đọc "+batches.length+" phần rồi tổng hợp cần tối đa "+turnsNeeded+" lượt AI. Từng phần đã gửi vẫn tính lượt nếu dừng.");
+    }
+    if(files.some(f=>f.empty)) prompts.push("Một số trang không có lớp chữ. Chỉ phần chữ đọc được sẽ được gửi.");
+    if(ai.trialImages && files.some(f=>f.inlineData))
+      prompts.push("Chưa xác nhận "+ai.label+" nhận ảnh với mô hình này. Nếu bị từ chối, yêu cầu vẫn có thể tính lượt.");
+    if(prompts.length && !confirm(prompts.join("\n\n")+"\n\nGửi tới "+ai.label+"?")) return;
     const job={ctl:new AbortController()};
     el("examples").hidden=true;
     job.pending=line([...files.map(fileTitle),question].join("\n"),true);
     input.value="";fit();
     job.draft=question;
-    busy(job);status("Đang trả lời…");
+    busy(job);
     try {
-      const conversation={question,history:context(),files:attachments};
-      const answer=await QuizCloud.ask("chat",conversation,job.ctl.signal,revision);
+      const answer=await discuss(job,ai,question,batches);
       if(active!==job) return;
-      if(!answer) throw new Error("Chưa nhận được câu trả lời. Bạn thử lại nhé.");
       turns.push({question,answer});
       if(turns.length>6) turns.shift();
       line(answer,false,true);status("");
@@ -183,7 +252,8 @@ const PdcChat = (() => {
       if(active!==job) return;
       job.pending.remove();
       input.value=question;fit();
-      status(e.name==="AbortError"?"Quá thời gian chờ. Hãy thử lại.":e.message||"Chưa gửi được câu hỏi.");
+      status((job.finished?"Đã đọc "+job.finished+"/"+batches.length+" phần. Gửi lại sẽ tính lượt từ đầu. ":"")+
+        (e.name==="AbortError"?"Quá thời gian chờ. Hãy thử lại.":e.message||"Chưa gửi được câu hỏi."));
     } finally {
       if(active===job) {busy(null);input.focus();}
     }

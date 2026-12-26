@@ -16,12 +16,14 @@ Mở **Trợ lý PDC Quiz** dưới danh sách đề hoặc trong menu **…** c
 
 ### Đính kèm tài liệu
 
-- Mỗi lần có thể đính kèm tối đa 4 tệp, mỗi tệp tối đa 12 MiB.
-- Với DOCX và PDF có lớp chữ, trợ lý chỉ lấy văn bản. PDF dài tối đa 150 trang. Trợ lý cũng đọc TXT, CSV và JSON.
-- Mỗi câu hỏi dài tối đa 3.000 ký tự. Tổng phần văn bản lấy từ các tệp trong một lượt tối đa 32.000 ký tự. Với tài liệu dài, chọn đoạn cần hỏi trước khi gửi.
-- Nếu mô hình hỗ trợ ảnh, bạn có thể gửi PNG, JPEG hoặc WebP. Với đề quét không có lớp chữ, hãy chọn ảnh trang cần hỏi.
+- Bấm **+** để chọn tối đa 4 tệp, mỗi tệp tối đa 20 MiB và 2 triệu ký tự văn bản. Bạn cũng có thể kéo thả tệp hoặc dán ảnh.
+- Trợ lý mặc định đọc **Toàn bộ** phần chữ từ Word (.docx), PDF có lớp chữ (tối đa 500 trang), TXT, CSV và JSON. Với Word, Quiz lấy cả bảng, đầu trang, chân trang và chú thích. Hình, sơ đồ và chữ nằm trong ảnh không được tự trích từ tệp. Nếu PDF có trang không lấy được chữ, Quiz báo số trang đó trước khi gửi.
+- Chọn PNG, JPEG hoặc WebP riêng để hỏi về hình hoặc trang quét. Với Xingchi, Quiz hỏi trước khi gửi thử ảnh vì khả năng đọc ảnh phụ thuộc mô hình và dịch vụ. Nếu mô hình từ chối, hãy gỡ ảnh rồi gửi lại phần chữ.
+- Bấm tên tệp để xem trước. Tệp dài có danh sách **Toàn bộ** và các phần nhỏ tối đa 32.000 ký tự. Chọn một phần để chỉ gửi phần đó. Giới hạn 3.000 ký tự áp dụng cho câu hỏi bạn gõ.
+- Mỗi lượt đọc tối đa 192.000 ký tự từ tệp. Khi cần chia nhỏ, Quiz báo số lượt trước khi gửi. Ví dụ, 2 phần cần 2 lượt đọc và 1 lượt tổng hợp. Hãy giữ trang mở trong lúc chờ. Nếu không đủ lượt, chọn một phần ngắn hơn. Giới hạn đầu vào của mô hình có thể thấp hơn.
+- Khi chờ lâu, xem thời gian và trạng thái ngay dưới ô nhập. Bấm **Dừng** để ngừng chờ. Quiz giữ lại câu hỏi và tệp nếu đang gửi dở, không tự thử lại. Gửi lại sẽ tính lượt từ đầu. Đừng đóng trợ lý nếu bạn muốn giữ bản nháp.
 
-**Mỗi lần nhấn Gửi**, máy chủ PDC Quiz chuyển câu hỏi, tối đa 6 cặp hỏi đáp gần nhất (tổng cộng tối đa 12.000 ký tự lịch sử) và nội dung các tệp còn đính kèm tới nhà cung cấp do quản trị viên chọn. Tên tệp không được gửi kèm. Hãy gỡ tệp khi không cần gửi lại. Nếu muốn bỏ cả ngữ cảnh cũ, hãy đóng trợ lý hoặc bắt đầu cuộc trò chuyện mới.
+**Mỗi lần nhấn Gửi**, máy chủ PDC Quiz chuyển câu hỏi, tối đa 6 cặp hỏi đáp gần nhất (tổng cộng tối đa 12.000 ký tự lịch sử) và nội dung đã chọn của các tệp còn đính kèm tới nhà cung cấp do quản trị viên chọn. Nếu tài liệu chia thành nhiều phần, mỗi phần đi kèm câu hỏi và lịch sử. Lượt cuối dùng ghi chú của các phần để tổng hợp câu trả lời. Tên tệp không được gửi kèm. Hãy gỡ tệp khi không cần gửi lại. Đóng trợ lý hoặc bắt đầu trò chuyện mới để xóa ngữ cảnh cũ.
 
 Hội thoại chỉ nằm trong bộ nhớ tạm của trang. PDC Quiz không lưu nội dung trò chuyện hay tệp đính kèm vào kho đồng bộ. Nhà cung cấp xử lý dữ liệu theo chính sách riêng. Hãy loại bỏ thông tin cá nhân hoặc nhạy cảm trước khi gửi.
 

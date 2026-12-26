@@ -1,5 +1,11 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.16.0
+
+- Trợ lý đọc toàn bộ phần chữ trong các tệp được hỗ trợ theo mặc định. Có thể chỉ gửi một phần. Với tài liệu dài, báo số lượt trước khi đọc từng phần và tổng hợp.
+- Tăng thời gian chờ AI, có đồng hồ, trạng thái kết nối và nút dừng. Không tự gửi lại khi lỗi hoặc hiển thị nội dung trả về dở dang.
+- Cho phép thử gửi ảnh qua Xingchi sau xác nhận. Giữ nguyên khóa, mô hình và hạn mức do quản trị viên đặt.
+
 ## 4.15.0
 
 - Quản trị viên có thể bỏ giới hạn lượt AI mỗi ngày theo từng người hoặc toàn web. Các mức đang dùng và số lượt đã tính vẫn được giữ nguyên.

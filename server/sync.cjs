@@ -316,6 +316,32 @@ function createHandler(env, store, keys, aiFetch) {
       const guard = async () => ensure(ticket.exp > Date.now() && await store.read(sessionPath(ticket.id)),401);
       if (managed) {
         limit("manage:"+session.owner,30);
+        if(action==="aiRun" && body.kind==="chat" && body.progress===true) {
+          // Only progress signals may precede the final, scope-checked answer.
+          const controller=new AbortController();
+          const stop=()=>controller.abort();
+          let timer;
+          function progress(phase) {
+            if(controller.signal.aborted || res.destroyed || res.writableEnded) return;
+            if(!res.headersSent) {
+              res.setHeader("Content-Type","application/x-ndjson; charset=utf-8");
+              timer=setInterval(()=>progress("ping"),12000);
+              timer.unref?.();
+            }
+            res.write(JSON.stringify({phase})+"\n");
+          }
+          res.once("close",stop);
+          try {
+            const data=await management.run(body,session,guard,{progress,signal:controller.signal});
+            if(controller.signal.aborted || res.destroyed) return;
+            // Preflight failures retain standard HTTP and JSON error semantics.
+            if(!res.headersSent) return reply(data);
+            return res.end(JSON.stringify({phase:"done",data})+"\n");
+          } finally {
+            clearInterval(timer);
+            res.off("close",stop);
+          }
+        }
         return reply(await management.run(body,session,guard));
       }
       const root = "accounts/" + session.owner + "/";

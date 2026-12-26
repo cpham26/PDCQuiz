@@ -49,7 +49,29 @@ const QuizCloud = (() => {
     }
     return send(action,payload);
   }
-  async function send(action,payload,signal) {
+  async function readChat(response,onProgress) {
+    const reader=response.body.getReader(), decoder=new TextDecoder();
+    let buffer="",size=0;
+    try {
+      for(;;) {
+        const {value,done}=await reader.read();
+        if(done) break;
+        size+=value.byteLength;
+        if(size>512000) throw problem(502);
+        buffer+=decoder.decode(value,{stream:true});
+        const lines=buffer.split("\n");
+        buffer=lines.pop();
+        for(const line of lines) {
+          if(!line.trim())continue;
+          const event=JSON.parse(line);
+          if(event.phase==="done" && event.data) return event.data;
+          if(event.phase==="waiting" || event.phase==="receiving") onProgress?.(event.phase);
+        }
+      }
+      throw problem(502);
+    } finally { await reader.cancel().catch(()=>{}); }
+  }
+  async function send(action,payload,signal,onProgress) {
     if (closed) throw problem(401);
     const guest = action === "browse" || action === "readPublic";
     const response = await fetch("/api/sync", {
@@ -60,6 +82,8 @@ const QuizCloud = (() => {
     });
     if (!guest && response.status === 401 && session) leave();
     if (!response.ok || closed) throw problem(response.status);
+    if(action==="aiRun" && response.headers.get("content-type")?.startsWith("application/x-ndjson"))
+      return readChat(response,onProgress);
     if (response.headers.get("content-type")?.startsWith("application/octet-stream")) {
       const version = response.headers.get("x-pdc-version");
       if (action !== "readPublic" && (!version || action !== "pull")) throw problem(503);
@@ -451,23 +475,29 @@ const QuizCloud = (() => {
       if (action === "adminSave" && session) bind({...session,shared:data.shared,chat:data.chat,notice:data.notice});
       return data;
     },
-    async ask(kind,parts,signal,revision) {
+    async ask(kind,parts,signal,revision,onProgress) {
       if (!session?.shared || session.shared.revision !== revision) throw new Error("Hãy tải lại trang để cập nhật cấu hình AI.");
-      const body = kind==="chat" ? {conversation:parts} : {parts};
+      const body = kind==="chat" ? {conversation:parts,progress:true} : {parts};
+      if(kind==="ocr" && session.shared.trialImages) body.tryImages=true;
       try {
         const controller = new AbortController();
         const cancel = () => controller.abort();
         if (signal?.aborted) cancel();
         signal?.addEventListener("abort",cancel,{once:true});
-        const timer = setTimeout(cancel,55000);
+        const timer = setTimeout(cancel,235000);
         let data;
-        try { data = await send("aiRun",{kind,revision,...body},controller.signal); }
+        try { data = await send("aiRun",{kind,revision,...body},controller.signal,onProgress); }
         finally { clearTimeout(timer); signal?.removeEventListener("abort",cancel); }
         if (["credentials","model","unsupported"].includes(data.failure))
           throw new Error("AI chung chưa sẵn sàng. Hãy báo quản trị viên kiểm tra cấu hình.");
         if (data.failure) throw new Error(QuizOffice.message(data.failure));
+        if(data.refused && parts?.batch?.stage==="part") throw new Error(data.text);
         return data.text;
       } catch(error) {
+        if (!signal?.aborted && (error.name==="AbortError" || error.status===504))
+          throw new Error(QuizOffice.message("timeout"));
+        if (error instanceof TypeError || error instanceof SyntaxError || error.status===502)
+          throw new Error("Kết nối bị gián đoạn. Yêu cầu có thể đã được tính lượt. Hãy kiểm tra mạng trước khi gửi lại.");
         if (error.status===400) throw new Error("Hãy kiểm tra nội dung, định dạng tệp và bỏ thông tin xác thực trước khi gửi.");
         if (error.status) throw new Error(QuizOffice.message(error.status));
         throw error;

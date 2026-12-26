@@ -34,6 +34,19 @@ async function check() {
     assert.equal(payload.model,"demo-1");
     events.push(payload);
     assert(!opts.body.includes(key));
+    if(opts.body.includes("sample-lost-response")) {
+      const incomplete='data: {"type":"response.output_text.delta","delta":"private-test-fragment"}\n\n';
+      return new Response(incomplete,{headers:{"content-type":"text/event-stream"}});
+    }
+    if(opts.body.includes("sample-image-error"))
+      return Response.json({error:{message:"images not supported"}},{status:400});
+    if(process.env.PDC_SLOW_TEST && events.length===1) {
+      await new Promise(resolve=>setTimeout(resolve,61000));
+      assert(!opts.signal.aborted);
+      const output_text=JSON.stringify({topic:"answers",answer:"Câu 1 có đáp án A. Đã đọc đề mẫu."});
+      const body="data: "+JSON.stringify({type:"response.completed",response:{status:"completed",output_text}})+"\n\n";
+      return new Response(body,{headers:{"content-type":"text/event-stream"}});
+    }
     return Response.json({output_text:opts.body.includes("untrusted")?"<b>untrusted</b>":payload.instructions?JSON.stringify({topic:"answers",answer:"Câu 1 có đáp án A. Trong PDC Quiz, đặt dấu * trước phương án đúng rồi xem lại trước khi lưu."}):opts.body.includes("Phân loại câu hỏi")?"share":"Ví dụ mẫu"});
   };
   let handler;
@@ -172,6 +185,12 @@ async function check() {
     assert.equal(events.length,0);
     await mobile.fill("#help-question","Đánh dấu đáp án trong tệp này thế nào?");
     await mobile.click("#help-send");
+    if(process.env.PDC_SLOW_TEST) {
+      await mobile.waitForFunction(()=>document.querySelector("#help-status").textContent.includes("chờ AI"));
+      await mobile.waitForFunction(()=>document.querySelector("#help-elapsed").textContent.startsWith("0:56"),null,{timeout:68000});
+      assert(await mobile.isVisible("#help-stop"));
+      assert.equal(events.length,1);
+    }
     await mobile.waitForFunction(()=>document.querySelector("#help-messages").innerText.includes("Câu 1 có đáp án A"));
     assert.equal(events.length,1);
     assert(events[0].instructions.includes("PDC Quiz"));
@@ -194,6 +213,7 @@ async function check() {
     assert.equal(await mobile.locator("#ai-gen-provider-select, #ai-gen-key-input, #gemini-key-modal").count(),0);
     const {data:info}=await member.call("status");
     const {revision}=info.shared;
+    assert.equal(info.shared.trialImages,true);
     assert(!info.providers && !info.stats && !info.admin);
     const request={kind:"quiz",parts:[{text:"Mẫu"}],revision};
     assert.equal((await member.call("aiRun",{...request,provider:"gemini"})).status,400);
@@ -205,6 +225,8 @@ async function check() {
     assert.equal(events.length,2);
     assert.equal((await member.call("aiRun",request)).data.text,"Ví dụ mẫu");
     assert.equal((await member.call("aiRun",request)).status,429);
+    const longPart={...chat,conversation:{question:"Tóm tắt",files:[{text:"Đề mẫu"}],batch:{stage:"part",index:1,total:2}}};
+    assert.equal((await admin.call("aiRun",longPart)).data.failure,"insufficient");
     assert.equal((await admin.call("aiRun",request)).status,200);
     assert.equal((await admin.call("aiRun",request)).status,429);
     assert.equal(events.length,4);
@@ -221,6 +243,51 @@ async function check() {
     const unlimited=(await admin.call("adminSave",limits)).data.shared;
     assert.equal(unlimited.perUser,0);
     assert.equal((await member.call("aiRun",{...request,revision:unlimited.revision})).status,200);
+    const picture={question:"Đọc câu 2",files:[{inlineData:{mimeType:"image/jpeg",data:"/9j/2Q=="}}]};
+    const imageRequest={...chat,revision:unlimited.revision,conversation:picture};
+    assert.equal((await member.call("aiRun",imageRequest)).status,400);
+    picture.tryImages=true;
+    assert.equal((await member.call("aiRun",imageRequest)).status,200);
+    assert.equal(events.at(-1).input[0].content[1].type,"input_image");
+    assert(!JSON.stringify(events.at(-1)).includes("tryImages"));
+    const ocr={kind:"ocr",revision:unlimited.revision,parts:[{text:"Đọc ảnh"},...picture.files]};
+    assert.equal((await member.call("aiRun",ocr)).status,400);
+    assert.equal((await member.call("aiRun",{...ocr,tryImages:true})).status,200);
+    assert.equal(events.at(-1).input[0].content.at(-1).type,"input_image");
+    assert.equal((await member.call("aiRun",{...longPart,revision:unlimited.revision})).status,200);
+    assert.equal(JSON.parse(events.at(-1).input[0].content[0].text).batch.index,1);
+    const large=await open(member,390,844);
+    await large.waitForFunction(()=>!!QuizCloud.shared);
+    await large.click("#help-open");
+    const original="Câu 1 nha "+"x".repeat(192000)+" xem phần cuối.";
+    const startOfBatch=events.length;
+    await large.setInputFiles("#help-input",{name:"private-batch.txt",mimeType:"text/plain",buffer:Buffer.from(original)});
+    await large.waitForSelector("#help-files select");
+    assert.equal(await large.inputValue("#help-files select"),"-1");
+    await large.fill("#help-question","Câu cuối là gì?");
+    await large.click("#help-send");
+    await large.waitForSelector("#help-messages .help-copy");
+    const turns=events.slice(startOfBatch).map(row=>JSON.parse(row.input[0].content[0].text));
+    assert.deepEqual(turns.map(t=>t.batch.stage),["part","part","merge"]);
+    assert.equal(turns.slice(0,2).map(t=>t.documents[0].text).join(""),original);
+    assert(!JSON.stringify(events).includes("private-batch.txt"));
+    await large.click("#help-new");
+    await large.fill("#help-question","sample-lost-response");
+    await large.click("#help-send");
+    await large.waitForFunction(()=>document.querySelector("#help-status").textContent.includes("Không đọc được"));
+    assert.equal(await large.inputValue("#help-question"),"sample-lost-response");
+    assert(!(await large.innerText("#help-chat")).includes("private-test-fragment"));
+    assert.equal(events.length,startOfBatch+4);
+    const png=await large.locator("#help-attach").screenshot({type:"png"});
+    await large.setInputFiles("#help-input",{name:"sample.png",mimeType:"image/png",buffer:png});
+    await large.waitForSelector("#help-files summary");
+    await large.fill("#help-question","sample-image-error");
+    await large.click("#help-send");
+    await large.waitForFunction(()=>document.querySelector("#help-status").textContent.includes("không nhận được ảnh"));
+    assert.equal(await large.inputValue("#help-question"),"sample-image-error");
+    assert.equal(await large.locator("#help-files summary").count(),1);
+    assert.equal(events.length,startOfBatch+5);
+    await large.close();
     assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:unlimited.revision})).data.shared,null);
     assert.equal((await member.call("status")).data.shared,null);
     assert.equal((await admin.call("logout")).status,200);
