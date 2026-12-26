@@ -236,12 +236,17 @@ test("PDC Quiz migrates saved data before the first render and library load", ()
   assert.deepEqual(root.dataset, { theme: "dark", palette: "mono" });
   assert.equal(root.style["--glass-opacity"], "20%");
   for (const [key, value] of Object.entries(values)) {
+    if (/^(ai_provider|gemini_|active_gemini_|custom_gemini_|deepseek_)/.test(key)) {
+      assert.equal(data.has("pdcquiz_"+key),false,key);
+      assert.equal(data.get(legacyPrefix+key),value,key);
+      continue;
+    }
     assert.equal(data.get("pdcquiz_" + key), value, key);
     assert.equal(data.has(legacyPrefix + key), false, key);
   }
   const { state } = boot(null, data, ctx);
   assert.equal(state.shortcutsEnabled, false);
-  assert.equal(data.get("pdcquiz_active_gemini_model"), values.active_gemini_model);
+  assert.equal(data.has("pdcquiz_active_gemini_model"), false);
   assert.equal(state.quizzes.length, testLibrary.length);
   assert.equal(state.quizzes[0].title, testLibrary[0].title);
 });

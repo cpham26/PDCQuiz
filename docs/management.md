@@ -6,6 +6,8 @@
 
 ![Tổng quan bằng dữ liệu mẫu](images/quiz-admin.png)
 
+Từ bản 4.14.0, tất cả tính năng AI dùng cấu hình và hạn mức do quản trị viên đặt. Nếu từng lưu khóa cá nhân, khóa cũ có thể vẫn còn trên máy. PDC Quiz không đọc, dùng hoặc gửi khóa đó.
+
 ## Chọn nhà cung cấp
 
 1. Mở **Nhà cung cấp**. Chọn Google Gemini, DeepSeek, OpenAI, OpenAI Chat hoặc Xingchi. Đọc tên miền và giao thức bên dưới trước khi nhập khóa. Mỗi lựa chọn có một ô lưu riêng.
@@ -18,9 +20,16 @@ Xingchi dùng đường dẫn cố định `https://api.xingchiapi.com/v1/respon
 ## Giới hạn và quyền riêng tư
 
 - Ban đầu AI chung tắt. Mức mặc định là 5 lượt mỗi tài khoản, 50 lượt toàn web mỗi ngày UTC, tối đa 4.096 token trả lời mỗi lượt. Hạn mức đặt lại lúc 7 giờ sáng giờ Việt Nam. Đề dài có thể chia thành nhiều lượt. Yêu cầu đã cấp lượt vẫn được tính nếu nhà cung cấp trả lỗi.
-- Ảnh giới hạn 4 tệp mỗi lượt AI chung, tổng dữ liệu mã hóa dưới khoảng 3,9 MB. Nội dung văn bản tối đa 48.000 ký tự mỗi lượt. Nhà cung cấp có thể áp dụng giới hạn thấp hơn và tính phí. Nên đặt trần chi phí tại nhà cung cấp nếu có.
-- Thông báo tối đa 240 ký tự, hiển thị cho tài khoản đã đăng nhập khi làm mới. Cài đặt trợ lý áp dụng cho tài khoản đăng nhập. Khách có thể tra cứu hướng dẫn trên máy.
-- **Trợ lý** chỉ đưa ra bài hướng dẫn có sẵn. Các gợi ý và tra cứu ngoại tuyến chạy trên thiết bị. Khi dùng AI, chỉ câu hỏi hiện tại được gửi để chọn bài. Không tự gửi nội dung đề, lịch sử hay thông tin tài khoản. Đóng hộp thoại sẽ xóa nội dung trò chuyện khỏi trang.
+- Tạo đề, rà soát, đọc ảnh và giải thích câu sai nhận tối đa 48.000 ký tự văn bản mỗi lượt. Chỉ tính năng đọc ảnh và trợ lý nhận ảnh với mô hình có hỗ trợ. Nhà cung cấp có thể áp dụng giới hạn thấp hơn và tính phí. Nên đặt trần chi phí tại nhà cung cấp nếu có.
+- Thông báo tối đa 240 ký tự, hiển thị cho tài khoản đã đăng nhập khi làm mới.
+
+## Trợ lý PDC Quiz
+
+Bật AI chung và quyền trò chuyện để tài khoản đã đăng nhập có thể hỏi tiếp về cách dùng PDC Quiz, soạn, kiểm tra và giải thích đề. Trợ lý không tự sửa hoặc công khai đề. Khách và người dùng ngoại tuyến vẫn tra cứu được hướng dẫn miễn phí ngay trên máy.
+
+Mỗi lượt trò chuyện dùng một lượt AI. Khi người dùng nhấn **Gửi**, máy chủ chuyển câu hỏi, tối đa 6 cặp hỏi đáp gần nhất (tối đa 12.000 ký tự lịch sử) và nội dung các tệp còn đính kèm tới nhà cung cấp đã chọn. Ứng dụng không gửi tên tệp. Xem [định dạng và giới hạn tệp](usage.md#đính-kèm-tài-liệu) trước khi chọn mô hình.
+
+Đóng trợ lý hoặc bắt đầu cuộc trò chuyện mới sẽ xóa hội thoại khỏi bộ nhớ của trang. PDC Quiz đếm số lượt dùng AI và không lưu hội thoại hay nội dung tệp đính kèm vào kho đồng bộ. Nhà cung cấp xử lý dữ liệu theo chính sách riêng.
 
 ![Trợ lý trên màn hình điện thoại với dữ liệu giả](images/quiz-assistant.png)
 

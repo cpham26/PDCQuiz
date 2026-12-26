@@ -1,18 +1,11 @@
 function aiFeedback(error, fallback) {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "Đang ngoại tuyến. Hãy kết nối mạng và thử lại.";
   if (error?.sharedAi) return error.message;
-  const info = error?.ai || error?.gemini || error?.deepseek;
-  switch (info?.reasonCode) {
-    case "INVALID_KEY": return "Khóa API không hợp lệ. Hãy kiểm tra lại khóa.";
-    case "RATE_LIMIT": return "Đã hết hạn mức. Hãy thử lại sau hoặc chọn mô hình khác.";
-    case "NO_BALANCE": return "Tài khoản không đủ số dư. Hãy kiểm tra tài khoản hoặc đổi nhà cung cấp.";
-    case "SERVER": return "Máy chủ đang bận. Hãy thử lại sau.";
-    default: return fallback;
-  }
+  return fallback;
 }
 
 // =============================================================================
-// AI FILTER, CLEANER & GEMINI ENHANCER
+// AI FILTER, CLEANER & ENHANCER
 // =============================================================================
 
 function aiFilterAndCleanExam(rawText) {
@@ -99,1009 +92,34 @@ function aiFilterAndCleanExam(rawText) {
   return result ? result + rawText.slice(examText.length) : rawText;
 }
 
-// =============================================================================
-// GEMINI AI INTEGRATION - DYNAMIC MODEL DISCOVERY & QUIZ AUDITOR
-// =============================================================================
-
-// Danh sách model văn bản Gemini hiện hành (12/2026) dùng khi không gọi được Models API.
-// gemini-4-hydrogen: model đa dụng khuyến nghị, có bậc miễn phí.
-const GEMINI_FALLBACK_MODELS = [
-  "gemini-4-hydrogen",
-  "gemini-4-neon",
-  "gemini-4-carbon",
-  "gemini-3.8-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-pro-preview"
-];
-
-// Thứ tự ưu tiên model mới & phổ biến nhất
-const GEMINI_NEWEST_PRIORITY = [...GEMINI_FALLBACK_MODELS];
-
-// Loại bỏ các model không phải chat văn bản khỏi danh sách tự động (Live, TTS, ảnh, embedding, agent...)
-const GEMINI_NON_CHAT_MODEL_PATTERN = /(live|tts|transcribe|embedding|imagen|veo|lyria|whisper|aqa|sound|robotics|computer-use|deep-research|antigravity|learnlm|medlm|nano-banana|omni|-audio|audio-|-image|decision)/i;
-
-let activeGeminiModel = getSavedGeminiModel();
-let activeDeepSeekModel = getSavedDeepSeekModel();
-let discoveredGeminiModelsCache = [];
-let discoveredDeepSeekModelsCache = [];
-
-function setActiveModelForProvider(provider, modelVal) {
-  if (provider === "shared") return getSavedAiModel(provider);
-  if (provider === "deepseek") {
-    activeDeepSeekModel = normalizeDeepSeekModelId(modelVal);
-    setSavedDeepSeekModel(activeDeepSeekModel);
-    return activeDeepSeekModel;
-  }
-  activeGeminiModel = normalizeGeminiModelId(modelVal);
-  setSavedGeminiModel(activeGeminiModel);
-  return activeGeminiModel;
+// All online tasks use one server-managed profile per operation.
+function sharedAiConfig() {
+  return typeof QuizCloud === "undefined" ? null : QuizCloud.shared;
 }
 
-// Helper gọi fetch có Timeout để không bao giờ bị treo hoặc đứng yên giao diện
-async function fetchWithTimeout(url, options = {}, timeoutMs = 28000) {
-  const controller = new AbortController();
-  const cancel = () => controller.abort();
-  if (options.signal?.aborted) cancel();
-  else options.signal?.addEventListener("abort", cancel, { once: true });
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const resp = await fetch(url, {
-      ...options,
-      signal: controller.signal
-    });
-    return resp;
-  } catch (err) {
-    if (err.name === "AbortError" || controller.signal.aborted) {
-      throw new Error(`Yêu cầu mạng bị quá thời gian chờ (${Math.round(timeoutMs / 1000)}s) không nhận được phản hồi.`);
-    }
-    throw err;
-  } finally {
-    options.signal?.removeEventListener("abort", cancel);
-    clearTimeout(timer);
-  }
+function aiUnavailableMessage() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return "Hãy kết nối mạng để dùng AI.";
+  return typeof QuizCloud !== "undefined" && QuizCloud.signedIn
+    ? "Quản trị viên chưa bật AI chung."
+    : "Đăng nhập bằng Google để dùng AI chung.";
 }
 
-// Trích xuất văn bản câu trả lời sạch từ generateContent, bỏ hoàn toàn các khối suy nghĩ nội bộ (thought: true)
-function extractTextFromGeminiResponse(data) {
-  if (!data || !Array.isArray(data.candidates) || !data.candidates[0]) return "";
-  const candidate = data.candidates[0];
-  const parts = candidate.content?.parts || [];
-  if (!Array.isArray(parts) || parts.length === 0) return "";
-
-  const textParts = [];
-  for (const part of parts) {
-    if (!part || part.thought === true) continue;
-    if (typeof part.text === "string" && part.text.length > 0) {
-      textParts.push(part.text);
-    }
-  }
-  return textParts.join("\n").trim();
-}
-
-// Nhãn hiển thị thân thiện cho từng model hiện hành
-function getGeminiModelLabel(id, displayName) {
-  const labels = {
-    "gemini-4-hydrogen": "Gemini 4 Hydrogen (Mặc định)",
-    "gemini-4-neon": "Gemini 4 Neon",
-    "gemini-4-carbon": "Gemini 4 Carbon",
-    "gemini-3.8-flash": "Gemini 3.8 Flash",
-    "gemini-3.6-flash": "Gemini 3.6 Flash",
-    "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
-    "gemini-3.1-pro-preview": "Gemini 3.1 Pro"
-  };
-  if (labels[id]) return labels[id];
-  if (id === GEMINI_DEFAULT_MODEL) return `${displayName || id} (Mặc định)`;
-  return `${displayName || id}`;
-}
-
-function parseGeminiModelVersion(id) {
-  const m = String(id || "").match(/^gemini-(\d+)(?:\.(\d+))?/i);
-  if (!m) return [0, 0];
-  return [parseInt(m[1], 10) || 0, parseInt(m[2] || "0", 10) || 0];
-}
-
-// Các mức thinkingLevel mà từng model hiện hành hỗ trợ (theo tài liệu Gemini API 12/2026)
-function getGeminiAllowedThinkingLevels(modelId) {
-  const id = normalizeGeminiModelId(modelId);
-  if (/^gemini-4-(neon|hydrogen)/i.test(id)) return ["low", "medium", "high", "xhigh"];
-  if (/^gemini-4/i.test(id)) return ["low", "medium", "high"]; // Carbon/Argon
-  if (/^gemini-3\.8/i.test(id)) return ["low", "medium", "high"];
-  if (/^gemini-3\.(6|7)/i.test(id)) return ["minimal", "low", "medium", "high"];
-  if (/^gemini-3\.5-flash-lite/i.test(id)) return ["minimal", "low", "medium", "high"];
-  if (/^gemini-3\.1-flash-lite/i.test(id)) return ["minimal", "low", "medium", "high"];
-  if (/^gemini-3\.1-pro/i.test(id)) return ["low", "medium", "high"];
-  if (/^gemini-3-flash-preview/i.test(id)) return ["minimal", "low", "medium", "high"];
-  return ["low", "medium", "high"];
-}
-
-// Hạ thinkingLevel về mức gần nhất được hỗ trợ; trả về null nếu người dùng chọn "auto"
-function clampGeminiThinkingLevel(modelId, level) {
-  const requested = String(level || "").trim().toLowerCase();
-  if (!requested || requested === "auto" || requested === "default") return null;
-  const allowed = getGeminiAllowedThinkingLevels(modelId);
-  if (allowed.includes(requested)) return requested;
-  const order = ["minimal", "low", "medium", "high", "xhigh"];
-  const reqIdx = order.indexOf(requested);
-  if (reqIdx === -1) return null;
-  let pick = null;
-  for (const lv of allowed) {
-    if (order.indexOf(lv) <= reqIdx) pick = lv;
-  }
-  return pick || allowed[0];
-}
-
-// Gemini 4 và Gemini 3.6+ bỏ qua/không khuyến khích temperature, topP, topK
-function geminiModelSupportsSampling(modelId) {
-  const id = normalizeGeminiModelId(modelId);
-  if (/^gemini-4/i.test(id)) return false;
-  if (/^gemini-3\.(6|7|8)/i.test(id)) return false;
-  return true;
-}
-
-function buildGeminiGenerationConfig(modelId, options = {}) {
-  const cfg = {};
-  if (options.sampling !== false && typeof options.temperature === "number" && geminiModelSupportsSampling(modelId)) {
-    cfg.temperature = options.temperature;
-  }
-  if (typeof options.maxOutputTokens === "number" && options.maxOutputTokens > 0) {
-    cfg.maxOutputTokens = options.maxOutputTokens;
-  }
-  const thinkingLevel = clampGeminiThinkingLevel(modelId, options.thinkingLevel);
-  if (thinkingLevel) cfg.thinkingConfig = { thinkingLevel };
-  return cfg;
-}
-
-// Sinh các biến thể payload từ đầy đủ -> tối giản để tự động tương thích khi API từ chối tham số
-function buildGeminiPayloadVariants(modelId, parts, options = {}) {
-  const contents = [{ role: "user", parts }];
-  const fullCfg = buildGeminiGenerationConfig(modelId, options);
-  const variants = [];
-  const push = (payload) => {
-    const key = JSON.stringify(payload);
-    if (!variants.some(v => v.key === key)) variants.push({ key, payload });
-  };
-
-  if (Object.keys(fullCfg).length > 0) push({ contents, generationConfig: fullCfg });
-  if (fullCfg.thinkingConfig) {
-    const noThinking = { ...fullCfg };
-    delete noThinking.thinkingConfig;
-    push({ contents, generationConfig: noThinking });
-  }
-  if (fullCfg.temperature !== undefined) {
-    const noTemp = { ...fullCfg };
-    delete noTemp.temperature;
-    push({ contents, generationConfig: noTemp });
-  }
-  push({ contents });
-  return variants.map(v => v.payload);
-}
-
-function extractGeminiErrorDetails(errJson, status) {
-  const error = (errJson && errJson.error) || {};
-  let retryDelay = "";
-  if (Array.isArray(error.details)) {
-    const retryInfo = error.details.find(d => d && typeof d["@type"] === "string" && d["@type"].includes("RetryInfo"));
-    if (retryInfo && retryInfo.retryDelay) retryDelay = String(retryInfo.retryDelay);
-  }
-  return {
-    message: error.message || `HTTP ${status}`,
-    statusText: error.status || "",
-    retryDelay
-  };
-}
-
-function buildGeminiApiError(status, errJson, model, apiVer) {
-  const info = extractGeminiErrorDetails(errJson, status);
-  const raw = info.message;
-  const lower = raw.toLowerCase();
-  let reasonCode = "UNKNOWN";
-  let friendly = raw;
-
-  if (status === 400 && (lower.includes("api key not valid") || lower.includes("api_key_invalid") || lower.includes("api key expired"))) {
-    reasonCode = "INVALID_KEY";
-    friendly = `Mã API Key không hợp lệ hoặc đã bị thu hồi! Vui lòng kiểm tra lại Key tại aistudio.google.com (${raw}).`;
-  } else if (status === 401 || status === 403) {
-    reasonCode = "PERMISSION";
-    friendly = `API Key không có quyền truy cập mô hình "${model}" (HTTP ${status}). Hãy kiểm tra Generative Language API đã được bật và Key còn hiệu lực. (${raw})`;
-  } else if (status === 429) {
-    reasonCode = "RATE_LIMIT";
-    const waitHint = info.retryDelay
-      ? ` Vui lòng thử lại sau ${info.retryDelay}.`
-      : " Vui lòng đợi ít phút hoặc kiểm tra quota API của bạn!";
-    friendly = `Mô hình "${model}" tạm thời chạm giới hạn yêu cầu (HTTP 429 Quota Exceeded / Rate Limit).${waitHint} (${raw})`;
-  } else if (status === 404 || lower.includes("is not found") || lower.includes("not found") || lower.includes("no longer available")) {
-    reasonCode = "MODEL_NOT_FOUND";
-    friendly = `Không tìm thấy mô hình "${model}" trên Gemini API (${apiVer}). Mô hình có thể đã bị ngừng hoặc không khả dụng với Key này — hãy chọn mô hình khác trong danh sách. (${raw})`;
-  } else if (status >= 500) {
-    reasonCode = "SERVER";
-    friendly = `Máy chủ Gemini API đang gặp sự cố (HTTP ${status}). Vui lòng thử lại sau ít phút. (${raw})`;
-  }
-
-  const err = new Error(friendly);
-  err.gemini = {
-    status,
-    statusText: info.statusText,
-    apiVersion: apiVer,
-    model,
-    reasonCode,
-    rawMessage: raw,
-    retryDelay: info.retryDelay
-  };
-  err.ai = err.gemini;
-  return err;
-}
-
-function describeGeminiEmptyResponse(data) {
-  const candidate = data && data.candidates && data.candidates[0];
-  const finish = candidate && candidate.finishReason;
-  const blockReason = data && data.promptFeedback && data.promptFeedback.blockReason;
-  if (blockReason) return `nội dung bị chặn bởi bộ lọc an toàn (blockReason: ${blockReason})`;
-  if (finish) return `mô hình kết thúc mà không trả về văn bản (finishReason: ${finish})`;
-  return "phản hồi rỗng";
-}
-
-// Chỉ thử payload tối giản khi lỗi 400 đến từ tham số generationConfig không được hỗ trợ
-function isGeminiParamRetriableError(apiError) {
-  if (!apiError || !apiError.gemini || apiError.gemini.status !== 400) return false;
-  if (apiError.gemini.reasonCode === "INVALID_KEY" || apiError.gemini.reasonCode === "MODEL_NOT_FOUND") return false;
-  const raw = (apiError.gemini.rawMessage || "").toLowerCase();
-  return /(thinking|temperature|max[_\s]?output|maxoutput|unknown name|invalid json payload|generationconfig|unsupported|not supported)/.test(raw);
-}
-
-// Hàm dùng chung: gửi generateContent tới Gemini API (v1 trước, v1beta dự phòng),
-// xác thực bằng header x-goog-api-key và tự động thử payload tối giản nếu tham số không được hỗ trợ.
-async function executeGeminiGenerateRequest(parts, cleanKey, options = {}) {
-  const key = (cleanKey || "").trim();
-  if (!key) throw new Error("Vui lòng nhập Google Gemini API Key!");
-
-  const modelToUse = normalizeGeminiModelId(
-    options.model || activeGeminiModel || getSavedGeminiModel() || GEMINI_DEFAULT_MODEL
-  );
-  const variants = buildGeminiPayloadVariants(modelToUse, parts, {
-    temperature: options.temperature,
-    maxOutputTokens: options.maxOutputTokens || GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
-    thinkingLevel: options.thinkingLevel || getSavedGeminiThinkingLevel()
-  });
-  const timeoutMs = options.timeoutMs || 35000;
-  let lastError = null;
-
-  for (const apiVer of GEMINI_API_VERSIONS) {
-    const url = `${GEMINI_API_BASE}/${apiVer}/models/${encodeURIComponent(modelToUse)}:generateContent`;
-    for (const payload of variants) {
-      let resp;
-      try {
-        resp = await fetchWithTimeout(url, {
-      signal: options.signal,
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": key
-          },
-          body: JSON.stringify(payload)
-        }, timeoutMs);
-      } catch (netErr) {
-        throw netErr instanceof Error ? netErr : new Error(String(netErr));
-      }
-
-      if (resp.ok) {
-        const data = await resp.json().catch(() => null);
-        const textOutput = extractTextFromGeminiResponse(data);
-        if (textOutput || options.allowEmpty) {
-          activeGeminiModel = modelToUse;
-          setSavedGeminiModel(modelToUse);
-          return textOutput;
-        }
-        const emptyErr = new Error(`Mô hình "${modelToUse}" không trả về nội dung: ${describeGeminiEmptyResponse(data)}.`);
-        emptyErr.gemini = { status: resp.status, apiVersion: apiVer, model: modelToUse, reasonCode: "EMPTY_RESPONSE" };
-        emptyErr.ai = emptyErr.gemini;
-        throw emptyErr;
-      }
-
-      const errJson = await resp.json().catch(() => null);
-      const apiError = buildGeminiApiError(resp.status, errJson, modelToUse, apiVer);
-      lastError = apiError;
-
-      if (resp.status === 404 || apiError.gemini.reasonCode === "MODEL_NOT_FOUND") {
-        break; // thử API version khác
-      }
-      if (isGeminiParamRetriableError(apiError)) {
-        continue; // thử biến thể payload gọn hơn (bỏ thinkingConfig / temperature / maxOutputTokens)
-      }
-      throw apiError;
-    }
-  }
-
-  if (!lastError) {
-    lastError = new Error(`Không thể kết nối đến mô hình Google Gemini "${modelToUse}". Vui lòng kiểm tra lại mạng hoặc API Key!`);
-  }
-  throw lastError;
-}
-
-// Tự động khám phá danh sách model Gemini thực tế được cấp phép qua Models API
-async function discoverGeminiModels(apiKey) {
-  const cleanKey = (apiKey || "").trim();
-  if (!cleanKey) return [];
-  let lastError = null;
-
-  for (const apiVer of GEMINI_API_VERSIONS) {
-    try {
-      const rawModels = [];
-      let pageToken = "";
-      for (let page = 0; page < 5; page++) {
-        const params = new URLSearchParams({ pageSize: "200" });
-        if (pageToken) params.set("pageToken", pageToken);
-        const resp = await fetchWithTimeout(`${GEMINI_API_BASE}/${apiVer}/models?${params.toString()}`, {
-          headers: { "x-goog-api-key": cleanKey }
-        }, 12000);
-        if (!resp.ok) {
-          const errJson = await resp.json().catch(() => null);
-          throw buildGeminiApiError(resp.status, errJson, "(danh sách mô hình)", apiVer);
-        }
-        const data = await resp.json();
-        rawModels.push(...(data.models || []));
-        pageToken = data.nextPageToken || "";
-        if (!pageToken) break;
-      }
-
-      const seenIds = new Set();
-      const validModels = rawModels
-        .filter(m => {
-          if (!m || typeof m.name !== "string") return false;
-          if (!Array.isArray(m.supportedGenerationMethods) || !m.supportedGenerationMethods.includes("generateContent")) {
-            return false;
-          }
-          const id = m.name.replace(/^models\//, "");
-          if (!/^gemini-/i.test(id)) return false;
-          if (GEMINI_RETIRED_MODEL_REPLACEMENTS[id]) return false;
-          if (GEMINI_NON_CHAT_MODEL_PATTERN.test(id)) return false;
-          if (Array.isArray(m.responseModalities) && m.responseModalities.length > 0) {
-            const mods = m.responseModalities.map(x => String(x).toUpperCase());
-            if (!mods.includes("TEXT")) return false;
-          }
-          return true;
-        })
-        .map(m => {
-          const id = m.name.replace(/^models\//, "");
-          return { id, name: m.name, displayName: m.displayName || id };
-        });
-
-      const uniqueModels = validModels.filter(m => {
-        if (seenIds.has(m.id)) return false;
-        seenIds.add(m.id);
-        return true;
-      });
-
-      uniqueModels.sort((a, b) => {
-        const idxA = GEMINI_NEWEST_PRIORITY.indexOf(a.id);
-        const idxB = GEMINI_NEWEST_PRIORITY.indexOf(b.id);
-        if (idxA !== -1 || idxB !== -1) {
-          if (idxA === -1) return 1;
-          if (idxB === -1) return -1;
-          return idxA - idxB;
-        }
-        const va = parseGeminiModelVersion(a.id);
-        const vb = parseGeminiModelVersion(b.id);
-        if (va[0] !== vb[0]) return vb[0] - va[0];
-        if (va[1] !== vb[1]) return vb[1] - va[1];
-        return a.id.localeCompare(b.id);
-      });
-
-      discoveredGeminiModelsCache = uniqueModels;
-      return uniqueModels;
-    } catch (e) {
-      lastError = e;
-      const reason = e && e.gemini && e.gemini.reasonCode;
-      if (reason === "INVALID_KEY" || reason === "PERMISSION" || reason === "RATE_LIMIT") {
-        throw e;
-      }
-      // Lỗi khác (vd endpoint không tồn tại ở phiên bản này) -> thử API version kế tiếp
-    }
-  }
-
-  console.warn("Could not list Gemini models dynamically:", lastError && lastError.message);
-  throw lastError || new Error("Không thể lấy danh sách mô hình Gemini.");
-}
-
-// =============================================================================
-// DEEPSEEK API INTEGRATION (OpenAI-compatible Chat Completions)
-// =============================================================================
-
-function getDeepSeekModelLabel(id, displayName) {
-  const labels = {
-    "deepseek-flash": "DeepSeek Flash (Mặc định, hỗ trợ ảnh)",
-    "deepseek-v4-pro": "DeepSeek V4 Pro (Suy luận mạnh · Không hỗ trợ ảnh)"
-  };
-  if (labels[id]) return labels[id];
-  return `${displayName || id}`;
-}
-
-function deepSeekModelSupportsVision(modelId) {
-  const id = normalizeDeepSeekModelId(modelId);
-  // Theo tài liệu DeepSeek 12/2026: deepseek-flash hỗ trợ ảnh; deepseek-v4-pro không hỗ trợ.
-  // Model tùy chọn khác: để API tự quyết định.
-  if (id === "deepseek-v4-pro") return false;
-  return true;
-}
-
-// Chuyển các part theo định dạng Gemini (text / inlineData) sang content của DeepSeek (OpenAI)
-function convertGeminiPartsToDeepSeekContent(parts) {
-  const content = [];
-  (parts || []).forEach(part => {
-    if (!part) return;
-    if (typeof part.text === "string" && part.text.length > 0) {
-      content.push({ type: "text", text: part.text });
-      return;
-    }
-    const inline = part.inlineData || part.inline_data;
-    if (inline && inline.data) {
-      const mimeType = inline.mimeType || inline.mime_type || "image/jpeg";
-      content.push({
-        type: "image_url",
-        image_url: { url: `data:${mimeType};base64,${inline.data}` }
-      });
-    }
-  });
-  if (content.length === 0) return "";
-  if (content.length === 1 && content[0].type === "text") return content[0].text;
-  return content;
-}
-
-// Quy đổi mức suy nghĩ chung -> tham số thinking/reasoning_effort của DeepSeek.
-// DeepSeek chấp nhận: none (tắt), low, high, max. Các giá trị minimal/medium/xhigh được
-// DeepSeek tự quy đổi; ở đây ta chuẩn hóa luôn cho rõ ràng.
-function buildDeepSeekThinkingParams(level) {
-  const raw = String(level || "").trim().toLowerCase();
-  const mapped = ({ minimal: "low", medium: "high", xhigh: "high", ultra: "max", default: "auto" })[raw] || raw;
-  if (!mapped || mapped === "auto") return {};
-  if (mapped === "none") return { thinking: { type: "disabled" } };
-  if (mapped === "low" || mapped === "high" || mapped === "max") {
-    return { thinking: { type: "enabled" }, reasoning_effort: mapped };
-  }
-  return {};
-}
-
-function buildDeepSeekPayload(modelId, parts, options = {}) {
-  const payload = {
-    model: normalizeDeepSeekModelId(modelId),
-    messages: [{ role: "user", content: convertGeminiPartsToDeepSeekContent(parts) }],
-    stream: false,
-    max_tokens: options.maxOutputTokens || GEMINI_DEFAULT_MAX_OUTPUT_TOKENS
-  };
-  const thinkingParams = buildDeepSeekThinkingParams(options.thinkingLevel || getSavedDeepSeekThinkingLevel());
-  Object.assign(payload, thinkingParams);
-  // DeepSeek bỏ qua temperature khi bật thinking => chỉ gửi khi đã tắt thinking
-  const thinkingDisabled = !!(thinkingParams.thinking && thinkingParams.thinking.type === "disabled");
-  if (thinkingDisabled && typeof options.temperature === "number") {
-    payload.temperature = options.temperature;
-  }
-  return payload;
-}
-
-function buildDeepSeekApiError(status, errJson, model) {
-  const error = (errJson && errJson.error) || {};
-  const raw = (typeof error === "string" ? error : (error.message || (errJson && errJson.message))) || `HTTP ${status}`;
-  const lower = raw.toLowerCase();
-  let reasonCode = "UNKNOWN";
-  let friendly = raw;
-  let retryDelay = "";
-  if (Array.isArray(error.details)) {
-    const retryInfo = error.details.find(d => d && typeof d["@type"] === "string" && d["@type"].includes("RetryInfo"));
-    if (retryInfo && retryInfo.retryDelay) retryDelay = String(retryInfo.retryDelay);
-  }
-
-  if (status === 401 || status === 403) {
-    reasonCode = "INVALID_KEY";
-    friendly = `API Key DeepSeek không hợp lệ hoặc đã bị thu hồi! Vui lòng kiểm tra lại Key tại platform.deepseek.com (${raw}).`;
-  } else if (status === 402) {
-    reasonCode = "NO_BALANCE";
-    friendly = `Tài khoản DeepSeek không đủ số dư để gọi mô hình "${model}". Vui lòng nạp thêm tại platform.deepseek.com (${raw}).`;
-  } else if (status === 429) {
-    reasonCode = "RATE_LIMIT";
-    friendly = `DeepSeek tạm thời chạm giới hạn tốc độ/yêu cầu (HTTP 429).${retryDelay ? ` Vui lòng thử lại sau ${retryDelay}.` : " Vui lòng đợi ít phút rồi thử lại!"} (${raw})`;
-  } else if (status === 404 || lower.includes("model not found") || lower.includes("model not exist") ||
-             (lower.includes("model") && (lower.includes("not exist") || lower.includes("not found")))) {
-    reasonCode = "MODEL_NOT_FOUND";
-    friendly = `Không tìm thấy mô hình DeepSeek "${model}". Hãy chọn lại mô hình trong danh sách. (${raw})`;
-  } else if (status === 408 || status === 504 || lower.includes("timeout")) {
-    reasonCode = "TIMEOUT";
-    friendly = `Yêu cầu tới DeepSeek bị quá thời gian (HTTP ${status}). Vui lòng thử lại hoặc giảm lượng nội dung. (${raw})`;
-  } else if (status === 503 || status >= 500) {
-    reasonCode = "SERVER";
-    friendly = `Máy chủ DeepSeek đang quá tải hoặc gặp sự cố (HTTP ${status}). Vui lòng thử lại sau ít phút. (${raw})`;
-  } else if (status === 400 || status === 422) {
-    reasonCode = "INVALID_REQUEST";
-  }
-
-  const err = new Error(friendly);
-  const info = { status, provider: "deepseek", model, reasonCode, rawMessage: raw, retryDelay };
-  err.deepseek = info;
-  err.ai = info;
-  return err;
-}
-
-function extractTextFromDeepSeekResponse(data) {
-  if (!data || data.error) return "";
-  const choice = Array.isArray(data.choices) ? data.choices[0] : null;
-  const content = choice && choice.message && typeof choice.message.content === "string"
-    ? choice.message.content
-    : "";
-  return content.trim();
-}
-
-function describeDeepSeekEmptyResponse(data) {
-  if (data && data.error && data.error.message) return data.error.message;
-  const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
-  const finish = choice && choice.finish_reason;
-  if (finish === "length") return "phản hồi bị cắt do đạt giới hạn max_tokens (finish_reason: length)";
-  if (finish === "insufficient_system_resource") {
-    return "máy chủ DeepSeek tạm thời không đủ tài nguyên (finish_reason: insufficient_system_resource)";
-  }
-  if (finish === "content_filter") return "nội dung bị bộ lọc an toàn chặn (finish_reason: content_filter)";
-  if (finish) return `mô hình kết thúc không có nội dung (finish_reason: ${finish})`;
-  return "phản hồi rỗng";
-}
-
-// Hàm dùng chung: gửi chat completions tới DeepSeek API.
-async function executeDeepSeekChat(parts, cleanKey, options = {}) {
-  const key = (cleanKey || "").trim();
-  if (!key) throw new Error("Vui lòng nhập DeepSeek API Key!");
-
-  const modelToUse = normalizeDeepSeekModelId(
-    options.model || activeDeepSeekModel || getSavedDeepSeekModel() || DEEPSEEK_DEFAULT_MODEL
-  );
-  const payload = buildDeepSeekPayload(modelToUse, parts, {
-    temperature: options.temperature,
-    maxOutputTokens: options.maxOutputTokens || GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
-    thinkingLevel: options.thinkingLevel || getSavedDeepSeekThinkingLevel()
-  });
-  const timeoutMs = options.timeoutMs || 60000;
-
-  let resp;
-  try {
-    resp = await fetchWithTimeout(`${DEEPSEEK_API_BASE}/chat/completions`, {
-      signal: options.signal,
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${key}`
-      },
-      body: JSON.stringify(payload)
-    }, timeoutMs);
-  } catch (netErr) {
-    throw netErr instanceof Error ? netErr : new Error(String(netErr));
-  }
-
-  const data = await resp.json().catch(() => null);
-  if (!resp.ok) {
-    throw buildDeepSeekApiError(resp.status, data, modelToUse);
-  }
-
-  const textOutput = extractTextFromDeepSeekResponse(data);
-  if (textOutput || options.allowEmpty) {
-    activeDeepSeekModel = modelToUse;
-    setSavedDeepSeekModel(modelToUse);
-    return textOutput;
-  }
-
-  const reason = describeDeepSeekEmptyResponse(data);
-  const emptyErr = new Error(`Mô hình DeepSeek "${modelToUse}" không trả về nội dung: ${reason}.`);
-  const info = { status: resp.status, provider: "deepseek", model: modelToUse, reasonCode: "EMPTY_RESPONSE", rawMessage: reason };
-  emptyErr.deepseek = info;
-  emptyErr.ai = info;
-  throw emptyErr;
-}
-
-// Khám phá danh sách model DeepSeek qua GET /models (có metadata modality/context)
-async function discoverDeepSeekModels(apiKey) {
-  const key = (apiKey || "").trim();
-  if (!key) return [];
-
-  const resp = await fetchWithTimeout(`${DEEPSEEK_API_BASE}/models`, {
-    method: "GET",
-    headers: { "Authorization": `Bearer ${key}` }
-  }, 12000);
-  const data = await resp.json().catch(() => null);
-  if (!resp.ok) throw buildDeepSeekApiError(resp.status, data, "(danh sách mô hình)");
-
-  const raw = Array.isArray(data && data.data) ? data.data : [];
-  const seenIds = new Set();
-  const models = raw
-    .filter(m => m && typeof m.id === "string")
-    .filter(m => {
-      if (Array.isArray(m.output_modalities) && m.output_modalities.length > 0) {
-        return m.output_modalities.map(x => String(x).toLowerCase()).includes("text");
-      }
-      return true;
-    })
-    .map(m => ({
-      id: m.id,
-      displayName: m.name || m.id,
-      inputModalities: Array.isArray(m.input_modalities) ? m.input_modalities : [],
-      contextWindow: m.context_window || null,
-      maxOutputTokens: m.max_output_tokens || null
-    }))
-    .filter(m => {
-      if (seenIds.has(m.id)) return false;
-      seenIds.add(m.id);
-      return true;
-    });
-
-  models.sort((a, b) => {
-    const ia = DEEPSEEK_FALLBACK_MODELS.indexOf(a.id);
-    const ib = DEEPSEEK_FALLBACK_MODELS.indexOf(b.id);
-    if (ia !== -1 || ib !== -1) {
-      if (ia === -1) return 1;
-      if (ib === -1) return -1;
-      return ia - ib;
-    }
-    return a.id.localeCompare(b.id);
-  });
-
-  discoveredDeepSeekModelsCache = models;
-  return models;
-}
-
-// Cập nhật danh sách model trong dropdown theo nhà cung cấp đang chọn
-function getProviderModelCache(provider) {
-  return provider === "deepseek" ? discoveredDeepSeekModelsCache : discoveredGeminiModelsCache;
-}
-
-function populateProviderModelDropdown(provider, selectId, customInputId, customContainerId, modelsList) {
-  const select = document.getElementById(selectId);
-  if (!select) return;
-
-  const p = provider === "deepseek" ? "deepseek" : "gemini";
-  const defaultModel = getProviderDefaultModel(p);
-  const normalise = (val) => normalizeProviderModelId(p, val);
-  const currentVal = normalise(getSavedAiModel(p) || select.value);
-
-  select.innerHTML = "";
-
-  const defaultOpt = document.createElement("option");
-  defaultOpt.value = defaultModel;
-  defaultOpt.textContent = p === "deepseek"
-    ? getDeepSeekModelLabel(defaultModel, defaultModel)
-    : getGeminiModelLabel(defaultModel, "Gemini 4 Hydrogen");
-  select.appendChild(defaultOpt);
-
-  const cache = getProviderModelCache(p);
-  const list = (modelsList && modelsList.length > 0)
-    ? modelsList
-    : (cache.length > 0 ? cache : getProviderFallbackModels(p).map(id => ({ id, displayName: id })));
-
-  list.forEach(m => {
-    if (!m || !m.id) return;
-    if (m.id === defaultModel || m.id === "custom") return;
-    const opt = document.createElement("option");
-    opt.value = m.id;
-    opt.textContent = p === "deepseek"
-      ? getDeepSeekModelLabel(m.id, m.displayName)
-      : getGeminiModelLabel(m.id, m.displayName);
-    select.appendChild(opt);
-  });
-
-  const customOpt = document.createElement("option");
-  customOpt.value = "custom";
-  customOpt.textContent = "Nhập mã mô hình tùy chọn khác...";
-  select.appendChild(customOpt);
-
-  const customInput = document.getElementById(customInputId);
-  const customContainer = document.getElementById(customContainerId);
-  if (Array.from(select.options).some(o => o.value === currentVal)) {
-    select.value = currentVal;
-    if (customContainer) customContainer.style.display = "none";
-  } else {
-    select.value = "custom";
-    if (customInput) customInput.value = currentVal;
-    if (customContainer) customContainer.style.display = "block";
-  }
-}
-
-function populateAiModelDropdowns(provider, modelsList) {
-  populateProviderModelDropdown(provider, "select-gemini-model", "input-custom-gemini-model", "container-custom-gemini-model", modelsList);
-  populateProviderModelDropdown(provider, "ai-gen-model-select", "ai-gen-custom-model-input", "ai-gen-custom-model-box", modelsList);
-}
-
-// Các lựa chọn thinkingLevel hiển thị theo từng nhà cung cấp
-const AI_THINKING_OPTIONS = {
-  gemini: [
-    { value: "low", label: "Thấp" },
-    { value: "medium", label: "Trung bình" },
-    { value: "high", label: "Cao" },
-    { value: "xhigh", label: "Tối đa" },
-    { value: "minimal", label: "Tối thiểu" },
-    { value: "auto", label: "Mặc định của mô hình" }
-  ],
-  deepseek: [
-    { value: "low", label: "Thấp" },
-    { value: "high", label: "Cao" },
-    { value: "max", label: "Tối đa" },
-    { value: "none", label: "Tắt suy nghĩ — Nhanh nhất & rẻ nhất" },
-    { value: "auto", label: "Mặc định của mô hình" }
-  ]
-};
-
-function refreshThinkingSelect(selectEl, provider) {
-  if (!selectEl) return;
-  const p = provider === "deepseek" ? "deepseek" : "gemini";
-  const options = AI_THINKING_OPTIONS[p];
-  selectEl.innerHTML = "";
-  options.forEach(o => {
-    const opt = document.createElement("option");
-    opt.value = o.value;
-    opt.textContent = o.label;
-    selectEl.appendChild(opt);
-  });
-  const saved = getSavedAiThinkingLevel(p);
-  selectEl.value = options.some(o => o.value === saved) ? saved : options[0].value;
-}
-
-function refreshThinkingSelectors(provider) {
-  refreshThinkingSelect(document.getElementById("select-gemini-thinking"), provider);
-  refreshThinkingSelect(document.getElementById("ai-gen-thinking-level"), provider);
-}
-
-let shownAiProvider;
-let keyTestEpoch = 0;
-const editedAiKeys = new WeakSet();
-
-// A sign-in response can arrive while a personal key is being entered.
-function markPersonalAiKey(input) {
-  if (!shownAiProvider || shownAiProvider === "shared") return;
-  aiProviderInTab = shownAiProvider;
-  editedAiKeys.add(input);
-  keyTestEpoch++;
-}
-
-function refreshAiProviderUi(provider) {
-  const p = provider === "shared" || provider === "deepseek" ? provider : "gemini";
-  const shared = p === "shared";
+function refreshAiProviderUi() {
   const cfg = sharedAiConfig();
-  const changed = shownAiProvider !== p;
-  if (changed) keyTestEpoch++;
-  shownAiProvider = p;
-  if (shared) aiProviderInTab = p;
-  const providerLabel = getAiProviderLabel(p);
-
-  for (const id of ["ai-shared-choice","ai-gen-shared-choice"]) {
-    const choice = document.getElementById(id);
-    if (!choice) continue;
-    choice.hidden = !cfg && !shared;
-    choice.disabled = !cfg;
-    choice.textContent = cfg ? "AI chung · " + cfg.label : "AI chung chưa sẵn sàng";
-  }
-  ["select-ai-provider", "ai-gen-provider-select"].forEach(id => {
-    const sel = document.getElementById(id);
-    if (sel && Array.from(sel.options || []).some(o => o.value === p)) sel.value = p;
-  });
-
-  const hint = cfg
-    ? `${cfg.label} · ${cfg.model} · ${cfg.perUser} lượt/ngày. ${cfg.vision ? "Có thể đọc ảnh." : "Chỉ nhận văn bản."}`
-    : "Hãy đăng nhập và kiểm tra lại AI chung hoặc chọn nhà cung cấp để dùng khóa riêng.";
-  const auditHint = document.getElementById("ai-provider-hint");
-  if (auditHint) auditHint.textContent = shared ? hint : "Khóa API và mô hình được lưu riêng cho từng nhà cung cấp.";
-  const genHint = document.getElementById("ai-gen-provider-hint");
-  if (genHint) {
-    genHint.hidden = !shared;
-    genHint.textContent = shared ? hint : "";
-  }
-  for (const id of ["ai-personal-key","ai-personal-model","ai-gen-personal-model"]) {
+  const status = cfg ? cfg.label + " · " + cfg.model + " · " + cfg.perUser + " lượt/ngày" : aiUnavailableMessage();
+  const hints = {
+    "ai-provider-hint": cfg ? status : status + " Bạn vẫn có thể lọc ngoại tuyến.",
+    "ai-gen-provider-hint": cfg ? status : status + " Bạn vẫn có thể trộn câu từ thư viện.",
+    "ai-ocr-hint": cfg && !cfg.vision ? "AI chung hiện chỉ nhận văn bản." : status
+  };
+  for (const [id, message] of Object.entries(hints)) {
     const field = document.getElementById(id);
-    if (field) field.style.display = shared ? "none" : "";
-  }
-  if (!shared) {
-    populateAiModelDropdowns(p);
-    refreshThinkingSelectors(p);
-  }
-
-  ["input-gemini-api-key", "ai-gen-key-input"].forEach(id => {
-    const input = document.getElementById(id);
-    if (!input) return;
-    if (changed || shared) editedAiKeys.delete(input);
-    input.disabled = shared;
-    if (!editedAiKeys.has(input)) input.value = getSavedAiKey(p);
-  });
-
-  const genKeyContainer = document.getElementById("ai-gen-key-container");
-  if (genKeyContainer) genKeyContainer.style.display = shared || getSavedAiKey(p) ? "none" : "block";
-
-  const mainBadge = document.getElementById("gemini-model-badge-info");
-  if (mainBadge) mainBadge.textContent = `${providerLabel} · ${getSavedAiModel(p)}`;
-
-  const genBadge = document.getElementById("ai-gen-model-badge");
-  if (genBadge) genBadge.textContent = `${providerLabel} · ${getSavedAiModel(p)}`;
-
-  const keyLabel = document.getElementById("ai-key-label-text");
-  if (keyLabel) keyLabel.textContent = p === "deepseek" ? "DeepSeek API Key:" : "Google Gemini API Key:";
-}
-
-// Hàm kiểm tra API Key trực tiếp với Google AI, kiểm tra đúng mô hình người dùng đã chọn
-async function testAiApiKey(apiKey) {
-  const resultDiv = document.getElementById("gemini-key-test-result");
-  const modelBadge = document.getElementById("gemini-model-badge-info");
-  const selectModel = document.getElementById("select-gemini-model");
-  if (!resultDiv) return;
-
-  const provider = getActiveAiProvider();
-  if (provider === "shared") return;
-  const epoch = ++keyTestEpoch;
-  const current = () => epoch === keyTestEpoch && provider === getActiveAiProvider();
-  const providerLabel = getAiProviderLabel(provider);
-  const isDeepSeek = provider === "deepseek";
-  const normaliseModel = (val) => normalizeProviderModelId(provider, val);
-  const fallbackList = getProviderFallbackModels(provider);
-  const defaultModel = getProviderDefaultModel(provider);
-
-  const cleanKey = (apiKey || "").trim();
-  if (!cleanKey) {
-    resultDiv.style.display = "block";
-    resultDiv.style.background = "var(--danger-light)";
-    resultDiv.style.color = "var(--danger)";
-    resultDiv.innerHTML = `Nhập khóa API của ${providerLabel} để kiểm tra.`;
-    return;
-  }
-
-  resultDiv.style.display = "block";
-  resultDiv.style.background = "var(--bg-accent)";
-  resultDiv.style.color = "var(--text-main)";
-  resultDiv.innerHTML = `Đang kiểm tra kết nối với ${providerLabel}…`;
-
-  try {
-    let availableModels = [];
-    try {
-      availableModels = isDeepSeek
-        ? await discoverDeepSeekModels(cleanKey)
-        : await discoverGeminiModels(cleanKey);
-    } catch (listErr) {
-      if (!current()) return;
-      const info = (listErr && (listErr.ai || listErr.deepseek || listErr.gemini)) || {};
-      const reason = info.reasonCode;
-
-      if (reason === "INVALID_KEY") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = `Khóa API của ${providerLabel} không hợp lệ. Hãy kiểm tra lại hoặc tạo khóa mới.`;
-        return;
-      }
-      if (reason === "PERMISSION") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = `Khóa chưa có quyền dùng mô hình này. Hãy kiểm tra quyền trong tài khoản ${providerLabel}.`;
-        return;
-      }
-      if (reason === "NO_BALANCE") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = "Tài khoản DeepSeek không đủ số dư. Hãy kiểm tra tài khoản hoặc đổi nhà cung cấp.";
-        return;
-      }
-      if (reason === "RATE_LIMIT") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = "Đã hết hạn mức. Hãy thử lại sau hoặc đổi mô hình.";
-        return;
-      }
-      if (reason === "SERVER" || reason === "TIMEOUT") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = "Máy chủ đang bận. Hãy thử lại sau.";
-        return;
-      }
-      availableModels = fallbackList.map(id => ({ id, displayName: id }));
-    }
-
-    if (!availableModels || availableModels.length === 0) {
-      availableModels = fallbackList.map(id => ({ id, displayName: id }));
-    }
-
-    if (!current()) return;
-    populateAiModelDropdowns(provider, availableModels);
-
-    // Xác định mô hình người dùng đang chọn để kiểm tra (không tự ý đổi)
-    let targetModel = selectModel ? selectModel.value : defaultModel;
-    const customInput = document.getElementById("input-custom-gemini-model");
-    if (targetModel === "custom" && customInput && customInput.value.trim()) {
-      targetModel = customInput.value.trim();
-    } else if (!targetModel || targetModel === "auto") {
-      targetModel = getSavedAiModel(provider) || defaultModel;
-    }
-    targetModel = normaliseModel(targetModel);
-
-    try {
-      if (isDeepSeek) {
-        await executeDeepSeekChat([{ text: "Xin chào" }], cleanKey, {
-          model: targetModel,
-          maxOutputTokens: 512,
-          temperature: 0,
-          thinkingLevel: getSavedDeepSeekThinkingLevel(),
-          allowEmpty: true,
-          timeoutMs: 30000
-        });
-        if (!current()) return;
-        setSavedDeepSeekKey(cleanKey);
-        activeDeepSeekModel = targetModel;
-      } else {
-        await executeGeminiGenerateRequest([{ text: "Xin chào" }], cleanKey, {
-          model: targetModel,
-          maxOutputTokens: 2048,
-          temperature: 0,
-          thinkingLevel: getSavedGeminiThinkingLevel(),
-          allowEmpty: true,
-          timeoutMs: 15000
-        });
-        if (!current()) return;
-        setSavedGeminiKey(cleanKey);
-        activeGeminiModel = targetModel;
-      }
-
-      if (modelBadge) modelBadge.textContent = `Đang kết nối: ${targetModel}`;
-      const genKeyContainer = document.getElementById("ai-gen-key-container");
-      if (genKeyContainer) genKeyContainer.style.display = "none";
-      resultDiv.style.background = "var(--success-light)";
-      resultDiv.style.color = "var(--success)";
-      resultDiv.innerHTML = `Đã kết nối <strong>${providerLabel}</strong> · ${escapeHtml(targetModel)}`;
-      return;
-    } catch (testErr) {
-      if (!current()) return;
-      const g = (testErr && (testErr.ai || testErr.deepseek || testErr.gemini)) || {};
-
-      if (g.reasonCode === "INVALID_KEY") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = `Khóa API của ${providerLabel} không hợp lệ. Hãy kiểm tra lại hoặc tạo khóa mới.`;
-        return;
-      }
-      if (g.reasonCode === "NO_BALANCE") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = "Tài khoản DeepSeek không đủ số dư. Hãy kiểm tra tài khoản hoặc đổi nhà cung cấp.";
-        return;
-      }
-      if (g.reasonCode === "PERMISSION") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = `Khóa chưa có quyền dùng mô hình này. Hãy kiểm tra quyền trong tài khoản ${providerLabel}.`;
-        return;
-      }
-      if (g.reasonCode === "RATE_LIMIT") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = "Đã hết hạn mức. Hãy thử lại sau hoặc đổi mô hình.";
-        showToast(`Mô hình ${targetModel} đã chạm giới hạn (HTTP 429)!`, "warning");
-        return;
-      }
-      if (g.reasonCode === "SERVER") {
-        resultDiv.style.background = "var(--danger-light)";
-        resultDiv.style.color = "var(--danger)";
-        resultDiv.innerHTML = "Máy chủ đang bận. Hãy thử lại sau.";
-        showToast(`Máy chủ ${providerLabel} đang quá tải — vui lòng thử lại sau!`, "warning");
-        return;
-      }
-
-      resultDiv.style.background = "var(--danger-light)";
-      resultDiv.style.color = "var(--danger)";
-      resultDiv.innerHTML = "Chưa kết nối được. Hãy kiểm tra mã mô hình và thử lại.";
-    }
-  } catch (netErr) {
-    if (!current()) return;
-    resultDiv.style.background = "var(--danger-light)";
-    resultDiv.style.color = "var(--danger)";
-    resultDiv.innerHTML = "Chưa kết nối được. Hãy kiểm tra mạng và thử lại.";
+    if (field) field.textContent = message;
   }
 }
 
-// Giữ tên cũ để tương thích với các nơi đang gọi testGeminiApiKey
-function testGeminiApiKey(apiKey) {
-  return testAiApiKey(apiKey);
-}
-
-// Bind the destination once for the entire task, including multi-part audits.
-// A later menu change must never send a personal key to a different provider.
-function aiRoute(kind, provider = getActiveAiProvider()) {
-  if (provider === "shared") return {kind, provider, config: {...sharedAiConfig()}};
-  const model = provider === "deepseek" ? activeDeepSeekModel : activeGeminiModel;
-  return {kind, provider, model, thinkingLevel:getSavedAiThinkingLevel(provider)};
+function aiRoute(kind) {
+  return {kind, config:{...sharedAiConfig()}};
 }
 
 async function askSharedAi(route, parts, signal, onProgress) {
@@ -1109,12 +127,13 @@ async function askSharedAi(route, parts, signal, onProgress) {
   const failed = message => Object.assign(new Error(message),{sharedAi:true});
   const check = () => {
     signal?.throwIfAborted();
-    if (!config.revision || getActiveAiProvider() !== "shared" || sharedAiConfig()?.revision !== config.revision) {
+    if (!config.revision) throw failed(aiUnavailableMessage());
+    if (sharedAiConfig()?.revision !== config.revision) {
       throw failed("AI chung đã thay đổi hoặc ngừng hoạt động. Hãy kiểm tra lại trước khi gửi.");
     }
   };
   check();
-  if (kind === "ocr" && !config.vision) throw failed("AI chung hiện chỉ nhận văn bản. Hãy chọn mô hình đọc được ảnh.");
+  if (kind === "ocr" && !config.vision) throw failed("AI chung hiện chỉ nhận văn bản. Hãy dán nội dung đề vào khung soạn thảo.");
   if (parts.reduce((sum,p)=>sum+(p.text?.length || 0),0) > 48000) {
     throw failed("Nội dung quá dài cho một lượt AI chung. Hãy chia nhỏ nội dung rồi thử lại.");
   }
@@ -1145,26 +164,6 @@ async function askSharedAi(route, parts, signal, onProgress) {
     signal?.throwIfAborted();
     throw failed(err.message || "Chưa dùng được AI chung. Hãy thử lại sau.");
   }
-}
-
-function executeSingleGeminiRequest(promptText, cleanKey, onProgress, signal, route = aiRoute("quiz")) {
-  return executeGeminiMultimodalRequest([{text:promptText}],cleanKey,onProgress,signal,route);
-}
-
-async function executeGeminiMultimodalRequest(parts, cleanKey, onProgress, signal, route = aiRoute("ocr")) {
-  if (route.provider === "shared") return askSharedAi(route,parts,signal,onProgress);
-  const {provider,model,thinkingLevel} = route;
-  const deepSeek = provider === "deepseek", image = route.kind === "ocr";
-  if (image && deepSeek && !deepSeekModelSupportsVision(model)) {
-    throw new Error(`Mô hình DeepSeek "${model}" không hỗ trợ đọc ảnh. Vui lòng chọn model "deepseek-flash" để dùng tính năng OCR/Vision.`);
-  }
-  onProgress?.(`Đang gửi yêu cầu tới ${getAiProviderLabel(provider)} (${model})…`);
-  const execute = deepSeek ? executeDeepSeekChat : executeGeminiGenerateRequest;
-  return execute(parts, cleanKey, {
-    signal, model, thinkingLevel, temperature:image ? 0.1 : 0.25,
-    maxOutputTokens:GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
-    timeoutMs:deepSeek ? (image ? 120000 : 90000) : (image ? 50000 : 35000)
-  });
 }
 
 // Nén và tối ưu kích thước ảnh trước khi gửi sang AI (Đảm bảo chạy mượt và siêu nhẹ trên cả điện thoại 4G)
@@ -1232,24 +231,12 @@ function formatBytes(bytes) {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
 }
 
-function openGeminiKeyModal() {
-  const modal = document.getElementById("modal-ai-gemini");
-  const provider = getActiveAiProvider();
-  refreshAiProviderUi(provider);
-  if (modal) modal.classList.add("open");
-}
-
-// =============================================================================
-// 8B. MULTI-IMAGE AI OCR ENGINE (NHẬN DIỆN ĐỀ THI NHIỀU ẢNH QUA GEMINI VISION)
-// =============================================================================
-
 function setupAiImageOcr() {
   const fileInput = document.getElementById("input-ai-ocr-files");
   const dropzone = document.getElementById("ocr-dropzone");
   const btnTrigger = document.getElementById("btn-trigger-ocr-file-select");
   const btnAddMore = document.getElementById("btn-ocr-add-more");
   const btnClearAll = document.getElementById("btn-ocr-clear-all");
-  const btnKey = document.getElementById("btn-ocr-config-key");
   const btnRun = document.getElementById("btn-run-ai-ocr");
   const btnQuickOcr = document.getElementById("btn-quick-ocr-upload");
 
@@ -1266,10 +253,6 @@ function setupAiImageOcr() {
   }
   if (btnAddMore && fileInput) {
     btnAddMore.addEventListener("click", () => fileInput.click());
-  }
-
-  if (btnKey) {
-    btnKey.addEventListener("click", openGeminiKeyModal);
   }
 
   if (btnClearAll) {
@@ -1294,14 +277,18 @@ function setupAiImageOcr() {
       return;
     }
 
+    if (AppState.ocrImages.length + validFiles.length > 4) {
+      showToast("Mỗi lượt đọc tối đa 4 ảnh. Hãy chọn ít ảnh hơn.", "warning");
+      return;
+    }
     showToast(`Đang xử lý và tối ưu ${validFiles.length} ảnh đề thi...`, "info");
 
-  const images = AppState.ocrImages;
+    const images = AppState.ocrImages;
     for (const f of validFiles) {
       try {
         const item = await resizeImageIfNeeded(f, 2048, 0.85);
-      if (images !== AppState.ocrImages) return;
-      cancelDraftTask();
+        if (images !== AppState.ocrImages || images.length >= 4) return;
+        cancelDraftTask();
         item.name = f.name;
         item.size = f.size;
         AppState.ocrImages.push(item);
@@ -1392,10 +379,8 @@ function removeOcrImage(index) {
 
 async function runAiImageOcr() {
   const route = aiRoute("ocr");
-  const apiKey = getSavedAiKey(route.provider);
-  if (!apiKey && route.provider !== "shared") {
-    showToast(`Vui lòng nhập API Key ${getAiProviderLabel()} (hoặc đổi nhà cung cấp AI) để sử dụng tính năng nhận diện ảnh!`, "warning");
-    openGeminiKeyModal();
+  if (!route.config.revision) {
+    showToast(aiUnavailableMessage(), "warning");
     return;
   }
 
@@ -1463,9 +448,6 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
 
     for (let i = 0; i < AppState.ocrImages.length; i++) {
       const imgItem = AppState.ocrImages[i];
-      if (route.provider !== "shared") parts.push({
-        text: `\n\n--- [HÌNH ẢNH TRANG ĐỀ THI SỐ ${i + 1} TRÊN TỔNG SỐ ${AppState.ocrImages.length} TRANG] ---`
-      });
       parts.push({
         inlineData: {
           mimeType: imgItem.mimeType || "image/jpeg",
@@ -1474,11 +456,11 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
       });
     }
 
-    const extractedText = await executeGeminiMultimodalRequest(parts, apiKey.trim(), (statusMsg) => {
+    const extractedText = await askSharedAi(route, parts, task.signal, (statusMsg) => {
       if (btnRun && task.current()) {
         btnRun.textContent = statusMsg;
       }
-    }, task.signal, route);
+    });
     if (!task.current()) return;
     if (!extractedText || !extractedText.trim()) {
       throw new Error("AI không nhận diện được nội dung từ các ảnh đã tải. Vui lòng kiểm tra lại độ rõ nét của ảnh!");
@@ -1526,24 +508,10 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
   }
 }
 
-// Hàm xử lý văn bản đề thi với Google Gemini, hỗ trợ soát lỗi, giải đề, và xử lý chia đợt thông minh cho đề dài
-async function callGeminiAiEnhancer(rawText, apiKey, taskType = "audit-correct", signal) {
-  const route = aiRoute(taskType === "tutor-custom" ? "tutor" : "audit");
-  if (route.provider !== "shared" && !apiKey?.trim()) {
-    throw new Error("Vui lòng nhập API Key của nhà cung cấp AI đang chọn!");
-  }
-
-  const cleanKey = route.provider === "shared" ? "" : apiKey.trim();
+async function enhanceQuizText(rawText, taskType = "audit-correct", signal) {
+  const route = aiRoute("audit");
   const loadingTitle = document.getElementById("ai-loading-title");
   const loadingSub = document.getElementById("ai-loading-sub");
-
-  // Nếu là task gọi tùy biến từ AI Tutor
-  if (taskType === "tutor-custom") {
-    return await executeSingleGeminiRequest(rawText, cleanKey, (statusMsg) => {
-      const badge = document.getElementById("ai-tutor-model-badge");
-      if (badge && !signal?.aborted) badge.textContent = statusMsg;
-    }, signal, route);
-  }
 
   let promptInstruction = "";
   if (taskType === "fix-spelling-only") {
@@ -1637,9 +605,9 @@ Giải thích: [Lời giải chi tiết]
   // Với đề thi ngắn (<= 15 câu), gửi 1 lần xử lý nhanh chóng
   if (blocks.length <= 15) {
     const fullPrompt = `${promptInstruction}\n\nNỘI DUNG ĐỀ THI:\n${textWithoutHugeImages}`;
-    enhancedOutput = await executeSingleGeminiRequest(fullPrompt, cleanKey, (statusMsg) => {
+    enhancedOutput = await askSharedAi(route, [{text:fullPrompt}], signal, (statusMsg) => {
       if (loadingSub) loadingSub.textContent = statusMsg;
-    }, signal, route);
+    });
   } else {
     // Với đề thi dài (ví dụ 30, 50, 100 câu), xử lý chia đợt 12 câu để bảo toàn chất lượng và tránh quá tải token
     const batchSize = 12;
@@ -1657,9 +625,9 @@ Giải thích: [Lời giải chi tiết]
       if (loadingSub) loadingSub.textContent = progressMsg;
 
       const chunkPrompt = `${promptInstruction}\n\nNỘI DUNG ĐỀ THI (ĐỢT ${b + 1}/${totalBatches}):\n${chunkText}`;
-      const resultChunk = await executeSingleGeminiRequest(chunkPrompt, cleanKey, (statusMsg) => {
+      const resultChunk = await askSharedAi(route, [{text:chunkPrompt}], signal, (statusMsg) => {
         if (loadingSub) loadingSub.textContent = `${progressMsg} (${statusMsg})`;
-      }, signal, route);
+      });
       enhancedChunks.push(resultChunk.trim());
 
       if (b < totalBatches - 1) {

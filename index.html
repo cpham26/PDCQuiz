@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="4.13.0">
+  <meta name="application-version" content="4.14.0">
   <meta name="application-name" content="PDC Quiz">
   <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
@@ -14,22 +14,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
-  <script src="src/appearance.js?v=4.13.0"></script>
+  <script src="src/appearance.js?v=4.14.0"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=4.13.0">
-  <link rel="stylesheet" href="src/styles/glass.css?v=4.13.0">
-  <link rel="stylesheet" href="src/styles/creator.css?v=4.13.0">
-  <link rel="stylesheet" href="src/styles/runner.css?v=4.13.0">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.13.0">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=4.13.0">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=4.13.0">
-  <link rel="stylesheet" href="src/styles/material.css?v=4.13.0">
-  <link rel="stylesheet" href="src/styles/office.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/base.css?v=4.14.0">
+  <link rel="stylesheet" href="src/styles/glass.css?v=4.14.0">
+  <link rel="stylesheet" href="src/styles/creator.css?v=4.14.0">
+  <link rel="stylesheet" href="src/styles/runner.css?v=4.14.0">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.14.0">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=4.14.0">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=4.14.0">
+  <link rel="stylesheet" href="src/styles/material.css?v=4.14.0">
+  <link rel="stylesheet" href="src/styles/office.css?v=4.14.0">
 </head>
 <body>
 
@@ -561,7 +561,8 @@ B. [Đáp án đúng]
                       <span class="badge badge-success">Hỗ trợ nhiều ảnh</span>
                     </h4>
                     <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0;">
-            Chụp hoặc chọn ảnh theo thứ tự trang để nhận diện câu hỏi và đáp án.
+            Chọn tối đa 4 ảnh theo thứ tự trang để nhận diện câu hỏi và đáp án.
+                      <span id="ai-ocr-hint" aria-live="polite" style="display:block;overflow-wrap:anywhere"></span>
                     </p>
                   </div>
                 </div>
@@ -599,9 +600,6 @@ B. [Đáp án đúng]
                   <button type="button" class="btn btn-primary" id="btn-trigger-ocr-file-select" style="background: var(--primary-gradient);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
                     Chọn ảnh
-                  </button>
-                  <button type="button" class="btn btn-secondary" id="btn-ocr-config-key">
-              Cài đặt API
                   </button>
                 </div>
               </div>
@@ -1446,7 +1444,7 @@ B. [Đáp án đúng]
     </div>
   </div>
 
-  <!-- ==================== AI GEMINI ENHANCER MODAL ==================== -->
+  <!-- ==================== AI ENHANCER MODAL ==================== -->
   <div class="modal-backdrop" id="modal-ai-gemini">
     <div class="modal-dialog" style="max-width: 640px; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="padding: 1.25rem 1.75rem;">
@@ -1467,83 +1465,7 @@ B. [Đáp án đúng]
           <strong>Chọn tác vụ rồi kiểm tra các thay đổi trước khi lưu.</strong>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="select-ai-provider">
-            <span>Nhà cung cấp</span>
-          </label>
-          <select class="form-select" id="select-ai-provider" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
-            <option id="ai-shared-choice" value="shared" hidden disabled>AI chung</option>
-            <option value="gemini" selected>Google Gemini (AI Studio)</option>
-            <option value="deepseek">DeepSeek API</option>
-          </select>
-          <span id="ai-provider-hint" aria-live="polite" style="font-size: 0.825rem; color: var(--text-muted); display: block; margin-top: 0.35rem; overflow-wrap: anywhere;">
-            Khóa API và mô hình được lưu riêng cho từng nhà cung cấp.
-          </span>
-        </div>
-
-        <div class="form-group" id="ai-personal-key">
-          <label class="form-label" for="input-gemini-api-key">
-            <span id="ai-key-label-text">Khóa API</span>
-            <span>
-              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Khóa Gemini</a>
-              ·
-              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener" style="color: var(--primary); font-size: 0.8rem; text-decoration: underline;">Khóa DeepSeek</a>
-            </span>
-          </label>
-          <div style="display: flex; gap: 0.5rem;">
-            <input type="password" class="form-input" id="input-gemini-api-key" placeholder="Dán API Key (Google Gemini hoặc DeepSeek) tại đây..." style="flex: 1;">
-            <button type="button" class="btn btn-secondary" id="btn-test-gemini-key" title="Kiểm tra xem API Key có hoạt động không">
-              Kiểm tra khóa
-            </button>
-          </div>
-          <div id="gemini-key-test-result" style="display: none; font-size: 0.825rem; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); margin-top: 0.4rem;"></div>
-          <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
-            Khóa được lưu trong trình duyệt này.
-          </span>
-        </div>
-
-        <div class="form-group" id="ai-personal-model">
-          <label class="form-label" for="select-gemini-model" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>Mô hình</span>
-            <span id="gemini-model-badge-info" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Mặc định: Gemini 4 Hydrogen</span>
-          </label>
-          <select class="form-select" id="select-gemini-model" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
-            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen</option>
-            <option value="gemini-4-neon">Gemini 4 Neon</option>
-            <option value="gemini-4-carbon">Gemini 4 Carbon</option>
-            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
-            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro</option>
-            <option value="custom">Nhập mã mô hình…</option>
-          </select>
-
-          <div id="container-custom-gemini-model" style="display: none; margin-top: 0.5rem;">
-            <input type="text" class="form-input" id="input-custom-gemini-model" placeholder="Nhập mã mô hình, VD: gemini-4-hydrogen, deepseek-flash..." style="font-size: 0.85rem; padding: 0.5rem 0.75rem;">
-            <span style="font-size: 0.725rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
-              Dùng mã mô hình từ nhà cung cấp.
-            </span>
-          </div>
-
-          <label class="form-label" for="select-gemini-thinking" style="display: block; margin-top: 0.75rem;">
-            <span>Mức suy luận</span>
-          </label>
-          <select class="form-select" id="select-gemini-thinking" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
-            <option value="low" selected>Thấp</option>
-            <option value="medium">Trung bình</option>
-            <option value="high">Cao</option>
-            <option value="xhigh">Tối đa</option>
-            <option value="minimal">Tối thiểu</option>
-            <option value="auto">Mặc định của mô hình</option>
-          </select>
-          <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.35rem; line-height: 1.4;">
-            Mức suy luận khả dụng tùy theo mô hình.
-          </span>
-
-          <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.35rem; line-height: 1.4;">
-            <em>Khi hết hạn mức, bạn có thể thử lại sau hoặc chọn mô hình khác.</em>
-          </span>
-        </div>
+        <span id="ai-provider-hint" aria-live="polite" style="font-size:0.875rem;color:var(--text-muted);overflow-wrap:anywhere"></span>
 
         <div class="form-group">
           <label class="form-label">Tác vụ</label>
@@ -1597,7 +1519,7 @@ B. [Đáp án đúng]
         </div>
       </div>
       <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; padding: 1rem 1.75rem;">
-        <button class="btn btn-secondary btn-sm" id="btn-use-offline-ai-modal" title="Lọc rác và thêm A, B, C, D miễn phí không cần kết nối mạng hoặc API Key" style="padding: 0.55rem 0.85rem;">
+        <button class="btn btn-secondary btn-sm" id="btn-use-offline-ai-modal" title="Lọc nội dung và chuẩn hóa phương án ngay trên máy" style="padding: 0.55rem 0.85rem;">
           Lọc ngoại tuyến
         </button>
         <div style="display: flex; gap: 0.6rem; align-items: center;">
@@ -1694,50 +1616,7 @@ B. [Đáp án đúng]
           </div>
         </div>
 
-        <!-- Provider Selection -->
-        <div class="form-group" style="margin-top: -0.25rem;">
-          <label class="form-label" for="ai-gen-provider-select" style="font-weight: 700;">Nhà cung cấp AI</label>
-          <select class="form-input" id="ai-gen-provider-select" style="font-size: 0.875rem; padding: 0.45rem 0.65rem;">
-            <option id="ai-gen-shared-choice" value="shared" hidden disabled>AI chung</option>
-            <option value="gemini" selected>Google Gemini (AI Studio)</option>
-            <option value="deepseek">DeepSeek API</option>
-          </select>
-          <span id="ai-gen-provider-hint" aria-live="polite" style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.35rem; overflow-wrap: anywhere;" hidden></span>
-        </div>
-
-        <!-- Model Selection inside AI Exam Generator -->
-        <div class="form-group" id="ai-gen-personal-model" style="margin-top: -0.25rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-            <label class="form-label" for="ai-gen-model-select" style="font-weight: 700; margin: 0; font-size: 0.85rem;">
-              Mô hình
-            </label>
-            <span style="font-size: 0.75rem; color: var(--primary); font-weight: 600;" id="ai-gen-model-badge">Google Gemini · gemini-4-hydrogen</span>
-          </div>
-          <select class="form-input" id="ai-gen-model-select" style="font-size: 0.875rem; padding: 0.45rem 0.65rem;">
-            <option value="gemini-4-hydrogen" selected>Gemini 4 Hydrogen</option>
-            <option value="gemini-4-neon">Gemini 4 Neon</option>
-            <option value="gemini-4-carbon">Gemini 4 Carbon</option>
-            <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-            <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
-            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro</option>
-            <option value="custom">Nhập mã mô hình…</option>
-          </select>
-          <div id="ai-gen-custom-model-box" style="display: none; margin-top: 0.4rem;">
-            <input type="text" class="form-input" id="ai-gen-custom-model-input" placeholder="Nhập tên mã mô hình, VD: gemini-4-hydrogen, deepseek-flash..." style="font-size: 0.85rem; padding: 0.45rem 0.65rem;">
-          </div>
-          <div style="margin-top: 0.5rem;">
-            <label class="form-label" for="ai-gen-thinking-level" style="font-weight: 600; font-size: 0.82rem; margin-bottom: 0.2rem;">Mức suy luận</label>
-            <select class="form-input" id="ai-gen-thinking-level" style="font-size: 0.85rem; padding: 0.45rem 0.65rem;">
-              <option value="low" selected>Thấp</option>
-              <option value="medium">Trung bình</option>
-              <option value="high">Cao</option>
-              <option value="xhigh">Tối đa</option>
-              <option value="minimal">Tối thiểu</option>
-              <option value="auto">Mặc định của mô hình</option>
-            </select>
-          </div>
-        </div>
+        <span id="ai-gen-provider-hint" aria-live="polite" style="font-size:0.875rem;color:var(--text-muted);overflow-wrap:anywhere"></span>
 
         <!-- Options -->
         <div style="background: var(--bg-muted); padding: 0.85rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
@@ -1745,24 +1624,6 @@ B. [Đáp án đúng]
             <input type="checkbox" id="ai-gen-explanation" checked style="width: 17px; height: 17px; accent-color: var(--primary);">
             <span>Kèm lời giải từng câu</span>
           </label>
-        </div>
-
-        <!-- API Key Field (if not saved) -->
-        <div id="ai-gen-key-container" style="display: none; background: var(--primary-light); padding: 0.85rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-            <label class="form-label" for="ai-gen-key-input" style="color: var(--primary); font-weight: 700; margin: 0;">
-              Khóa API
-            </label>
-            <span style="font-size: 0.78rem; font-weight: 600;">
-              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Khóa Gemini</a>
-              ·
-              <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">Khóa DeepSeek</a>
-            </span>
-          </div>
-          <input type="password" class="form-input" id="ai-gen-key-input" placeholder="Dán API Key (Google Gemini hoặc DeepSeek) tại đây...">
-          <small style="color: var(--text-muted); font-size: 0.78rem; display: block; margin-top: 0.35rem;">
-            Khóa lưu trên trình duyệt này. Trộn đề từ thư viện không cần khóa.
-          </small>
         </div>
 
         <!-- Progress Indicator -->
@@ -1775,7 +1636,7 @@ B. [Đáp án đúng]
 
       <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
         <button type="button" class="btn btn-secondary" id="btn-cancel-ai-generator">Hủy</button>
-        <button type="button" class="btn btn-secondary" id="btn-submit-ai-offline" title="Trộn các câu hỏi từ thư viện của bạn theo chủ đề, không cần khóa API">
+        <button type="button" class="btn btn-secondary" id="btn-submit-ai-offline" title="Trộn các câu hỏi từ thư viện theo chủ đề">
           Trộn từ thư viện
         </button>
         <button type="button" class="btn btn-primary" id="btn-submit-ai-generator">
@@ -2293,7 +2154,7 @@ B. [Đáp án đúng]
         <label class="office-check"><input type="checkbox" id="office-enabled"> Cho tài khoản đã đăng nhập dùng AI chung</label>
         <p id="office-enable-note"></p>
         <label class="office-check"><input type="checkbox" id="office-chat"> Hiện trợ lý cho tài khoản đã đăng nhập</label>
-        <p>Trợ lý chỉ hướng dẫn thao tác trên web. Khách chưa đăng nhập luôn có thể tra cứu trên máy.</p>
+        <p>Trợ lý dùng AI chung để hỗ trợ thao tác và giải đáp về đề. Khách vẫn có thể tra cứu hướng dẫn trên máy.</p>
         <div class="office-row">
           <label>Lượt mỗi người/ngày<input class="form-input" type="number" min="1" max="100" id="office-personal" required></label>
           <label>Lượt toàn web/ngày<input class="form-input" type="number" min="1" max="1000" id="office-total" required></label>
@@ -2307,42 +2168,51 @@ B. [Đáp án đúng]
   </dialog>
   <dialog class="pdc-office" id="help-chat" aria-labelledby="help-title">
     <div class="office-head">
-      <div><span class="office-eyebrow">Hướng dẫn sử dụng</span><h2 id="help-title">Trợ lý PDC Quiz</h2></div>
-      <button class="icon-control" id="help-close" aria-label="Đóng trợ lý">×</button>
+      <div><span class="office-eyebrow" id="help-label">Hướng dẫn nhanh</span><h2 id="help-title">Trợ lý PDC Quiz</h2></div>
+      <button type="button" class="icon-control" id="help-new" aria-label="Trò chuyện mới" title="Trò chuyện mới"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-9M17 3l4 4-10 10H7v-4Z"/></svg></button>
+      <button type="button" class="icon-control" id="help-close" aria-label="Đóng trợ lý" title="Đóng và xóa trò chuyện">×</button>
     </div>
-    <p id="help-mode"></p>
     <div id="help-messages" role="log" aria-label="Cuộc trò chuyện" aria-live="polite"></div>
-    <div id="help-examples" class="office-row"></div>
-    <form id="help-form" class="office-row" autocomplete="off">
-      <label><span class="office-eyebrow">Hỏi về PDC Quiz</span><input id="help-question" class="form-input" placeholder="Làm sao chia sẻ đề?" maxlength="400" required></label>
-      <button type="submit" class="btn btn-primary">Gửi</button>
+    <div id="help-examples" class="office-row" aria-label="Hướng dẫn miễn phí"></div>
+    <form id="help-form" autocomplete="off">
+      <div id="help-files"></div>
+      <div id="help-compose">
+        <input id="help-input" type="file" multiple hidden>
+        <button type="button" class="icon-control" id="help-attach" aria-label="Đính kèm tệp" title="Đính kèm tệp"><svg class="glyph" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        <textarea id="help-question" aria-label="Hỏi trợ lý PDC Quiz" rows="1" placeholder="Hỏi về đề hoặc cách dùng web…" maxlength="3000" required></textarea>
+        <button type="submit" id="help-send" class="btn btn-primary" aria-label="Gửi" title="Gửi"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+        <button type="button" id="help-stop" class="btn btn-secondary" hidden>Dừng</button>
+      </div>
     </form>
     <p id="help-status" role="status"></p>
+    <p id="help-mode"></p>
   </dialog>
   <!-- scripts:start -->
-  <script src="src/core.js?v=4.13.0"></script>
-  <script src="src/sync-schema.js?v=4.13.0"></script>
-  <script src="src/catalog.js?v=4.13.0"></script>
-  <script src="src/access.js?v=4.13.0"></script>
-  <script src="src/cloud.js?v=4.13.0"></script>
-  <script src="src/storage.js?v=4.13.0"></script>
-  <script src="src/parser.js?v=4.13.0"></script>
-  <script src="src/creator.js?v=4.13.0"></script>
-  <script src="src/ai.js?v=4.13.0"></script>
-  <script src="src/import.js?v=4.13.0"></script>
-  <script src="src/runner.js?v=4.13.0"></script>
-  <script src="src/results.js?v=4.13.0"></script>
-  <script src="src/export.js?v=4.13.0"></script>
-  <script src="src/platform.js?v=4.13.0"></script>
-  <script src="src/optics.js?v=4.13.0"></script>
-  <script src="src/motion.js?v=4.13.0"></script>
-  <script src="src/app.js?v=4.13.0"></script>
-  <script src="src/review.js?v=4.13.0"></script>
-  <script src="src/generator.js?v=4.13.0"></script>
-  <script src="src/interactions.js?v=4.13.0"></script>
-  <script src="src/share.js?v=4.13.0"></script>
-  <script src="src/guide.js?v=4.13.0"></script>
-  <script src="src/office.js?v=4.13.0"></script>
+  <script src="src/core.js?v=4.14.0"></script>
+  <script src="src/sync-schema.js?v=4.14.0"></script>
+  <script src="src/catalog.js?v=4.14.0"></script>
+  <script src="src/access.js?v=4.14.0"></script>
+  <script src="src/cloud.js?v=4.14.0"></script>
+  <script src="src/storage.js?v=4.14.0"></script>
+  <script src="src/parser.js?v=4.14.0"></script>
+  <script src="src/creator.js?v=4.14.0"></script>
+  <script src="src/ai.js?v=4.14.0"></script>
+  <script src="src/import.js?v=4.14.0"></script>
+  <script src="src/runner.js?v=4.14.0"></script>
+  <script src="src/results.js?v=4.14.0"></script>
+  <script src="src/export.js?v=4.14.0"></script>
+  <script src="src/platform.js?v=4.14.0"></script>
+  <script src="src/optics.js?v=4.14.0"></script>
+  <script src="src/motion.js?v=4.14.0"></script>
+  <script src="src/app.js?v=4.14.0"></script>
+  <script src="src/review.js?v=4.14.0"></script>
+  <script src="src/generator.js?v=4.14.0"></script>
+  <script src="src/interactions.js?v=4.14.0"></script>
+  <script src="src/share.js?v=4.14.0"></script>
+  <script src="src/guide.js?v=4.14.0"></script>
+  <script src="src/chat-files.js?v=4.14.0"></script>
+  <script src="src/chat.js?v=4.14.0"></script>
+  <script src="src/office.js?v=4.14.0"></script>
   <!-- scripts:end -->
 </body>
 </html>

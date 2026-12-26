@@ -8,10 +8,11 @@ function tests() {
     ["--test", "tests/pdcquiz.test.js", "tests/release.test.js"],
     ["tests/cloud.cjs"],
     ["tests/providers.cjs"],
+    ["tests/gemini.test.js"],
+    ["tests/deepseek.test.js"],
     ["tests/shared-client.cjs"],
     ["tests/management.cjs"],
-    ["tests/gemini.test.js"],
-    ["tests/deepseek.test.js"]
+    ["tests/chat.cjs"]
   ]) {
     const result = spawnSync(process.execPath, args, { cwd: root, stdio: "inherit" });
     if (result.error) throw result.error;

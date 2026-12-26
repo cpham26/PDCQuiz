@@ -125,20 +125,23 @@ async function checkInteractions(page) {
       FileReader.prototype.readAsText = read;
     }
 
-    const oldRequest = window.executeSingleGeminiRequest;
+    const oldRequest = window.askSharedAi;
+    const shared = Object.getOwnPropertyDescriptor(QuizCloud,"shared");
     let respond;
     try {
-      window.executeSingleGeminiRequest = () => new Promise(resolve => { respond = resolve; });
+      Object.defineProperty(QuizCloud,"shared",{value:{provider:"gemini",label:"Google Gemini",model:"mock",revision:"r",perUser:5},configurable:true});
+      window.askSharedAi = () => new Promise(resolve => { respond = resolve; });
       openAiGeneratorModal();
       element("#ai-gen-topic").value = "Toán";
-      element("#ai-gen-key-input").value = "local-test";
+      check(!element("#ai-gen-key-input"), "No personal API key");
       const request = handleGenerateExamWithAi();
       closeAiGeneratorModal();
       respond("Câu 1. 2+2?\n*A. 4\nB. 5");
       await request;
       check(input.value === "Nội dung mới" && !element("#btn-submit-ai-generator").disabled, "Cancelled generation");
     } finally {
-      window.executeSingleGeminiRequest = oldRequest;
+      window.askSharedAi = oldRequest;
+      Object.defineProperty(QuizCloud,"shared",shared);
     }
     return verified;
   });

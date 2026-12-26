@@ -112,8 +112,8 @@
 
 .modal-body > * { flex-shrink: 0; min-width: 0; }
 .modal-dialog .form-label,
-.modal-body :is(#mistake-vault-content, #ai-gen-key-container) > :first-child,
-.modal-body :is(div:has(> #ai-gen-model-badge), div:has(> #share-copy-status-text), div:has(> #btn-clear-test-history)) {
+.modal-body #mistake-vault-content > :first-child,
+.modal-body :is(div:has(> #share-copy-status-text), div:has(> #btn-clear-test-history)) {
   flex-wrap: wrap;
   gap: 6px 10px;
 }
@@ -151,7 +151,7 @@
 .modal-body #ai-gen-topic { min-height: 86px; }
 .modal-body #input-share-quiz-url { flex: 1 1 0; }
 .modal-body #btn-native-share-quiz { white-space: normal; line-height: 1.3; height: auto; }
-.modal-body :is(#btn-test-gemini-key, #btn-copy-share-quiz-url) { flex: none; height: var(--btn-h); }
+.modal-body #btn-copy-share-quiz-url { flex: none; height: var(--btn-h); }
 
 .modal-dialog .modal-footer { flex-wrap: wrap; align-items: center; }
 .modal-dialog .modal-footer > div { display: contents !important; }
@@ -189,7 +189,7 @@
   box-shadow: 0 4px 12px var(--danger-light);
 }
 
-:is(#btn-submit-ai-offline, #btn-received-start-practice, #ai-gen-key-container) {
+:is(#btn-submit-ai-offline, #btn-received-start-practice) {
   color: var(--primary) !important;
   background: var(--primary-light) !important;
   border: 1px solid var(--dialog-outline) !important;
@@ -356,36 +356,10 @@
 
 #modal-ai-generator .ai-gen-suggestion:hover { background: var(--primary-light); color: var(--primary); }
 
-/* Keep the prompt, provider options and API key together on laptop screens. */
 @media (min-width: 750px) {
-  #modal-ai-generator .modal-body {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: max-content;
-    align-items: end;
-    align-content: start;
-    column-gap: 14px !important;
-  }
-  #modal-ai-generator .modal-body > * { grid-column: 1 / -1; margin-top: 0 !important; }
-  #modal-ai-generator .modal-body > div:has(#ai-gen-count) { grid-column: span 2; }
-  #modal-ai-generator .modal-body > div:has(#ai-gen-provider-select) { grid-column: span 1; }
-  #modal-ai-generator .form-group:has(> #ai-gen-model-select) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 14px;
-  }
-  #modal-ai-generator :is(.form-label, div:has(> #ai-gen-model-badge)) { margin: 0 !important; font-size: .875rem !important; }
+  #modal-ai-generator .modal-body > * { margin-top: 0 !important; }
+  #modal-ai-generator .form-label { margin: 0 !important; font-size: .875rem !important; }
   #modal-ai-generator select { height: var(--btn-h); }
-  #modal-ai-generator div:has(> #ai-gen-thinking-level) {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    margin-top: 0 !important;
-    gap: 6px;
-  }
-  #ai-gen-custom-model-box { grid-column: 1 / -1; }
 }
 #ai-tutor-modal-body .review-item { padding: 16px !important; box-shadow: var(--glass-specular) !important; border-color: var(--border-subtle) !important; }
 #ai-tutor-modal-body .review-item > h4 + div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)) !important; }
@@ -599,7 +573,7 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
   .modal-dialog :is(input.form-input, textarea.form-textarea, select) { font-size: 16px !important; }
   #modal-ai-generator div:has(> .ai-gen-suggestion) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #modal-ai-generator .ai-gen-suggestion { padding-inline: 4px; font-size: .73rem; }
-  .modal-dialog #btn-test-gemini-key, .modal-dialog #btn-copy-share-quiz-url { padding-inline: 10px !important; font-size: .785rem; }
+  .modal-dialog #btn-copy-share-quiz-url { padding-inline: 10px !important; font-size: .785rem; }
   #modal-analytics .analytics-history-row > div:last-child { min-width: 55px !important; }
   #modal-analytics .analytics-history-row strong { white-space: normal !important; }
   .modal-dialog #share-modal-quiz-stats { gap: 8px !important; flex-wrap: wrap; }

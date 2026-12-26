@@ -1,7 +1,6 @@
 const QuizOffice = (() => {
   const el = id => document.getElementById(id);
   const office = id => el("office-"+id);
-  const help = id => el("help-"+id);
   const messages = {
     400:"Kiểm tra lại các ô. Không đưa khóa API hoặc liên kết vào thông báo.",
     401:"Phiên đã hết. Hãy đăng nhập lại.",
@@ -18,7 +17,7 @@ const QuizOffice = (() => {
     upstream:"Không đọc được phản hồi của nhà cung cấp. Hãy kiểm tra dịch vụ và mô hình."
   };
   const message = code => messages[code] || "Dịch vụ tạm thời không khả dụng. Hãy thử lại sau.";
-  let settings, pending=false, generation=0, waiting, linked=false, chatRevision;
+  let settings, pending=false, generation=0, linked=false;
   const tabs = () => document.querySelectorAll("[data-office]");
   function tab(name) {
     for (const btn of tabs()) {
@@ -122,66 +121,12 @@ const QuizOffice = (() => {
     office("open").hidden=office("account").hidden=!info.admin;
     office("notice").textContent=info.notice||"";
     office("notice").hidden=!info.notice;
-    help("menu").hidden=help("open").hidden=info.chat===false;
+    PdcChat.account(info);
     if (!info.admin && el("office").open) el("office").close();
-    if (help("chat").open) {
-      if (info.chat===false) help("chat").close();
-      else if (chatRevision!==info.shared?.revision) {
-        guideMode();
-        help("status").textContent="Cấu hình vừa thay đổi. Hãy kiểm tra nơi nhận câu hỏi trước khi gửi.";
-      }
-    }
     if (!linked && location.hash==="#quan-tri" && info.admin) {
       linked=true;
       setTimeout(()=>{if (!el("sync-panel").open && location.hash==="#quan-tri") open();},0);
     }
-  }
-  function line(text,user=false) {
-    const msg=document.createElement("p"),log=help("messages");
-    msg.className=user?"help-user":"help-reply";
-    msg.textContent=text;log.append(msg);
-    while (log.childElementCount>30) log.firstElementChild.remove();
-    log.scrollTop=log.scrollHeight;
-  }
-  function guideMode() {
-    const mode=QuizCloud.shared;
-    chatRevision=mode?.revision;
-    help("mode").textContent=mode?"Khi bấm Gửi, câu hỏi được gửi tới "+mode.label+" để tìm hướng dẫn và tính một lượt AI. Các nút gợi ý không tốn lượt.":"Đang dùng hướng dẫn có sẵn. Bạn chỉ cần nhập thao tác muốn tìm.";
-  }
-  function requestHelp() {
-    const query=help("question").value.trim();
-    if (!query || waiting) return;
-    if (PdcGuide.sensitive(query)) {
-      help("status").textContent="Hãy bỏ khóa, liên kết và thông tin cá nhân trước khi gửi.";
-      return;
-    }
-    help("question").value="";
-    line(query,true);
-    const matches=PdcGuide.matches(query);
-    const fallback="Mình chỉ hướng dẫn sử dụng PDC Quiz. Bạn có thể hỏi cách tải đề lên, đồng bộ hoặc chia sẻ đề.";
-    const shared=QuizCloud.shared;
-    if (!shared) {
-      line(PdcGuide.get(matches[0])?.answer || fallback);
-      help("status").textContent="";
-      return;
-    }
-    const ctl=waiting=new AbortController();
-    help("form").querySelector("button").disabled=true;
-    help("status").textContent="Đang tìm hướng dẫn…";
-    QuizCloud.ask("help",query,ctl.signal,shared.revision).then(id=>{
-      if (ctl.signal.aborted) return;
-      help("status").textContent="";
-      line(PdcGuide.get(id)?.answer || fallback);
-    }).catch(err=>{
-      if (ctl.signal.aborted) return;
-      help("status").textContent="Đang dùng hướng dẫn có sẵn. "+(Object.values(messages).includes(err.message)?err.message:"Chưa kết nối được với AI.");
-      line(PdcGuide.get(matches[0])?.answer || fallback);
-    }).finally(()=>{
-      if(waiting===ctl) {
-        waiting=null;help("form").querySelector("button").disabled=false;
-        help("question").focus();
-      }
-    });
   }
   function init() {
     if(!el("office")?.showModal) return;
@@ -228,31 +173,12 @@ const QuizOffice = (() => {
       work("adminSave",{change:"settings",enabled,perUser,total,chat:office("chat").checked,
         maxTokens:office("tokens").valueAsNumber,notice:office("announcement").value.trim()});
     };
-    const chat=help("chat");
-    help("open").onclick=()=>{
-      guideMode();
-      chat.showModal();
-      line("Bạn đang vướng ở bước nào trong PDC Quiz? Mình có thể hướng dẫn từng thao tác. Đừng gửi khóa API hay thông tin cá nhân.");
-      help("question").focus();
-    };
-    help("menu").onclick=()=>help("open").click();
-    help("close").onclick=()=>chat.close();
-    for(const dialog of [chat,el("office")])dialog.addEventListener("click",e=>{
+    PdcChat.init();
+    const dialog=el("office");
+    dialog.addEventListener("click",e=>{
       const box=dialog.getBoundingClientRect();
       if(e.target===dialog && (e.clientX<box.left || e.clientX>box.right || e.clientY<box.top || e.clientY>box.bottom)) dialog.close();
     });
-    chat.onclose=()=>{
-      waiting?.abort();waiting=null;
-      help("question").value="";help("messages").replaceChildren();
-      help("status").textContent="";help("form").querySelector("button").disabled=false;
-    };
-    for (const id of ["upload","share","sync","answers"]) {
-      const btn=document.createElement("button"),topic=PdcGuide.get(id);
-      btn.type="button";btn.className="btn btn-secondary";btn.textContent=topic.title;
-      btn.onclick=()=>{if(!waiting){line(topic.title,true);line(topic.answer);help("status").textContent="";}};
-      help("examples").append(btn);
-    }
-    help("form").onsubmit=e=>{e.preventDefault();requestHelp();};
   }
   document.addEventListener("DOMContentLoaded",init);
   return {account,message};

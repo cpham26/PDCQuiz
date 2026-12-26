@@ -1,6 +1,6 @@
 {
   "name": "pdcquiz",
-  "version": "4.13.0",
+  "version": "4.14.0",
   "description": "Nền tảng tạo đề thi, ôn tập trắc nghiệm thông minh, AI sinh đề theo yêu cầu, PWA ngoại tuyến",
   "scripts": {
     "start": "node tools/serve.cjs",

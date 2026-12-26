@@ -345,7 +345,6 @@ window.autoDetectAndLinkAnswers = autoDetectAndLinkAnswers;
 // Expose v3.7 functions to window
 window.isShortcutsEnabled = isShortcutsEnabled;
 window.setShortcutsEnabled = setShortcutsEnabled;
-window.openGeminiKeyModal = openGeminiKeyModal;
 window.removeOcrImage = removeOcrImage;
 window.runAiImageOcr = runAiImageOcr;
 window.setupAiImageOcr = setupAiImageOcr;

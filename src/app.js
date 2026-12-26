@@ -201,126 +201,12 @@ document.addEventListener("DOMContentLoaded", () => {
     btnFixSpellingManualAll.addEventListener("click", fixSpellingManualQuestionsAll);
   }
 
-  // Cấu hình mô hình AI
-  const providerSelect = document.getElementById("select-ai-provider");
-  const selectModel = document.getElementById("select-gemini-model");
-  const modelBadge = document.getElementById("gemini-model-badge-info");
-  const containerCustomModel = document.getElementById("container-custom-gemini-model");
-  const inputCustomModel = document.getElementById("input-custom-gemini-model");
-
-  if (selectModel) {
-    selectModel.addEventListener("change", () => {
-      const provider = getActiveAiProvider();
-      const defaultModel = getProviderDefaultModel(provider);
-      const val = selectModel.value;
-      if (val === "custom") {
-        if (containerCustomModel) containerCustomModel.style.display = "block";
-        if (inputCustomModel) {
-          const customVal = inputCustomModel.value.trim() || getSavedAiCustomModel(provider) || defaultModel;
-          inputCustomModel.value = customVal;
-          inputCustomModel.focus();
-          const active = setActiveModelForProvider(provider, customVal);
-          if (modelBadge) modelBadge.textContent = `Đang chọn: ${active}`;
-        }
-      } else {
-        if (containerCustomModel) containerCustomModel.style.display = "none";
-        const isExplicit = !!(val && val !== "auto");
-        const active = setActiveModelForProvider(provider, isExplicit ? val : defaultModel);
-        if (modelBadge) modelBadge.textContent = isExplicit ? `Đang chọn: ${active}` : `Mặc định: ${active}`;
-        if (isExplicit) showToast(`Đã chuyển sang mô hình ${getAiProviderLabel(provider)}: ${active}`, "info");
-      }
-    });
-  }
-
-  if (inputCustomModel) {
-    inputCustomModel.addEventListener("input", () => {
-      const customVal = inputCustomModel.value.trim();
-      if (!customVal) return;
-      const provider = getActiveAiProvider();
-      const active = setActiveModelForProvider(provider, customVal);
-      setSavedAiCustomModel(customVal, provider);
-      if (modelBadge) modelBadge.textContent = `Đang chọn: ${active}`;
-    });
-  }
-
-  // Điều khiển mức suy nghĩ (thinkingLevel) cho cả 2 modal AI, theo nhà cung cấp đang chọn
-  const selectThinking = document.getElementById("select-gemini-thinking");
-  const genThinkingSelect = document.getElementById("ai-gen-thinking-level");
-  refreshAiProviderUi(getActiveAiProvider());
-  const syncThinkingSelectors = (value, except) => {
-    [selectThinking, genThinkingSelect].forEach(sel => {
-      if (sel && sel !== except && Array.from(sel.options).some(o => o.value === value)) {
-        sel.value = value;
-      }
-    });
-  };
-  const handleThinkingChange = (sel) => {
-    if (!sel) return;
-    sel.addEventListener("change", () => {
-      const provider = getActiveAiProvider();
-      const saved = setSavedAiThinkingLevel(sel.value, provider);
-      syncThinkingSelectors(saved, sel);
-      showToast(`Đã đặt mức suy nghĩ AI (${getAiProviderLabel(provider)}): ${saved === "auto" ? "mặc định của mô hình" : saved}`, "info");
-    });
-  };
-  handleThinkingChange(selectThinking);
-  handleThinkingChange(genThinkingSelect);
-
-  // Modal AI & Handler
+  refreshAiProviderUi();
   const btnOpenGemini = document.getElementById("btn-open-gemini-modal");
   const modalGemini = document.getElementById("modal-ai-gemini");
-  const inputGeminiKey = document.getElementById("input-gemini-api-key");
-  const testResultDiv = document.getElementById("gemini-key-test-result");
-
-  const resetKeyTestResult = () => {
-    if (testResultDiv) {
-      testResultDiv.style.display = "none";
-      testResultDiv.innerHTML = "";
-    }
-  };
-
-  for (const input of [inputGeminiKey,document.getElementById("ai-gen-key-input")]) {
-    input?.addEventListener("input", () => {
-      markPersonalAiKey(input);
-      resetKeyTestResult();
-    });
-  }
-
-  const switchAiProvider = (newProvider, sourceKeyInput) => {
-    const previousProvider = shownAiProvider || getActiveAiProvider();
-    const targetProvider = newProvider === "shared" || newProvider === "deepseek" ? newProvider : "gemini";
-    if (targetProvider === previousProvider) {
-      refreshAiProviderUi(targetProvider);
-      return;
-    }
-    const typedKey = sourceKeyInput ? sourceKeyInput.value.trim() : "";
-    if (typedKey && previousProvider !== "shared") setSavedAiKey(typedKey, previousProvider);
-    cancelDraftTask();
-    const provider = setActiveAiProvider(targetProvider);
-    refreshAiProviderUi(provider);
-    resetKeyTestResult();
-    showToast(`Đã chuyển nhà cung cấp AI: ${getAiProviderLabel(provider)}`, "info");
-  };
-
-  if (providerSelect) {
-    providerSelect.value = getActiveAiProvider();
-    providerSelect.addEventListener("change", () => {
-      switchAiProvider(providerSelect.value, inputGeminiKey);
-    });
-  }
-
-  const genProviderSelect = document.getElementById("ai-gen-provider-select");
-  if (genProviderSelect) {
-    genProviderSelect.value = getActiveAiProvider();
-    genProviderSelect.addEventListener("change", () => {
-      switchAiProvider(genProviderSelect.value, document.getElementById("ai-gen-key-input"));
-    });
-  }
-
   if (btnOpenGemini && modalGemini) {
     btnOpenGemini.addEventListener("click", () => {
-      refreshAiProviderUi(getActiveAiProvider());
-      resetKeyTestResult();
+      refreshAiProviderUi();
       modalGemini.classList.add("open");
     });
   }
@@ -333,14 +219,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   btnCloseGemini?.addEventListener("click", closeEnhancer);
   btnCancelGemini?.addEventListener("click", closeEnhancer);
-
-  // Nút kiểm tra API Key
-  const btnTestKey = document.getElementById("btn-test-gemini-key");
-  if (btnTestKey) {
-    btnTestKey.addEventListener("click", () => {
-      testAiApiKey(inputGeminiKey ? inputGeminiKey.value : "");
-    });
-  }
 
   const btnUseOfflineAiModal = document.getElementById("btn-use-offline-ai-modal");
   if (btnUseOfflineAiModal) {
@@ -379,35 +257,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const beforeText = textarea.value;
-      const provider = getActiveAiProvider();
-      const key = provider === "shared" ? "" : inputGeminiKey?.value.trim() || "";
       const selectedTask = document.querySelector('input[name="ai-task"]:checked')?.value || "fix-spelling-only";
 
-      if (!key && provider !== "shared") {
-        if (selectedTask === "fix-spelling-only") {
-          showToast("Chưa có API Key! Hệ thống chuyển sang Sửa chính tả & OCR Offline siêu tốc...", "info");
-          const cleaned = fixSpellingAndFormattingKeepAnswers(textarea.value);
-          textarea.value = cleaned;
-          updateSmartParsePreview();
-          modalGemini.classList.remove("open");
-          showToast("✓ Đã sửa sạch toàn bộ lỗi chính tả & định dạng OCR mà không thay đổi bất kỳ đáp án nào!", "success");
-          return;
-        } else {
-          showToast("Bạn chưa nhập API Key! Hệ thống kích hoạt bộ lọc & rà soát AI Offline...", "warning");
-          const auditResult = offlineAuditAndFixExam(textarea.value);
-          textarea.value = auditResult.cleanedText;
-          updateSmartParsePreview();
-          modalGemini.classList.remove("open");
-          processAndShowAiAuditDiff(beforeText, auditResult.cleanedText);
-          return;
-        }
-      }
-      if (provider !== "shared") {
-        setSavedAiKey(key, provider);
-        if (selectThinking) setSavedAiThinkingLevel(selectThinking.value, provider);
-        const model = selectModel?.value === "custom" ? inputCustomModel?.value.trim() : selectModel?.value;
-        const activeModel = setActiveModelForProvider(provider, model || getProviderDefaultModel(provider));
-        if (modelBadge) modelBadge.textContent = `Đang chọn: ${activeModel}`;
+      if (!sharedAiConfig()) {
+        showToast(aiUnavailableMessage() + " Bạn vẫn có thể lọc ngoại tuyến.", "warning");
+        return;
       }
 
       const loadingEl = document.getElementById("ai-loading-indicator");
@@ -419,7 +273,7 @@ document.addEventListener("DOMContentLoaded", () => {
       btnExecuteGemini.disabled = true;
 
       try {
-        const enhancedText = await callGeminiAiEnhancer(textarea.value, key, selectedTask, task.signal);
+        const enhancedText = await enhanceQuizText(textarea.value, selectedTask, task.signal);
         if (!task.current()) return;
         textarea.value = enhancedText;
         updateSmartParsePreview();

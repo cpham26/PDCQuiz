@@ -32,6 +32,7 @@ const QuizCloud = (() => {
     closed = true;
     clearTimeout(expiry);
     session = null;
+    if (typeof PdcChat !== "undefined") PdcChat.reset();
     access?.avatar(null);
     document.documentElement.style.visibility = "hidden";
     if (active) { AppState.quizzes = []; records.clear(); }
@@ -231,10 +232,10 @@ const QuizCloud = (() => {
   function bind(info) {
     if (closed) return;
     if (session?.binding !== info.binding) access.avatar(info);
-    const changed = session?.shared?.revision !== info.shared?.revision;
+    const changed = session?.binding !== info.binding || session?.shared?.revision !== info.shared?.revision;
     session = info;
     if (typeof QuizOffice !== "undefined") QuizOffice.account(info);
-    if (changed) refreshAiProviderUi(getActiveAiProvider());
+    if (changed) refreshAiProviderUi();
     schedule();
     el("open").textContent = "Tài khoản và đồng bộ";
     el("open").hidden = false;
@@ -452,7 +453,7 @@ const QuizCloud = (() => {
     },
     async ask(kind,parts,signal,revision) {
       if (!session?.shared || session.shared.revision !== revision) throw new Error("Hãy tải lại trang để cập nhật cấu hình AI.");
-      const body = kind==="help" ? {question:parts} : {parts};
+      const body = kind==="chat" ? {conversation:parts} : {parts};
       try {
         const controller = new AbortController();
         const cancel = () => controller.abort();
@@ -462,9 +463,12 @@ const QuizCloud = (() => {
         let data;
         try { data = await send("aiRun",{kind,revision,...body},controller.signal); }
         finally { clearTimeout(timer); signal?.removeEventListener("abort",cancel); }
+        if (["credentials","model","unsupported"].includes(data.failure))
+          throw new Error("AI chung chưa sẵn sàng. Hãy báo quản trị viên kiểm tra cấu hình.");
         if (data.failure) throw new Error(QuizOffice.message(data.failure));
-        return kind==="help" ? data.article : data.text;
+        return data.text;
       } catch(error) {
+        if (error.status===400) throw new Error("Hãy kiểm tra nội dung, định dạng tệp và bỏ thông tin xác thực trước khi gửi.");
         if (error.status) throw new Error(QuizOffice.message(error.status));
         throw error;
       }

@@ -1,5 +1,5 @@
 // Approved help articles are shared by the offline guide and the server.
-// A model may select one of these articles. It never writes user-facing chat text.
+// The chat uses these articles as the source of product instructions.
 const PdcGuide = (() => {
   const topics = [
     ["upload","Tải đề lên","tải đề|nhập đề|đưa đề|upload|tải file|đọc file|tạo từ file|docx|pdf|file word|định dạng|tệp đề",
@@ -19,9 +19,11 @@ const PdcGuide = (() => {
     ["word","In hoặc xuất Word","in đề|in bài|xuất word|xuất pdf|lưu pdf|trộn mã|in file|in ra",
       "Mở … trên thẻ đề trong Thư viện. Chọn Xuất Word để tải tệp Word hoặc In hoặc lưu PDF để mở hộp thoại in. Muốn tạo nhiều mã đề, chọn Trộn mã đề."],
     ["create","Tạo đề bằng AI","tạo bằng ai|tạo đề bằng ai|sinh đề|tạo đề tự động|nhờ ai|tạo đề ai|tạo câu hỏi bằng ai|soạn đề bằng ai",
-      "Trong Thư viện, chọn Tạo bằng AI. Nhập chủ đề, chọn số câu và độ khó. Kiểm tra nhà cung cấp đang chọn trước khi bấm Tạo đề. Đọc lại câu hỏi, đáp án và lời giải trước khi lưu."],
+      "Đăng nhập rồi chọn Tạo bằng AI trong Thư viện. Nhập chủ đề, chọn số câu và độ khó. Bấm Tạo đề. Đọc lại câu hỏi, đáp án và lời giải trước khi lưu."],
     ["ai","Cấu hình AI và hạn mức","api|ai chung|mô hình|model|hạn mức|nhà cung cấp|khóa ai|key|lượt ai|trợ lý|chatbot",
-      "AI dùng chung cần đăng nhập và quản trị viên bật dịch vụ. Các tính năng AI chung dùng chung hạn mức trong ngày, tính lại lúc 7 giờ sáng giờ Việt Nam. Khi dùng khóa cá nhân, hãy chọn đúng nhà cung cấp trong phần cấu hình AI. Đừng gửi khóa vào khung chat."],
+      "Đăng nhập để dùng AI khi quản trị viên đã bật dịch vụ. Các tính năng AI dùng chung hạn mức, tính lại lúc 7 giờ sáng giờ Việt Nam. Chỉ quản trị viên có thể cấu hình AI trong trang Quản trị. Đừng gửi khóa vào khung chat."],
+    ["attach","Gửi tệp cho trợ lý","đính kèm|gửi tệp|gửi file|gửi ảnh|gửi tài liệu",
+      "Khi AI đã bật, mở Trợ lý PDC Quiz và bấm dấu cộng để chọn tệp. Chọn phần cần hỏi nếu tệp dài. Nhập câu hỏi rồi bấm Gửi. Mỗi lượt sẽ gửi lại phần tệp đang đính kèm. Gỡ tệp bằng dấu × hoặc bắt đầu cuộc trò chuyện mới để xóa cả ngữ cảnh."],
     ["practice","Ôn tập và thi thử","ôn tập|thi thử|làm bài|bắt đầu thi|đảo câu|đảo đáp án|trộn câu|thời gian|đếm giờ|xáo trộn",
       "Trên thẻ đề, chọn Ôn tập để xem phản hồi sau từng câu hoặc Thi thử để làm bài có giới hạn thời gian. Trước khi bắt đầu, bạn có thể chọn số câu và bật đảo thứ tự câu hỏi hoặc phương án."],
     ["review","Ôn lại câu sai","câu sai|làm sai|thống kê|kết quả|điểm số|lịch sử|xem lại",
@@ -43,6 +45,7 @@ const PdcGuide = (() => {
     }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score).map(r=>r.id);
   }
   const sensitive = text => /(?:\b(?:sk-|AIza|Bearer\s|eyJ)[A-Za-z\d._-]{4,}|@|(?:mật khẩu|api key|otp)\s*[:=]|https?:\/\/)/i.test(text);
-  return { topics, matches, sensitive, get:id=>topics.find(t=>t.id===id) };
+  const secret = text => /(?:\b(?:sk-|AIza|Bearer\s|eyJ)[A-Za-z\d._-]{5,}|(?:mật khẩu|password|api[ _-]?key|otp|access[ _-]?token)["']?\s*[:=]\s*["']?[^\s"']{3,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/i.test(text);
+  return { topics, matches, sensitive, secret, get:id=>topics.find(t=>t.id===id) };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PdcGuide;

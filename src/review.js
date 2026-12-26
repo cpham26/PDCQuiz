@@ -29,11 +29,9 @@ async function openAiTutorForWrongQuestions() {
   tutorRequest?.abort();
   const session = AppState.session;
   modal.classList.add("open");
-  const activeProvider = getActiveAiProvider();
-  const savedKey = getSavedAiKey(activeProvider);
-  const modelName = getSavedAiModel(activeProvider);
-  const online = activeProvider === "shared" || !!savedKey;
-  if (modelBadge) modelBadge.textContent = online ? `${getAiProviderLabel(activeProvider)} · ${modelName}` : "Lời giải có sẵn";
+  const route = aiRoute("tutor");
+  if (modelBadge) modelBadge.textContent = route.config.revision
+    ? route.config.label + " · " + route.config.model : "Lời giải có sẵn";
 
   modalBody.innerHTML = `
     <div style="text-align: center; padding: 2.5rem 1rem;">
@@ -43,7 +41,7 @@ async function openAiTutorForWrongQuestions() {
     </div>
   `;
 
-  if (online) {
+  if (route.config.revision) {
     const controller = new AbortController();
     tutorRequest = controller;
     const current = () => tutorRequest === controller && session === AppState.session && modal.classList.contains("open");
@@ -71,7 +69,7 @@ Học sinh vừa làm sai các câu hỏi sau trong bài thi. Hãy phân tích t
 DỮ LIỆU CÂU SAI:
 ${questionsPrompt}`;
 
-      const aiResponse = await callGeminiAiEnhancer(tutorPrompt, savedKey, "tutor-custom", controller.signal);
+      const aiResponse = await askSharedAi(route, [{text:tutorPrompt}], controller.signal);
       if (!current()) return;
       renderAiTutorAnalysis(wrongItems, aiResponse);
       return;
@@ -136,8 +134,7 @@ function renderAiTutorLocalAnalysis(wrongItems) {
 
   modalBody.innerHTML = `
     <div style="background: var(--primary-light); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
-      <span>Đang hiển thị lời giải cho các câu làm sai. Nhập API Key để nhận thêm phân tích từ AI.</span>
-      <button class="btn btn-ai btn-sm" onclick="document.getElementById('modal-ai-tutor').classList.remove('open'); document.getElementById('modal-ai-gemini').classList.add('open');">Nhập Key</button>
+      <span>Đang hiển thị lời giải có sẵn. ${sharedAiConfig() ? "" : aiUnavailableMessage()}</span>
     </div>
   ` + wrongItems.map(item => {
     const q = item.q;
@@ -169,7 +166,7 @@ function renderAiTutorLocalAnalysis(wrongItems) {
           </div>
         ` : `
           <div style="background: var(--bg-muted); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; color: var(--text-muted);">
-<em>Chưa có sẵn lời giải thích cho câu hỏi này. Hãy bấm "Nhập Key" để AI phân tích chi tiết.</em>
+<em>Đề chưa có lời giải cho câu này.</em>
           </div>
         `}
       </div>
@@ -200,8 +197,6 @@ window.closeImageZoom = closeImageZoom;
 window.saveCurrentQuiz = saveCurrentQuiz;
 window.deleteAllQuizzes = deleteAllQuizzes;
 window.clearSmartTextInput = clearSmartTextInput;
-window.testGeminiApiKey = testGeminiApiKey;
-window.testAiApiKey = testAiApiKey;
 window.openAiTutorForWrongQuestions = openAiTutorForWrongQuestions;
 
 // =============================================================================
@@ -688,51 +683,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
-
-  const genModelSelect = document.getElementById("ai-gen-model-select");
-  const genCustomBox = document.getElementById("ai-gen-custom-model-box");
-  const genCustomInput = document.getElementById("ai-gen-custom-model-input");
-  if (genModelSelect) {
-    genModelSelect.addEventListener("change", () => {
-      const provider = getActiveAiProvider();
-      const defaultModel = getProviderDefaultModel(provider);
-      const val = genModelSelect.value;
-      if (val === "custom") {
-        if (genCustomBox) genCustomBox.style.display = "block";
-        if (genCustomInput) {
-          genCustomInput.focus();
-          const customVal = genCustomInput.value.trim() || getSavedAiCustomModel(provider) || defaultModel;
-          genCustomInput.value = customVal;
-          const active = setActiveModelForProvider(provider, customVal);
-          const genBadge = document.getElementById("ai-gen-model-badge");
-          if (genBadge) genBadge.textContent = `${getAiProviderLabel(provider)} · ${active}`;
-        }
-      } else {
-        if (genCustomBox) genCustomBox.style.display = "none";
-        const active = setActiveModelForProvider(provider, val || defaultModel);
-        const genBadge = document.getElementById("ai-gen-model-badge");
-        if (genBadge) genBadge.textContent = `${getAiProviderLabel(provider)} · ${active}`;
-        const selectMainModel = document.getElementById("select-gemini-model");
-        if (selectMainModel && Array.from(selectMainModel.options).some(o => o.value === active)) {
-          selectMainModel.value = active;
-          const mainBadge = document.getElementById("gemini-model-badge-info");
-          if (mainBadge) mainBadge.textContent = `Đang chọn: ${active}`;
-        }
-      }
-    });
-  }
-  if (genCustomInput) {
-    genCustomInput.addEventListener("input", () => {
-      const customVal = genCustomInput.value.trim();
-      if (customVal) {
-        const provider = getActiveAiProvider();
-        const active = setActiveModelForProvider(provider, customVal);
-        setSavedAiCustomModel(customVal, provider);
-        const genBadge = document.getElementById("ai-gen-model-badge");
-        if (genBadge) genBadge.textContent = `${getAiProviderLabel(provider)} · ${active}`;
-      }
-    });
-  }
 
   const modalAiGen = document.getElementById("modal-ai-generator");
   if (modalAiGen) {

@@ -1,5 +1,11 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.14.0
+
+- Trợ lý PDC Quiz hỗ trợ hỏi đáp nhiều lượt về cách dùng ứng dụng, soạn đề, kiểm tra và giải thích câu hỏi. Có thể đính kèm tài liệu và ảnh khi mô hình hỗ trợ.
+- Tất cả tính năng AI dùng chung cấu hình và hạn mức do quản trị viên đặt. Bỏ phần nhập khóa và chọn mô hình cá nhân. Khóa cũ có thể còn trong trình duyệt nhưng ứng dụng không đọc, dùng hoặc gửi đi.
+- Tra cứu hướng dẫn trên máy vẫn miễn phí khi chưa đăng nhập hoặc mất mạng. Đóng trợ lý hoặc bắt đầu cuộc trò chuyện mới sẽ xóa hội thoại khỏi bộ nhớ của trang.
+
 ## 4.13.0
 
 - Thêm trang Quản trị cho tài khoản Google được chỉ định. Chọn nhà cung cấp, thay hoặc xóa khóa API, chọn mô hình, đặt giới hạn lượt và xem thống kê trong ngày.

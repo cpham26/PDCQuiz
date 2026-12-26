@@ -1,4 +1,4 @@
-# PDC Quiz v4.13.0
+# PDC Quiz v4.14.0
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -6,7 +6,7 @@
 
 PDC Quiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PDF, luyện tập và theo dõi kết quả ngay trong trình duyệt. Ứng dụng dùng HTML, CSS và JavaScript thuần. Thư viện đề và lịch sử làm bài được lưu trên thiết bị.
 
-**Chuyển thư viện sang tên miền mới** bằng cách mở [trang cũ](https://web-thi-trac-nghiem-omega.vercel.app/) trong trình duyệt đã lưu đề, chọn **… → Sao lưu thư viện**, rồi chọn **… → Khôi phục từ JSON** trên [trang mới](https://pdcquiz.vercel.app/). Tệp JSON chỉ chứa thư viện đề. Lịch sử, ghi chú, cài đặt và khóa API vẫn ở trình duyệt trên tên miền cũ.
+**Chuyển thư viện sang tên miền mới** bằng cách mở [trang cũ](https://web-thi-trac-nghiem-omega.vercel.app/) trong trình duyệt đã lưu đề, chọn **… → Sao lưu thư viện**, rồi chọn **… → Khôi phục từ JSON** trên [trang mới](https://pdcquiz.vercel.app/). Tệp JSON chỉ chứa thư viện đề. Lịch sử, ghi chú và cài đặt vẫn ở trình duyệt trên tên miền cũ.
 
 ![Thư viện PDC Quiz với dữ liệu minh họa](docs/images/library.png)
 
@@ -41,11 +41,13 @@ Dùng trình duyệt hiện đại có JavaScript và bộ nhớ trang web. Bạ
 
 ## Vị trí lưu dữ liệu
 
-Trình duyệt lưu từng đề và từng mục sổ câu sai trong IndexedDB. Lịch sử, ghi chú, tùy chọn và khóa AI vẫn nằm trong `localStorage` theo từng địa chỉ. Cache Storage giữ các tệp cần để chạy PWA. Thư mục dự án không chứa dữ liệu học tập. Hãy mở lại cùng trình duyệt, giao thức, tên miền và cổng. Với tệp mở trực tiếp, đổi đường dẫn có thể khiến trình duyệt dùng vùng lưu trữ khác.
+Trình duyệt lưu từng đề và từng mục sổ câu sai trong IndexedDB. Lịch sử, ghi chú và tùy chọn vẫn nằm trong `localStorage` theo từng địa chỉ. Cache Storage giữ các tệp cần để chạy PWA. Thư mục dự án không chứa dữ liệu học tập. Hãy mở lại cùng trình duyệt, giao thức, tên miền và cổng. Với tệp mở trực tiếp, đổi đường dẫn có thể khiến trình duyệt dùng vùng lưu trữ khác.
 
 Khi mở trực tiếp bằng `file://`, trình duyệt có thể tách dữ liệu theo đường dẫn. Hãy sao lưu thư viện trước khi di chuyển tệp. Cập nhật PWA trên cùng địa chỉ để giữ thư viện và lịch sử.
 
-Từ bản 4.4.4, PDC Quiz tự chuyển dữ liệu cũ trên cùng địa chỉ. Trước khi đổi máy hoặc xóa dữ liệu trang, hãy xuất thư viện đề thành JSON. Bản sao lưu JSON cũ vẫn dùng được. AI trực tuyến cần mạng. Khi ngoại tuyến, công thức có thể hiện dạng văn bản.
+Từ bản 4.4.4, PDC Quiz tự chuyển dữ liệu cũ trên cùng địa chỉ. Trước khi đổi máy hoặc xóa dữ liệu trang, hãy xuất thư viện đề thành JSON. Bản sao lưu JSON cũ vẫn dùng được. Khi ngoại tuyến, công thức có thể hiện dạng văn bản.
+
+Nếu từng lưu khóa API cá nhân, khóa đó có thể vẫn còn trong trình duyệt. Từ bản 4.14.0, PDC Quiz không đọc, dùng hoặc gửi khóa cá nhân.
 
 Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ ba đề mẫu còn nguyên nội dung. Các đề đã chỉnh sửa vẫn được giữ lại.
 
@@ -63,9 +65,9 @@ Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ
 
 **Trộn từ thư viện** dùng các câu hợp lệ trong đề đã lưu và hoạt động ngoại tuyến. Để trống chủ đề nếu muốn chọn từ tất cả các môn.
 
-**Tạo đề bằng AI** cho phép nhập chủ đề. Khi dùng Google Gemini hoặc DeepSeek, bạn có thể chọn mô hình và kiểm tra khóa API riêng của từng nhà cung cấp. Với đề nhập sẵn, bạn có thể xem lại và hoàn tác từng câu đã được bộ lọc sửa.
+**AI dùng chung** hỗ trợ tạo đề theo chủ đề, rà soát câu hỏi, đọc ảnh và giải thích câu sai. Tất cả tính năng AI dùng [cấu hình do quản trị viên đặt](docs/management.md), cần đăng nhập, có kết nối mạng và còn lượt sử dụng. Với đề nhập sẵn, bạn có thể xem lại và hoàn tác từng câu đã được bộ lọc sửa.
 
-**Trợ lý PDC Quiz** nằm dưới thư viện và trong menu … bên cạnh ô tìm kiếm. Chọn một câu gợi ý để xem hướng dẫn ngay trên máy. Xem [quản trị và AI dùng chung](docs/management.md) để cấu hình cho tài khoản đã đăng nhập.
+**Trợ lý PDC Quiz** nằm dưới danh sách đề và trong menu **…** cạnh ô tìm kiếm. Khi quản trị viên bật tính năng trò chuyện, bạn có thể đính kèm tài liệu và hỏi tiếp về cùng một đề. Trợ lý không tự sửa hoặc công khai đề. Bạn vẫn có thể tra cứu hướng dẫn miễn phí trên máy khi chưa đăng nhập hoặc mất mạng. Xem [cách gửi tài liệu và phạm vi dữ liệu được gửi](docs/usage.md#trợ-lý-pdc-quiz).
 
 ## Làm bài và xem kết quả
 

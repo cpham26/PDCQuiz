@@ -4,9 +4,7 @@ function migratePdcQuizStorage(storage) {
   const suffixes = new Set([
     "theme_v3", "appearance_v1", "quizzes_v3", "samples_removed_v1", "history_v1",
     "mistake_vault_v3", "question_notes", "survival_highscores", "auto_advance",
-    "sound_enabled", "shortcuts_enabled", "ai_provider", "gemini_model_default_v421",
-    "gemini_api_key", "active_gemini_model", "custom_gemini_model", "gemini_thinking_level",
-    "deepseek_api_key", "deepseek_model", "deepseek_custom_model", "deepseek_thinking_level"
+    "sound_enabled", "shortcuts_enabled"
   ]);
   // Collect dated recovery copies before changing the storage index.
   for (let i = 0; i < storage.length; i++) {

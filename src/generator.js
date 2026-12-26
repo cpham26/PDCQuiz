@@ -6,8 +6,7 @@ function openAiGeneratorModal() {
   if (!modal) return;
   modal.classList.add("open");
 
-  const provider = getActiveAiProvider();
-  refreshAiProviderUi(provider);
+  refreshAiProviderUi();
 
   const progressBox = document.getElementById("ai-gen-progress-box");
   if (progressBox) progressBox.style.display = "none";
@@ -167,13 +166,12 @@ function handleGenerateExamOffline() {
   }
 }
 
-// Xử lý tạo đề thi bằng AI Google Gemini
+// Tạo đề bằng AI chung
 async function handleGenerateExamWithAi() {
   const topicInput = document.getElementById("ai-gen-topic");
   const countSelect = document.getElementById("ai-gen-count");
   const levelSelect = document.getElementById("ai-gen-level");
   const explCheck = document.getElementById("ai-gen-explanation");
-  const keyInput = document.getElementById("ai-gen-key-input");
   const progressBox = document.getElementById("ai-gen-progress-box");
   const btnSubmit = document.getElementById("btn-submit-ai-generator");
   const statusText = document.getElementById("ai-gen-status-text");
@@ -185,36 +183,15 @@ async function handleGenerateExamWithAi() {
     return;
   }
 
-  const provider = getActiveAiProvider();
-  const providerLabel = getAiProviderLabel(provider);
-  const apiKey = provider === "shared" ? "" : keyInput?.value.trim() || getSavedAiKey(provider);
-  if (apiKey) setSavedAiKey(apiKey, provider);
-
-  if (!apiKey && provider !== "shared") {
-    const keyContainer = document.getElementById("ai-gen-key-container");
-    if (keyContainer) {
-      keyContainer.style.display = "block";
-      keyContainer.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    showToast(`Nhập khóa API ${providerLabel} để tạo đề bằng AI.`, "warning");
-    if (keyInput) keyInput.focus();
+  const route = aiRoute("quiz");
+  if (!route.config.revision) {
+    showToast(aiUnavailableMessage() + " Bạn vẫn có thể trộn câu từ thư viện.", "warning");
     return;
   }
 
   const count = parseInt(countSelect ? countSelect.value : 10) || 10;
   const level = levelSelect ? levelSelect.value : "Cân bằng mọi mức độ";
   const hasExpl = explCheck ? explCheck.checked : true;
-
-  // Cập nhật model từ lựa chọn trong Modal AI Sinh Đề
-  const genModelSelect = document.getElementById("ai-gen-model-select");
-  const genCustomInput = document.getElementById("ai-gen-custom-model-input");
-  if (provider !== "shared") {
-    const model = genModelSelect?.value === "custom" ? genCustomInput?.value.trim() : genModelSelect?.value;
-    setActiveModelForProvider(provider, model || getSavedAiModel(provider));
-    const genThinking = document.getElementById("ai-gen-thinking-level");
-    if (genThinking) setSavedAiThinkingLevel(genThinking.value, provider);
-  }
-  const route = aiRoute("quiz",provider);
 
   const label = btnSubmit?.innerHTML;
   const task = beginDraftTask(() => {
@@ -255,9 +232,9 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
 (TUYỆT ĐỐI CHỈ XUẤT NỘI DUNG ĐỀ THI THEO CẤU TRÚC TRÊN. Không xuất bất kỳ lời chào, lời mở đầu, kết luận hay chú thích nào khác).`;
 
   try {
-    const rawAiOutput = await executeSingleGeminiRequest(promptText, apiKey, (statusMsg) => {
+    const rawAiOutput = await askSharedAi(route, [{text:promptText}], task.signal, (statusMsg) => {
       if (task.current() && statusText) statusText.textContent = statusMsg;
-    }, task.signal, route);
+    });
     if (!task.current()) return;
     if (!rawAiOutput || !rawAiOutput.trim()) {
       throw new Error("Không nhận được phản hồi hợp lệ từ AI.");
@@ -267,25 +244,7 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
   } catch (err) {
     if (!task.current()) return;
     if (err.cancelled) return;
-    if (err.sharedAi) {
-      showToast(aiFeedback(err, "Không tạo được đề bằng AI chung."), "danger");
-      return;
-    }
-    const info = (err && (err.ai || err.deepseek || err.gemini)) || {};
-    let userMsg = err.message || String(err);
-    if (info.reasonCode === "INVALID_KEY" || userMsg.toLowerCase().includes("api key")) {
-      const keyPage = provider === "deepseek" ? "platform.deepseek.com" : "aistudio.google.com";
-      userMsg = `Mã ${providerLabel} API Key không hợp lệ hoặc đã bị thu hồi! Vui lòng kiểm tra lại Key tại ${keyPage}`;
-      const keyContainer = document.getElementById("ai-gen-key-container");
-      if (keyContainer) keyContainer.style.display = "block";
-    } else if (info.reasonCode === "NO_BALANCE") {
-      userMsg = "Tài khoản DeepSeek không đủ số dư. Vui lòng nạp thêm hoặc chọn nhà cung cấp AI khác.";
-    } else if (info.reasonCode === "RATE_LIMIT" || userMsg.includes("429") || userMsg.toLowerCase().includes("quota") || userMsg.toLowerCase().includes("rate limit")) {
-      userMsg = `${providerLabel} tạm hết hạn mức. Hãy thử lại sau hoặc trộn câu hỏi từ thư viện.`;
-    } else if (info.reasonCode === "SERVER") {
-      userMsg = `Máy chủ ${providerLabel} đang tạm quá tải. Vui lòng thử lại sau ít phút hoặc chọn nhà cung cấp AI khác.`;
-    } else userMsg = aiFeedback(err, "Không tạo được đề. Hãy kiểm tra kết nối và thử lại.");
-    showToast(userMsg, "danger");
+    showToast(aiFeedback(err, "Không tạo được đề bằng AI chung."), "danger");
   } finally {
     task.finish();
   }

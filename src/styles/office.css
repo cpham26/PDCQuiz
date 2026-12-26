@@ -56,16 +56,36 @@
 .office-cards {margin:14px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .office-cards strong {display:block;font-size:1.35rem}
 #office-breakdown>div {padding:6px 0;border-bottom:1px solid var(--border-subtle)}
-#help-chat {width:min(590px,96vw)}
-#help-chat[open] {display:flex;flex-direction:column}
-#help-messages {min-height:115px;height:clamp(160px,34dvh,420px);overflow:auto;background:var(--bg-muted)}
-#help-messages p {width:fit-content;max-width:92%;padding:11px 14px;border-radius:17px;white-space:pre-line}
-#help-messages p+p {margin-top:12px}
+#help-chat {width:min(750px,96vw);height:min(800px,92dvh);padding:clamp(14px,2vw,22px)}
+#help-chat[open] {display:flex;flex-direction:column;gap:12px}
+#help-chat .office-head>div {flex:1;min-width:0;overflow-wrap:anywhere}
+#help-messages {flex:1;min-height:108px;overflow:auto;overscroll-behavior:contain;position:relative;background:color-mix(in srgb,var(--bg-muted) 68%,transparent)}
+#help-messages p {width:fit-content;max-width:90%;padding:11px 14px;border-radius:17px;white-space:pre-wrap;font-size:.96rem;line-height:1.55}
+#help-messages>div+div {margin-top:14px}
 .help-user {background:var(--primary);color:var(--on-primary);margin-left:auto;border-bottom-right-radius:4px!important}
 .help-reply {background:var(--bg-surface);color:var(--text-main);box-shadow:var(--shadow-sm);border-bottom-left-radius:4px!important}
-#help-examples {gap:6px;margin:12px 0}
-#help-examples .btn {font-size:.82rem;padding:6px 10px;border-radius:24px}
-#help-form input {margin-top:4px;min-height:44px;width:100%;font-size:1rem}
+.help-copy {color:var(--text-muted);background:none;font-size:.8rem;border:0;padding:8px 12px;cursor:pointer}
+.help-copy:hover,#help-files summary:hover {color:var(--primary);text-decoration:underline}
+#help-examples {gap:6px;justify-content:center}
+#help-examples .btn {font-size:.82rem;padding:6px 12px;border-radius:24px}
+#help-form {border-radius:24px;background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-specular),var(--shadow-sm);padding:7px}
+#help-form:focus-within {outline:2px solid var(--primary);outline-offset:2px}
+#help-compose {display:flex;align-items:flex-end;gap:8px}
+#help-question {min-width:0;flex:1;min-height:44px;resize:none;border:0;outline:0;box-shadow:none;font:inherit;font-size:1rem;line-height:1.45;padding:10px 0;background:transparent;color:var(--text-main)}
+#help-send,#help-attach {width:44px;height:44px;flex-shrink:0;border-radius:50%;padding:0;display:grid;place-items:center}
+#help-attach:disabled {opacity:.45}
+#help-compose svg,#help-new svg {width:21px;height:21px}
+#help-files {max-height:22dvh;overflow-y:auto;overscroll-behavior:contain}
+#help-files>div {display:flex;gap:6px;align-items:flex-start;background:var(--bg-muted);border-radius:17px;padding:4px 7px;margin-bottom:5px;font-size:.84rem}
+#help-files .btn {padding:0;min-height:38px;width:38px;font-size:1.28rem}
+#help-files details {flex:1;min-width:0;overflow-wrap:anywhere}
+#help-files summary {cursor:pointer;padding:10px 4px}
+#help-files pre {white-space:pre-wrap;max-height:140px;overflow:auto;padding:7px;font:inherit}
+#help-files img {max-width:100%;max-height:160px}
+#help-files select {border-radius:12px;background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-subtle);min-height:38px}
+#help-chat #help-mode,#help-chat #help-status {margin:0;font-size:.8rem;line-height:1.45}
+#help-status:empty {display:none}
+#help-chat #help-status {color:var(--text-main)}
 @media(max-width:560px){
   .office-nav {display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:1px;width:100%}
   .office-nav button {padding:3px 2px;font-size:.8rem}
@@ -75,6 +95,10 @@
   .office-card .office-row label {flex-basis:100%}
   .office-snapshot {background:var(--bg-muted)}
   .office-snapshot p {max-width:100%}
+  #help-chat {width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:14px 12px max(16px,env(safe-area-inset-bottom))}
+  #help-chat[open] {gap:10px}
+  #help-chat h2 {font-size:1.1rem}
+  #help-messages p {max-width:96%}
   #help-examples {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   #help-examples .btn {padding:4px}
 }

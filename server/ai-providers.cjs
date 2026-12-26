@@ -108,7 +108,7 @@ function payloadParts(parts,route,model) {
   });
 }
 
-async function generate({provider,model,key,parts,maxTokens=4096,temperature,signal},fetcher=globalThis.fetch) {
+async function generate({provider,model,key,parts,system,maxTokens=4096,temperature,signal},fetcher=globalThis.fetch) {
   const route = resolve(provider,key);
   if (!validModel(model)) fail("model");
   if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 65536) fail("unsupported");
@@ -117,6 +117,7 @@ async function generate({provider,model,key,parts,maxTokens=4096,temperature,sig
   let text;
   if (provider === "gemini") {
     const result = await request(route,"/models/" + model + ":generateContent",key,{
+      ...(system?{systemInstruction:{parts:[{text:system}]}}:{}),
       contents:[{role:"user",parts:content}], generationConfig:{maxOutputTokens:maxTokens,...temp}
     },signal,fetcher);
     const first = result.candidates?.[0];
@@ -125,7 +126,7 @@ async function generate({provider,model,key,parts,maxTokens=4096,temperature,sig
     if (Array.isArray(output)) text = output.filter(p=>!p?.thought && typeof p?.text === "string").map(p=>p.text).join("");
   } else if (route.protocol === "Responses") {
     const result = await request(route,"/responses",key,{
-      model,input:[{role:"user",content}],store:false,max_output_tokens:maxTokens
+      model,...(system?{instructions:system}:{}),input:[{role:"user",content}],store:false,max_output_tokens:maxTokens
     },signal,fetcher);
     if (result.status && result.status !== "completed") fail("upstream");
     text = result.output_text;
@@ -137,7 +138,7 @@ async function generate({provider,model,key,parts,maxTokens=4096,temperature,sig
     const options = provider === "deepseek" ? {max_tokens:maxTokens,thinking:{type:"disabled"},...temp}
       : {max_completion_tokens:maxTokens,store:false};
     const result = await request(route,"/chat/completions",key,{
-      model,messages:[{role:"user",content}],...options
+      model,messages:[...(system?[{role:"system",content:system}]:[]),{role:"user",content}],...options
     },signal,fetcher);
     const first = result.choices?.[0];
     if (first?.finish_reason && first.finish_reason !== "stop") fail("upstream");

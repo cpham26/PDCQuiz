@@ -1,9 +1,5 @@
 # PDC Quiz · Hướng dẫn sử dụng
 
-**Trợ lý PDC Quiz** nằm dưới thư viện và trong menu … của thư viện. Chọn gợi ý để xem hướng dẫn trên máy. Khi AI chung đang bật và bạn đã đăng nhập, nút Gửi sẽ chuyển câu hỏi đến nhà cung cấp hiển thị trong khung chat để tìm mục hướng dẫn phù hợp. Mỗi lần gửi dùng một lượt AI. Đóng khung để xóa cuộc trò chuyện.
-
-**AI chung** dùng được khi đăng nhập và quản trị viên đã bật. Bạn có thể chọn AI chung thay cho khóa cá nhân khi tạo đề, rà soát, đọc ảnh và giải thích câu sai. Kiểm tra nhà cung cấp và nội dung trước khi xác nhận gửi. Hạn mức tính lại lúc 7 giờ sáng theo giờ Việt Nam.
-
 <img src="../assets/branding/PDC%20Quiz%20192.png" alt="PDC Quiz" width="64" height="64">
 
 1. Giải nén toàn bộ ZIP. Mở `index.html` để sử dụng trực tiếp. Giữ nguyên các thư mục đi kèm. Nếu mở trực tiếp, hãy sao lưu đề trước khi chuyển tệp sang đường dẫn khác.
@@ -11,6 +7,27 @@
 3. Chọn nút **+** (Tạo đề) ở góc trên bên phải để gõ hoặc dán câu hỏi, hoặc **Tải đề lên** để đọc Word và PDF. Đánh dấu phương án đúng bằng dấu sao, chẳng hạn `*A.`. Kiểm tra từng mục **Cần kiểm tra** trước khi lưu.
 4. Chọn **Ôn tập**, **Thi thử**, **Flashcard** hoặc **Sinh tồn** trên thẻ đề. Nhấn `?` để xem phím tắt.
 5. Chọn **… → Sao lưu thư viện** để giữ đề và hình ảnh trong JSON. Để nhập lại, chọn **… → Khôi phục từ JSON**.
+
+## Trợ lý PDC Quiz
+
+Mở **Trợ lý PDC Quiz** dưới danh sách đề hoặc trong menu **…** cạnh ô tìm kiếm. Khi chưa đăng nhập hoặc mất mạng, bạn có thể tra cứu hướng dẫn ngay trên máy, miễn phí và không tốn lượt AI.
+
+Để trò chuyện nhiều lượt, hãy đăng nhập trên web khi quản trị viên đã bật AI và trợ lý. Bạn có thể hỏi cách dùng PDC Quiz, nhờ soạn đề, kiểm tra đáp án hoặc giải thích một câu khó. Chẳng hạn, đính kèm đề rồi hỏi “Vì sao câu 3 chọn B?”. Sau đó hỏi tiếp “Còn phương án C sai ở đâu?”. Trợ lý không tự sửa hoặc công khai đề. Hãy kiểm tra câu trả lời trước khi sử dụng.
+
+### Đính kèm tài liệu
+
+- Mỗi lần có thể đính kèm tối đa 4 tệp, mỗi tệp tối đa 12 MiB.
+- Với DOCX và PDF có lớp chữ, trợ lý chỉ lấy văn bản. PDF dài tối đa 150 trang. Trợ lý cũng đọc TXT, CSV và JSON.
+- Mỗi câu hỏi dài tối đa 3.000 ký tự. Tổng phần văn bản lấy từ các tệp trong một lượt tối đa 32.000 ký tự. Với tài liệu dài, chọn đoạn cần hỏi trước khi gửi.
+- Nếu mô hình hỗ trợ ảnh, bạn có thể gửi PNG, JPEG hoặc WebP. Với đề quét không có lớp chữ, hãy chọn ảnh trang cần hỏi.
+
+**Mỗi lần nhấn Gửi**, máy chủ PDC Quiz chuyển câu hỏi, tối đa 6 cặp hỏi đáp gần nhất (tổng cộng tối đa 12.000 ký tự lịch sử) và nội dung các tệp còn đính kèm tới nhà cung cấp do quản trị viên chọn. Tên tệp không được gửi kèm. Hãy gỡ tệp khi không cần gửi lại. Nếu muốn bỏ cả ngữ cảnh cũ, hãy đóng trợ lý hoặc bắt đầu cuộc trò chuyện mới.
+
+Hội thoại chỉ nằm trong bộ nhớ tạm của trang. PDC Quiz không lưu nội dung trò chuyện hay tệp đính kèm vào kho đồng bộ. Nhà cung cấp xử lý dữ liệu theo chính sách riêng. Hãy loại bỏ thông tin cá nhân hoặc nhạy cảm trước khi gửi.
+
+### Hạn mức AI
+
+Trợ lý, tạo đề, rà soát, đọc ảnh và giải thích câu sai đều dùng cấu hình AI của quản trị viên. Mỗi lần gửi cho AI tính một lượt. Đề dài có thể cần nhiều lượt. Hạn mức cho từng tài khoản và toàn web được tính lại lúc 7 giờ sáng theo giờ Việt Nam. Khi hết lượt, bạn vẫn có thể tự soạn đề, nhập tài liệu và ôn tập.
 
 ## Thư viện và giao diện
 
@@ -30,9 +47,9 @@ Khi nâng cấp, hãy đóng các thẻ cũ và mở lại cùng địa chỉ. �
 
 ## Dữ liệu và kết nối
 
-Thư viện, lịch sử, ghi chú, cài đặt và khóa API được lưu trong trình duyệt theo từng địa chỉ. Khi đổi trình duyệt, tên miền, cổng hoặc vị trí tệp cục bộ, hãy sao lưu đề trước. JSON chỉ chuyển thư viện đề. Hãy giữ dữ liệu trang cũ nếu cần lịch sử và ghi chú.
+Thư viện trên máy, lịch sử, ghi chú và cài đặt được lưu trong trình duyệt theo từng địa chỉ. Khi đổi trình duyệt, tên miền, cổng hoặc vị trí tệp cục bộ, hãy sao lưu đề trước. JSON chỉ chuyển thư viện đề. Hãy giữ dữ liệu trang cũ nếu cần lịch sử và ghi chú.
 
-Đề lưu sẵn và thao tác đọc Word, PDF hoạt động ngoại tuyến sau khi tải đủ ứng dụng. Khi mất mạng, công thức có thể hiện dạng văn bản. AI trực tuyến cần mạng và có thể gửi nội dung bạn chọn đến nhà cung cấp. Tránh lưu khóa trên máy dùng chung.
+Đề lưu sẵn và thao tác đọc Word, PDF hoạt động ngoại tuyến sau khi tải đủ ứng dụng. Khi mất mạng, công thức có thể hiện dạng văn bản. Nếu từng lưu khóa API cá nhân, khóa này có thể vẫn còn trên máy. Từ bản 4.14.0, PDC Quiz không đọc, dùng hoặc gửi khóa cá nhân.
 
 Liên kết chia sẻ chứa câu hỏi, đáp án và lời giải. Chỉ gửi cho người được phép xem. Ảnh nhúng được giữ trong JSON.
 
