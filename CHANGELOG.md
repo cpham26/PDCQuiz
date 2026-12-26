@@ -1,5 +1,11 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.13.0
+
+- Thêm trang Quản trị cho tài khoản Google được chỉ định. Chọn nhà cung cấp, thay hoặc xóa khóa API, chọn mô hình, đặt giới hạn lượt và xem thống kê trong ngày.
+- Dùng AI chung khi đăng nhập để tạo đề, rà soát, đọc ảnh và giải thích câu sai. Giữ lựa chọn khóa cá nhân. Máy chủ chỉ kết nối tới các địa chỉ đã duyệt.
+- Thêm Trợ lý PDC Quiz. Câu trả lời lấy từ hướng dẫn của web. Có thể tra cứu ngay trên máy khi chưa bật AI.
+
 ## 4.12.3
 
 - Đọc PDF EduQuiz có phương án hai cột, ghép dấu tiếng Việt, giữ hình minh họa và tách lời giải. Các câu thiếu dấu sao hoặc có nhiều dấu sao được đưa vào danh sách cần kiểm tra.

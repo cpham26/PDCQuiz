@@ -1,0 +1,195 @@
+"use strict";
+// Real HTTP handler, isolated browser. All login, storage and AI data is synthetic.
+const assert=require("node:assert/strict");
+const http=require("node:http");
+const {randomBytes,randomUUID,createHash}=require("node:crypto");
+const {site}=require("../tools/site.cjs");
+const {serve}=require("../tools/serve.cjs");
+const {createHandler}=require("../server/sync.cjs");
+const guide=require("../src/guide.js");
+const {chromium}=require("playwright-core");
+async function check() {
+  const {generateKeyPair,SignJWT}=await import("jose");
+  const {publicKey,privateKey}=await generateKeyPair("RS256");
+  const records=new Map();
+  class Conflict extends Error {}
+  const blob={
+    list:async()=>({blobs:[],hasMore:false}),
+    read:async path=>records.get(path),
+    write:async (path,bytes,options)=>{
+      const old=records.get(path);
+      if((options.ifMatch && old?.etag!==options.ifMatch)||(!options.allowOverwrite && old))throw new Conflict();
+      records.set(path,{etag:randomUUID(),bytes,ttl:options.ttlDays});
+    },
+    remove:async paths=>paths.forEach(path=>records.delete(path))
+  };
+  const key="test-"+randomUUID();
+  const events=[];
+  const provider=async(url,opts)=>{
+    assert.equal(opts.headers.Authorization,"Bearer "+key);
+    assert.equal(opts.redirect,"error");
+    if(url==="https://api.xingchiapi.com/v1/models")return Response.json({data:[{id:"demo-1"}]});
+    assert.equal(url,"https://api.xingchiapi.com/v1/responses");
+    const payload=JSON.parse(opts.body);
+    assert.equal(payload.model,"demo-1");
+    events.push(payload);
+    assert(!opts.body.includes(key));
+    return Response.json({output_text:opts.body.includes("untrusted")?"<b>untrusted</b>":opts.body.includes("Phân loại câu hỏi")?"share":"Ví dụ mẫu"});
+  };
+  let handler;
+  const staticHost=await serve(site(true));
+  const server=http.createServer(async(req,res)=>{
+    if(req.url==="/api/sync")return handler(req,res);
+    const r=await fetch(staticHost.url+req.url.slice(1));
+    const headers=Object.fromEntries(require("../vercel.json").headers[0].headers.map(x=>[x.key,x.value]));
+    res.writeHead(r.status,{...headers,"Content-Type":r.headers.get("content-type")||"text/plain"});
+    res.end(Buffer.from(await r.arrayBuffer()));
+  });
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  const origin="http://127.0.0.1:"+server.address().port;
+  const digest=x=>createHash("sha256").update(x).digest("hex");
+  const owner="fake-"+randomUUID()+"@gmail.com";
+  const env={APP_ORIGIN:origin,SESSION_SECRET:randomBytes(32).toString("hex"),GOOGLE_CLIENT_ID:"fake",
+    BLOB_READ_WRITE_TOKEN:"fake",PDC_ADMIN_EMAIL_SHA256:digest(owner)};
+  const install=options=>createHandler(options,blob,publicKey,provider);
+  handler=install(env);
+  const post=async(body,cookie="",from=origin)=>{
+    const r=await fetch(origin+"/api/sync",{method:"POST",headers:{"X-PDC-Sync":"1","Content-Type":"application/json",cookie,origin:from},body:JSON.stringify(body)});
+    assert.match(r.headers.get("Cache-Control"),/no-store/);
+    const raw=await r.text();
+    assert(!raw.includes(key));
+    return {status:r.status,data:JSON.parse(raw),cookie:r.headers.getSetCookie().at(-1)?.split(";")[0]};
+  };
+  async function login(email,verified=true){
+    const first=await post({action:"challenge"});
+    const credential=await new SignJWT({sub:randomUUID(),nonce:first.data.nonce,email,email_verified:verified})
+      .setProtectedHeader({alg:"RS256"}).setIssuedAt().setIssuer("https://accounts.google.com").setAudience("fake")
+      .setExpirationTime("5m").sign(privateKey);
+    const {cookie}=await post({action:"login",credential},first.cookie);
+    const {data}=await post({action:"status"},cookie);
+    assert(data.binding);
+    return {cookie,data,call:(action,input={})=>post({action,binding:data.binding,...input},cookie)};
+  }
+  let browser;
+  try {
+    const admin=await login(owner),member=await login("learner@example.invalid"),other=await login(owner,false);
+    assert(admin.data.admin && !member.data.admin && !other.data.admin);
+    for(const action of ["adminRead","adminSave","adminModels"]){
+      assert.equal((await post({action})).status,401);
+      assert.equal((await member.call(action,{admin:true,email:owner})).status,403);
+      assert.equal((await other.call(action)).status,403);
+      assert.equal((await admin.call(action,{binding:member.data.binding})).status,401);
+      assert.equal((await post({action,binding:admin.data.binding},admin.cookie,"https://other.invalid")).status,403);
+    }
+    handler=install({...env,PDC_ADMIN_EMAIL_SHA256:""});
+    assert.equal((await admin.call("adminRead")).status,403);
+    handler=install(env);
+    const start=await admin.call("adminRead");
+    assert.equal(start.data.enabled,false);
+    assert.equal((await admin.call("adminSave",{revision:"",change:"profile",provider:"https://other.invalid",key,model:"m"})).status,400);
+    assert.equal((await admin.call("adminSave",{revision:"",change:"profile",provider:"xingchi",key,model:key})).status,400);
+    assert.equal((await member.call("aiRun",{kind:"help",question:"Đăng đề?",revision:""})).status,403);
+    browser=await chromium.launch({channel:process.env.PDC_BROWSER||"chrome",headless:true,args:["--disable-background-networking","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]});
+    async function open(as,width,height,hash=""){
+      const ctx=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
+      if(as) {
+        const [name,value]=as.cookie.split("=");
+        await ctx.addCookies([{domain:"127.0.0.1",path:"/",name,value,secure:true,httpOnly:true,sameSite:"Strict"}]);
+      }
+      const page=await ctx.newPage();
+      page.setDefaultTimeout(7000);
+      await page.route("**/*",r=>r.request().url().startsWith(origin+"/")?r.continue():r.abort());
+      page.on("dialog",d=>d.accept());
+      await page.goto(origin+"/"+hash);
+      await page.evaluate(()=>libraryReady);
+      return page;
+    }
+    const page=await open(admin,1330,900,"#quan-tri");
+    await page.waitForSelector("#office[open] #office-home");
+    await page.click("#office-start");
+    await page.selectOption("#office-route","xingchi");
+    await page.fill("#office-key",key);
+    await page.click("#office-list");
+    await page.waitForFunction(()=>document.querySelector("#office-models").options.length===1);
+    await page.fill("#office-model","demo-1");
+    await page.click("#office-provider [type=submit]");
+    await page.waitForFunction(()=>!document.querySelector("#office-key").value);
+    const record=records.get("management/settings-v1");
+    assert(record && !record.bytes.toString().includes(key));
+    assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:""})).status,409);
+    await page.click('[data-office=settings]');
+    await page.check("#office-enabled");
+    await page.fill("#office-total","4");
+    await page.fill("#office-personal","3");
+    await page.fill("#office-announcement","Hôm nay ôn tập.");
+    await page.click("#office-settings [type=submit]");
+    await page.waitForFunction(()=>!!QuizCloud.shared);
+    assert(!(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,document.body.innerHTML]))).includes(key));
+    await page.click('[data-office=home]');
+    if(process.env.PDC_CAPTURE_OFFICE) await page.screenshot({path:"docs/images/quiz-admin.png"});
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#office",{state:"hidden"});
+    await page.setViewportSize({width:320,height:690});
+    await page.evaluate(()=>document.documentElement.dataset.theme="dark");
+    await page.click("#sync-avatar");
+    await page.click("#office-account");
+    await page.waitForSelector("#office-home");
+    await page.click("[data-office=provider]");
+    assert.equal(await page.inputValue("#office-key"),"");
+    assert.equal(await page.inputValue("#office-model"),"demo-1");
+    assert(await page.evaluate(()=>document.querySelector("#office").scrollWidth<=document.querySelector("#office").clientWidth+1));
+    await page.click("#office-close");
+    const guest=await open(null,390,844);
+    await guest.click('[aria-controls="library-menu"]');
+    await guest.click("#help-menu");
+    await guest.fill("#help-question","Cách tải đề PDF?");
+    await guest.click("#help-form button");
+    await guest.waitForFunction(()=>document.querySelector("#help-messages").innerText.includes("tệp Word"));
+    assert.equal(events.length,0);
+    await guest.close();
+    const mobile=await open(member,360,780,"#quan-tri");
+    await mobile.waitForFunction(()=>!!QuizCloud.shared);
+    assert(await mobile.isHidden("#office-open"));
+    assert(await mobile.isHidden("#office"));
+    assert.equal(await mobile.textContent("#office-notice"),"Hôm nay ôn tập.");
+    await mobile.click("#help-open");
+    assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.querySelector("#help-chat").scrollWidth<=innerWidth));
+    await mobile.fill("#help-question","Cách đăng công khai?");
+    await mobile.click("#help-form button");
+    await mobile.waitForFunction(()=>document.querySelector("#help-messages").innerText.includes("Đăng lên thư viện"));
+    if(process.env.PDC_CAPTURE_OFFICE) await mobile.screenshot({path:"docs/images/quiz-assistant.png"});
+    await mobile.fill("#help-question","untrusted");
+    await mobile.click("#help-form button");
+    await mobile.waitForFunction(()=>document.querySelector("#help-messages").innerText.includes("chỉ hướng dẫn"));
+    assert.equal(await mobile.locator("#help-messages b").count(),0);
+    await mobile.keyboard.press("Escape");
+    await mobile.waitForSelector("#help-chat",{state:"hidden"});
+    assert.equal(await mobile.textContent("#help-messages"),"");
+    await mobile.click("#btn-hero-ai");
+    assert.equal(await mobile.inputValue("#ai-gen-provider-select"),"shared");
+    const {data:info}=await member.call("status");
+    const {revision}=info.shared;
+    assert(!info.providers && !info.stats && !info.admin);
+    const request={kind:"quiz",parts:[{text:"Mẫu"}],revision};
+    assert.equal((await member.call("aiRun",{...request,provider:"gemini"})).status,400);
+    assert.equal((await member.call("aiRun",{...request,revision:"stale"})).status,409);
+    assert.equal((await member.call("aiRun",{kind:"help",question:"key: sk-invalidsecret",revision})).status,400);
+    assert.equal((await member.call("aiRun",request)).data.text,"Ví dụ mẫu");
+    assert.equal((await member.call("aiRun",request)).status,429);
+    assert.equal((await admin.call("aiRun",request)).status,200);
+    assert.equal((await admin.call("aiRun",request)).status,429);
+    assert.equal(events.length,4);
+    assert.equal((await admin.call("adminRead")).data.stats.used,4);
+    assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision})).data.shared,null);
+    assert.equal((await member.call("status")).data.shared,null);
+    assert.equal((await admin.call("logout")).status,200);
+    assert.equal((await admin.call("adminRead")).status,401);
+    assert.deepEqual(guide.matches("Thời tiết hôm nay ra sao?"),[]);
+    assert.equal(guide.matches("Làm sao nhập đề PDF?")[0],"upload");
+    console.log("Management OK · role, session, private settings, quotas, browser, restricted help, key removal");
+  } finally {
+    await browser?.close();
+    server.closeAllConnections();server.close();await staticHost.close();
+  }
+}
+check().catch(error=>{ console.error(error);process.exitCode=1; });

@@ -1,0 +1,83 @@
+.office-links,.office-head,.office-nav,.office-row,.office-check,#office-breakdown>div {
+  display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+}
+.office-links { margin:18px auto; justify-content:center; }
+.office-links .privacy-link {margin:0 6px}
+.office-links [hidden],.pdc-office [hidden],#office-notice[hidden],#help-menu[hidden] {display:none!important}
+#office-notice,.office-card,.office-cards section,#help-messages {
+  background:var(--glass-bg);border:1px solid var(--glass-border);
+  border-radius:var(--radius-lg);box-shadow:var(--glass-specular),var(--shadow-sm);
+  padding:clamp(12px,2vw,20px);overflow-wrap:anywhere;
+}
+#office-notice {margin:0 0 16px;white-space:pre-line;backdrop-filter:var(--glass-blur)}
+.pdc-office {
+  width:min(810px,95vw);max-height:93dvh;padding:clamp(14px,3vw,28px);margin:auto;
+  color:var(--text-main);border:1px solid var(--border-subtle);
+  background:var(--glint),linear-gradient(20deg,var(--edge-fade),transparent 45%),var(--bg-surface);
+  border-radius:var(--radius-xl);box-shadow:var(--glass-edge),var(--shadow-xl);overflow:auto;
+  overscroll-behavior:contain;line-height:1.48;overflow-wrap:anywhere;
+}
+.pdc-office::backdrop { background:#140f0d75;backdrop-filter:var(--glass-blur) }
+.pdc-office[open] {animation:office-enter 180ms var(--ease)}
+@keyframes office-enter {from{opacity:0;transform:translateY(5px)}}
+.office-head,#office-breakdown>div { justify-content:space-between;flex-wrap:nowrap; }
+.office-head .icon-control {font-size:24px;min-width:44px;min-height:44px}
+.office-eyebrow { font-size:.82rem;color:var(--primary);font-weight:650 }
+.office-head h2 { font-size:var(--heading);line-height:1.25 }
+.office-nav {
+  width:fit-content;max-width:100%;margin:16px auto;gap:4px;padding:4px;justify-content:center;
+  background:var(--bg-muted);border-radius:24px;box-shadow:var(--glass-specular),var(--shadow-sm);
+}
+.office-nav button {
+  background:transparent;color:var(--text-muted);border:1px solid transparent;min-height:44px;
+  font:inherit;font-size:.88rem;font-weight:600;border-radius:22px;padding:0 16px;cursor:pointer;
+}
+.office-nav [aria-pressed=true] {background:var(--glass-bg);border-color:var(--glass-border);color:var(--primary);box-shadow:var(--glass-specular),var(--shadow-sm)}
+.office-card,.office-snapshot {display:grid;gap:12px}
+.office-card h3 {font-size:1.09rem}
+.pdc-office p:not(.help-user,.help-reply),.office-cards span {font-size:.89rem;color:var(--text-muted)}
+.pdc-office p.office-error,#office-delete {color:var(--danger)}
+.office-card label {font-weight:600;font-size:.93rem;min-width:0;}
+.office-card .form-input {display:block;width:100%;margin-top:5px;min-height:44px;font-size:1rem;font-weight:400}
+.office-card>.btn,.office-snapshot>.btn { justify-self:start }
+.office-row { align-items:end }
+.office-row label { flex:1 1 150px;min-width:0 }
+.office-check {justify-content:flex-start;min-height:44px;flex-wrap:nowrap;cursor:pointer}
+.office-check input { width:20px;height:20px;flex-shrink:0;accent-color:var(--primary) }
+.pdc-office .btn,.office-links .btn { min-height:44px;white-space:normal }
+#office-status:not(:empty),#office-retry,#help-mode,#help-status:not(:empty) {margin:12px 0}
+#office-status:not(:empty) {border-left:3px solid var(--primary);padding-left:10px}
+.office-snapshot {
+  padding:20px;background:linear-gradient(100deg,var(--bg-muted) 15%,color-mix(in srgb,var(--bg-muted) 91%,transparent) 55%,transparent),url("../../assets/study-landscape.svg") center right / cover;
+  border-radius:var(--radius-lg);border:1px solid var(--border-subtle);box-shadow:var(--glass-specular);
+}
+.office-snapshot h3 {font-size:1.32rem}
+.office-snapshot p {max-width:65%}
+.office-cards {margin:14px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.office-cards strong {display:block;font-size:1.35rem}
+#office-breakdown>div {padding:6px 0;border-bottom:1px solid var(--border-subtle)}
+#help-chat {width:min(590px,96vw)}
+#help-chat[open] {display:flex;flex-direction:column}
+#help-messages {min-height:115px;height:clamp(160px,34dvh,420px);overflow:auto;background:var(--bg-muted)}
+#help-messages p {width:fit-content;max-width:92%;padding:11px 14px;border-radius:17px;white-space:pre-line}
+#help-messages p+p {margin-top:12px}
+.help-user {background:var(--primary);color:var(--on-primary);margin-left:auto;border-bottom-right-radius:4px!important}
+.help-reply {background:var(--bg-surface);color:var(--text-main);box-shadow:var(--shadow-sm);border-bottom-left-radius:4px!important}
+#help-examples {gap:6px;margin:12px 0}
+#help-examples .btn {font-size:.82rem;padding:6px 10px;border-radius:24px}
+#help-form input {margin-top:4px;min-height:44px;width:100%;font-size:1rem}
+@media(max-width:560px){
+  .office-nav {display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:1px;width:100%}
+  .office-nav button {padding:3px 2px;font-size:.8rem}
+  .office-cards {gap:8px;grid-template-columns:1fr}
+  .office-cards section {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 14px}
+  .office-cards strong {font-size:1rem}
+  .office-card .office-row label {flex-basis:100%}
+  .office-snapshot {background:var(--bg-muted)}
+  .office-snapshot p {max-width:100%}
+  #help-examples {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #help-examples .btn {padding:4px}
+}
+@media(max-height:500px){#help-chat[open] {display:block} #help-messages{height:32dvh}}
+@media(prefers-reduced-motion:reduce){.pdc-office[open]{animation:none}}
+@media(forced-colors:active){.office-nav [aria-pressed=true]{outline:2px solid Highlight}.pdc-office{border:2px solid CanvasText}}

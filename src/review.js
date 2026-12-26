@@ -32,7 +32,8 @@ async function openAiTutorForWrongQuestions() {
   const activeProvider = getActiveAiProvider();
   const savedKey = getSavedAiKey(activeProvider);
   const modelName = getSavedAiModel(activeProvider);
-  if (modelBadge) modelBadge.textContent = savedKey ? `${getAiProviderLabel(activeProvider)} · ${modelName}` : "AI Gia Sư (Sư phạm)";
+  const online = activeProvider === "shared" || !!savedKey;
+  if (modelBadge) modelBadge.textContent = online ? `${getAiProviderLabel(activeProvider)} · ${modelName}` : "Lời giải có sẵn";
 
   modalBody.innerHTML = `
     <div style="text-align: center; padding: 2.5rem 1rem;">
@@ -42,7 +43,7 @@ async function openAiTutorForWrongQuestions() {
     </div>
   `;
 
-  if (savedKey) {
+  if (online) {
     const controller = new AbortController();
     tutorRequest = controller;
     const current = () => tutorRequest === controller && session === AppState.session && modal.classList.contains("open");
@@ -76,8 +77,9 @@ ${questionsPrompt}`;
       return;
     } catch (err) {
       if (!current()) return;
-      console.warn("AI Tutor call failed, falling back to local analysis:", err);
-      showToast("Không kết nối được với AI. Đang dùng lời giải có sẵn.", "info");
+      if (err.cancelled) return closeTutor();
+      if (modelBadge) modelBadge.textContent = "Lời giải có sẵn";
+      showToast(aiFeedback(err, "Không kết nối được với AI. Đang dùng lời giải có sẵn."), "info");
     } finally {
       if (tutorRequest === controller) tutorRequest = null;
     }

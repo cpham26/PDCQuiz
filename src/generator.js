@@ -9,17 +9,6 @@ function openAiGeneratorModal() {
   const provider = getActiveAiProvider();
   refreshAiProviderUi(provider);
 
-  const savedKey = getSavedAiKey(provider);
-  const keyContainer = document.getElementById("ai-gen-key-container");
-  const keyInput = document.getElementById("ai-gen-key-input");
-  if (!savedKey) {
-    if (keyContainer) keyContainer.style.display = "block";
-    if (keyInput) keyInput.value = "";
-  } else {
-    if (keyContainer) keyContainer.style.display = "none";
-    if (keyInput) keyInput.value = savedKey;
-  }
-
   const progressBox = document.getElementById("ai-gen-progress-box");
   if (progressBox) progressBox.style.display = "none";
 
@@ -198,10 +187,10 @@ async function handleGenerateExamWithAi() {
 
   const provider = getActiveAiProvider();
   const providerLabel = getAiProviderLabel(provider);
-  let apiKey = (keyInput && keyInput.value.trim()) || getSavedAiKey(provider);
+  const apiKey = provider === "shared" ? "" : keyInput?.value.trim() || getSavedAiKey(provider);
   if (apiKey) setSavedAiKey(apiKey, provider);
 
-  if (!apiKey) {
+  if (!apiKey && provider !== "shared") {
     const keyContainer = document.getElementById("ai-gen-key-container");
     if (keyContainer) {
       keyContainer.style.display = "block";
@@ -219,29 +208,13 @@ async function handleGenerateExamWithAi() {
   // Cập nhật model từ lựa chọn trong Modal AI Sinh Đề
   const genModelSelect = document.getElementById("ai-gen-model-select");
   const genCustomInput = document.getElementById("ai-gen-custom-model-input");
-  let chosenModel = getSavedAiModel(provider);
-  if (genModelSelect) {
-    let chosen = genModelSelect.value;
-    if (chosen === "custom" && genCustomInput && genCustomInput.value.trim()) {
-      chosen = genCustomInput.value.trim();
-    }
-    if (chosen && chosen !== "custom") chosenModel = normalizeProviderModelId(provider, chosen);
+  if (provider !== "shared") {
+    const model = genModelSelect?.value === "custom" ? genCustomInput?.value.trim() : genModelSelect?.value;
+    setActiveModelForProvider(provider, model || getSavedAiModel(provider));
+    const genThinking = document.getElementById("ai-gen-thinking-level");
+    if (genThinking) setSavedAiThinkingLevel(genThinking.value, provider);
   }
-  chosenModel = normalizeProviderModelId(provider, chosenModel);
-  if (provider === "deepseek") {
-    activeDeepSeekModel = chosenModel;
-    setSavedDeepSeekModel(chosenModel);
-  } else {
-    activeGeminiModel = chosenModel;
-    setSavedGeminiModel(chosenModel);
-  }
-
-  const genThinking = document.getElementById("ai-gen-thinking-level");
-  if (genThinking) setSavedAiThinkingLevel(genThinking.value, provider);
-
-  const modelName = provider === "deepseek"
-    ? (activeDeepSeekModel || getSavedDeepSeekModel())
-    : (activeGeminiModel || getSavedGeminiModel());
+  const route = aiRoute("quiz",provider);
 
   const label = btnSubmit?.innerHTML;
   const task = beginDraftTask(() => {
@@ -284,7 +257,7 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
   try {
     const rawAiOutput = await executeSingleGeminiRequest(promptText, apiKey, (statusMsg) => {
       if (task.current() && statusText) statusText.textContent = statusMsg;
-    }, task.signal);
+    }, task.signal, route);
     if (!task.current()) return;
     if (!rawAiOutput || !rawAiOutput.trim()) {
       throw new Error("Không nhận được phản hồi hợp lệ từ AI.");
@@ -293,7 +266,11 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
     applyGeneratedQuizToCreator(topic, rawAiOutput, count, true);
   } catch (err) {
     if (!task.current()) return;
-    console.error("AI Exam Generator error:", err);
+    if (err.cancelled) return;
+    if (err.sharedAi) {
+      showToast(aiFeedback(err, "Không tạo được đề bằng AI chung."), "danger");
+      return;
+    }
     const info = (err && (err.ai || err.deepseek || err.gemini)) || {};
     let userMsg = err.message || String(err);
     if (info.reasonCode === "INVALID_KEY" || userMsg.toLowerCase().includes("api key")) {

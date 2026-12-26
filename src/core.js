@@ -167,19 +167,27 @@ function setSavedGeminiThinkingLevel(val) {
   return safe;
 }
 
-// --- Nhà cung cấp AI đang hoạt động (Google Gemini / DeepSeek) ---
+// Keep a tab's selection stable even if another tab changes its own settings.
+let aiProviderInTab = (readPreference(STORAGE_KEYS.AI_PROVIDER) || "").trim().toLowerCase();
+function sharedAiConfig() {
+  return typeof QuizCloud !== "undefined" ? QuizCloud.shared : null;
+}
+
 function getActiveAiProvider() {
-  const saved = (readPreference(STORAGE_KEYS.AI_PROVIDER) || "").trim().toLowerCase();
-  return saved === "deepseek" ? "deepseek" : "gemini";
+  if (["shared","gemini","deepseek"].includes(aiProviderInTab)) return aiProviderInTab;
+  if (sharedAiConfig() && !getSavedGeminiKey() && !getSavedDeepSeekKey()) return "shared";
+  return "gemini";
 }
 
 function setActiveAiProvider(provider) {
-  const safe = provider === "deepseek" ? "deepseek" : "gemini";
+  const safe = provider === "shared" || provider === "deepseek" ? provider : "gemini";
+  aiProviderInTab = safe;
   writePreference(STORAGE_KEYS.AI_PROVIDER, safe);
   return safe;
 }
 
 function getAiProviderLabel(provider = getActiveAiProvider()) {
+  if (provider === "shared") return sharedAiConfig()?.label || "AI chung";
   return provider === "deepseek" ? "DeepSeek" : "Google Gemini";
 }
 
@@ -234,44 +242,54 @@ function setSavedDeepSeekThinkingLevel(val) {
 
 // --- Getters/Setters dùng chung theo nhà cung cấp ---
 function getSavedAiKey(provider = getActiveAiProvider()) {
+  if (provider === "shared") return "";
   return provider === "deepseek" ? getSavedDeepSeekKey() : getSavedGeminiKey();
 }
 
 function setSavedAiKey(val, provider = getActiveAiProvider()) {
+  if (provider === "shared") return;
   if (provider === "deepseek") setSavedDeepSeekKey(val);
   else setSavedGeminiKey(val);
 }
 
 function getSavedAiModel(provider = getActiveAiProvider()) {
+  if (provider === "shared") return sharedAiConfig()?.model || "";
   return provider === "deepseek" ? getSavedDeepSeekModel() : getSavedGeminiModel();
 }
 
 function getSavedAiCustomModel(provider = getActiveAiProvider()) {
+  if (provider === "shared") return "";
   return provider === "deepseek" ? getSavedDeepSeekCustomModel() : getSavedGeminiCustomModel();
 }
 
 function setSavedAiCustomModel(val, provider = getActiveAiProvider()) {
+  if (provider === "shared") return;
   if (provider === "deepseek") setSavedDeepSeekCustomModel(val);
   else setSavedGeminiCustomModel(val);
 }
 
 function getSavedAiThinkingLevel(provider = getActiveAiProvider()) {
+  if (provider === "shared") return "auto";
   return provider === "deepseek" ? getSavedDeepSeekThinkingLevel() : getSavedGeminiThinkingLevel();
 }
 
 function setSavedAiThinkingLevel(val, provider = getActiveAiProvider()) {
+  if (provider === "shared") return "auto";
   return provider === "deepseek" ? setSavedDeepSeekThinkingLevel(val) : setSavedGeminiThinkingLevel(val);
 }
 
 function getProviderDefaultModel(provider = getActiveAiProvider()) {
+  if (provider === "shared") return getSavedAiModel(provider);
   return provider === "deepseek" ? DEEPSEEK_DEFAULT_MODEL : GEMINI_DEFAULT_MODEL;
 }
 
 function getProviderFallbackModels(provider = getActiveAiProvider()) {
+  if (provider === "shared") return [];
   return provider === "deepseek" ? [...DEEPSEEK_FALLBACK_MODELS] : [...GEMINI_FALLBACK_MODELS];
 }
 
 function normalizeProviderModelId(provider, val) {
+  if (provider === "shared") return getSavedAiModel(provider);
   return provider === "deepseek" ? normalizeDeepSeekModelId(val) : normalizeGeminiModelId(val);
 }
 

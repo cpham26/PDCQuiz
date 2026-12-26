@@ -3,6 +3,7 @@
 const { randomBytes, createHash, createHmac, timingSafeEqual } = require("node:crypto");
 const { gzipSync, gunzipSync } = require("node:zlib");
 const sanitize = require("../src/sync-schema.js");
+const { createManagement } = require("./management.cjs");
 const issuer = ["https://accounts.google.com", "accounts.google.com"];
 const random = () => randomBytes(24).toString("hex");
 const hash = value => createHash("sha256").update(value).digest("hex");
@@ -169,8 +170,9 @@ async function lookup(store,key,headerOnly) {
   return gzipSync(JSON.stringify(clean));
 }
 
-function createHandler(env, store, keys) {
+function createHandler(env, store, keys, aiFetch) {
   const limit = limiter();
+  const management = createManagement(env,store,ensure,aiFetch);
   const client = env.GOOGLE_CLIENT_ID;
   const secret = env.SESSION_SECRET;
   const origin = env.APP_ORIGIN || "https://pdcquiz.vercel.app";
@@ -243,7 +245,8 @@ function createHandler(env, store, keys) {
       ensure(body && !Array.isArray(body) && typeof body === "object" &&
         !("owner" in body || "sub" in body || "path" in body || "url" in body || "userId" in body));
       const { action } = body;
-      ensure(["status","challenge","login","logout","part","pull","commit","revoke","browse","readPublic"].includes(action));
+      const managed = ["aiRun","adminRead","adminSave","adminModels"].includes(action);
+      ensure(managed || ["status","challenge","login","logout","part","pull","commit","revoke","browse","readPublic"].includes(action));
       const ip = req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown";
       if (action !== "logout") limit(ip, 100);
       if (action === "login" || action === "challenge") limit("login:" + ip, 16);
@@ -278,7 +281,7 @@ function createHandler(env, store, keys) {
         const expires = current.until || ticket.exp;
         if (expires > ticket.exp) res.setHeader("Set-Cookie",sessionCookie(ticket.id,expires));
         return reply({account:current.label,picture:current.picture,initials:current.initials,
-          binding:binding(ticket.id),expires,renewable:!!current.until});
+          binding:binding(ticket.id),expires,renewable:!!current.until,...await management.status(current)});
       }
       if (action === "challenge") {
         ensure(!session, 409);
@@ -310,6 +313,11 @@ function createHandler(env, store, keys) {
         return reply({ ok: true });
       }
       ensure(session,401);
+      const guard = async () => ensure(ticket.exp > Date.now() && await store.read(sessionPath(ticket.id)),401);
+      if (managed) {
+        limit("manage:"+session.owner,30);
+        return reply(await management.run(body,session,guard));
+      }
       const root = "accounts/" + session.owner + "/";
       const library = root + "library";
       const part = i => root + "pending/" + i;
@@ -323,7 +331,6 @@ function createHandler(env, store, keys) {
         res.setHeader("X-PDC-Links",Buffer.from(JSON.stringify(pairs(links))).toString("base64"));
         return stream(res,data);
       }
-      const guard = async () => ensure(ticket.exp > Date.now() && await store.read(sessionPath(ticket.id)),401);
       if (action === "revoke") {
         const old = await store.read(library);
         ensure(old,409);

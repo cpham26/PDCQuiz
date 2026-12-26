@@ -1,5 +1,6 @@
 function aiFeedback(error, fallback) {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "Đang ngoại tuyến. Hãy kết nối mạng và thử lại.";
+  if (error?.sharedAi) return error.message;
   const info = error?.ai || error?.gemini || error?.deepseek;
   switch (info?.reasonCode) {
     case "INVALID_KEY": return "Khóa API không hợp lệ. Hãy kiểm tra lại khóa.";
@@ -124,6 +125,18 @@ let activeGeminiModel = getSavedGeminiModel();
 let activeDeepSeekModel = getSavedDeepSeekModel();
 let discoveredGeminiModelsCache = [];
 let discoveredDeepSeekModelsCache = [];
+
+function setActiveModelForProvider(provider, modelVal) {
+  if (provider === "shared") return getSavedAiModel(provider);
+  if (provider === "deepseek") {
+    activeDeepSeekModel = normalizeDeepSeekModelId(modelVal);
+    setSavedDeepSeekModel(activeDeepSeekModel);
+    return activeDeepSeekModel;
+  }
+  activeGeminiModel = normalizeGeminiModelId(modelVal);
+  setSavedGeminiModel(activeGeminiModel);
+  return activeGeminiModel;
+}
 
 // Helper gọi fetch có Timeout để không bao giờ bị treo hoặc đứng yên giao diện
 async function fetchWithTimeout(url, options = {}, timeoutMs = 28000) {
@@ -829,26 +842,69 @@ function refreshThinkingSelectors(provider) {
   refreshThinkingSelect(document.getElementById("ai-gen-thinking-level"), provider);
 }
 
-// Đồng bộ toàn bộ giao diện AI theo nhà cung cấp (provider select, model, thinking, key, nhãn)
+let shownAiProvider;
+let keyTestEpoch = 0;
+const editedAiKeys = new WeakSet();
+
+// A sign-in response can arrive while a personal key is being entered.
+function markPersonalAiKey(input) {
+  if (!shownAiProvider || shownAiProvider === "shared") return;
+  aiProviderInTab = shownAiProvider;
+  editedAiKeys.add(input);
+  keyTestEpoch++;
+}
+
 function refreshAiProviderUi(provider) {
-  const p = provider === "deepseek" ? "deepseek" : "gemini";
+  const p = provider === "shared" || provider === "deepseek" ? provider : "gemini";
+  const shared = p === "shared";
+  const cfg = sharedAiConfig();
+  const changed = shownAiProvider !== p;
+  if (changed) keyTestEpoch++;
+  shownAiProvider = p;
+  if (shared) aiProviderInTab = p;
   const providerLabel = getAiProviderLabel(p);
 
+  for (const id of ["ai-shared-choice","ai-gen-shared-choice"]) {
+    const choice = document.getElementById(id);
+    if (!choice) continue;
+    choice.hidden = !cfg && !shared;
+    choice.disabled = !cfg;
+    choice.textContent = cfg ? "AI chung · " + cfg.label : "AI chung chưa sẵn sàng";
+  }
   ["select-ai-provider", "ai-gen-provider-select"].forEach(id => {
     const sel = document.getElementById(id);
     if (sel && Array.from(sel.options || []).some(o => o.value === p)) sel.value = p;
   });
 
-  populateAiModelDropdowns(p);
-  refreshThinkingSelectors(p);
+  const hint = cfg
+    ? `${cfg.label} · ${cfg.model} · ${cfg.perUser} lượt/ngày. ${cfg.vision ? "Có thể đọc ảnh." : "Chỉ nhận văn bản."}`
+    : "Hãy đăng nhập và kiểm tra lại AI chung hoặc chọn nhà cung cấp để dùng khóa riêng.";
+  const auditHint = document.getElementById("ai-provider-hint");
+  if (auditHint) auditHint.textContent = shared ? hint : "Khóa API và mô hình được lưu riêng cho từng nhà cung cấp.";
+  const genHint = document.getElementById("ai-gen-provider-hint");
+  if (genHint) {
+    genHint.hidden = !shared;
+    genHint.textContent = shared ? hint : "";
+  }
+  for (const id of ["ai-personal-key","ai-personal-model","ai-gen-personal-model"]) {
+    const field = document.getElementById(id);
+    if (field) field.style.display = shared ? "none" : "";
+  }
+  if (!shared) {
+    populateAiModelDropdowns(p);
+    refreshThinkingSelectors(p);
+  }
 
   ["input-gemini-api-key", "ai-gen-key-input"].forEach(id => {
     const input = document.getElementById(id);
-    if (input) input.value = getSavedAiKey(p);
+    if (!input) return;
+    if (changed || shared) editedAiKeys.delete(input);
+    input.disabled = shared;
+    if (!editedAiKeys.has(input)) input.value = getSavedAiKey(p);
   });
 
   const genKeyContainer = document.getElementById("ai-gen-key-container");
-  if (genKeyContainer) genKeyContainer.style.display = getSavedAiKey(p) ? "none" : "block";
+  if (genKeyContainer) genKeyContainer.style.display = shared || getSavedAiKey(p) ? "none" : "block";
 
   const mainBadge = document.getElementById("gemini-model-badge-info");
   if (mainBadge) mainBadge.textContent = `${providerLabel} · ${getSavedAiModel(p)}`;
@@ -868,6 +924,9 @@ async function testAiApiKey(apiKey) {
   if (!resultDiv) return;
 
   const provider = getActiveAiProvider();
+  if (provider === "shared") return;
+  const epoch = ++keyTestEpoch;
+  const current = () => epoch === keyTestEpoch && provider === getActiveAiProvider();
   const providerLabel = getAiProviderLabel(provider);
   const isDeepSeek = provider === "deepseek";
   const normaliseModel = (val) => normalizeProviderModelId(provider, val);
@@ -895,6 +954,7 @@ async function testAiApiKey(apiKey) {
         ? await discoverDeepSeekModels(cleanKey)
         : await discoverGeminiModels(cleanKey);
     } catch (listErr) {
+      if (!current()) return;
       const info = (listErr && (listErr.ai || listErr.deepseek || listErr.gemini)) || {};
       const reason = info.reasonCode;
 
@@ -935,6 +995,7 @@ async function testAiApiKey(apiKey) {
       availableModels = fallbackList.map(id => ({ id, displayName: id }));
     }
 
+    if (!current()) return;
     populateAiModelDropdowns(provider, availableModels);
 
     // Xác định mô hình người dùng đang chọn để kiểm tra (không tự ý đổi)
@@ -957,6 +1018,7 @@ async function testAiApiKey(apiKey) {
           allowEmpty: true,
           timeoutMs: 30000
         });
+        if (!current()) return;
         setSavedDeepSeekKey(cleanKey);
         activeDeepSeekModel = targetModel;
       } else {
@@ -968,6 +1030,7 @@ async function testAiApiKey(apiKey) {
           allowEmpty: true,
           timeoutMs: 15000
         });
+        if (!current()) return;
         setSavedGeminiKey(cleanKey);
         activeGeminiModel = targetModel;
       }
@@ -980,6 +1043,7 @@ async function testAiApiKey(apiKey) {
       resultDiv.innerHTML = `Đã kết nối <strong>${providerLabel}</strong> · ${escapeHtml(targetModel)}`;
       return;
     } catch (testErr) {
+      if (!current()) return;
       const g = (testErr && (testErr.ai || testErr.deepseek || testErr.gemini)) || {};
 
       if (g.reasonCode === "INVALID_KEY") {
@@ -1020,6 +1084,7 @@ async function testAiApiKey(apiKey) {
       resultDiv.innerHTML = "Chưa kết nối được. Hãy kiểm tra mã mô hình và thử lại.";
     }
   } catch (netErr) {
+    if (!current()) return;
     resultDiv.style.background = "var(--danger-light)";
     resultDiv.style.color = "var(--danger)";
     resultDiv.innerHTML = "Chưa kết nối được. Hãy kiểm tra mạng và thử lại.";
@@ -1031,63 +1096,74 @@ function testGeminiApiKey(apiKey) {
   return testAiApiKey(apiKey);
 }
 
-// Thực hiện một lệnh gọi sinh nội dung đơn lẻ tới AI đang chọn (Google Gemini hoặc DeepSeek),
-// giữ cố định mô hình đã chọn, không tự ý đổi mô hình.
-async function executeSingleGeminiRequest(promptText, cleanKey, onProgress = null, signal) {
-  if (getActiveAiProvider() === "deepseek") {
-    const modelToUse = normalizeDeepSeekModelId(activeDeepSeekModel || getSavedDeepSeekModel() || DEEPSEEK_DEFAULT_MODEL);
-    if (onProgress) onProgress(`Đang gửi yêu cầu tới DeepSeek (${modelToUse})...`);
-    return await executeDeepSeekChat([{ text: promptText }], cleanKey, {
-      signal,
-      model: modelToUse,
-      temperature: 0.25,
-      maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
-      thinkingLevel: getSavedDeepSeekThinkingLevel(),
-      timeoutMs: 90000
-    });
-  }
-
-  const modelToUse = normalizeGeminiModelId(activeGeminiModel || getSavedGeminiModel() || GEMINI_DEFAULT_MODEL);
-  if (onProgress) onProgress(`Đang gửi yêu cầu tới mô hình Google AI (${modelToUse})...`);
-
-  return await executeGeminiGenerateRequest([{ text: promptText }], cleanKey, {
-    signal,
-    model: modelToUse,
-    temperature: 0.25,
-    maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
-    thinkingLevel: getSavedGeminiThinkingLevel(),
-    timeoutMs: 35000
-  });
+// Bind the destination once for the entire task, including multi-part audits.
+// A later menu change must never send a personal key to a different provider.
+function aiRoute(kind, provider = getActiveAiProvider()) {
+  if (provider === "shared") return {kind, provider, config: {...sharedAiConfig()}};
+  const model = provider === "deepseek" ? activeDeepSeekModel : activeGeminiModel;
+  return {kind, provider, model, thinkingLevel:getSavedAiThinkingLevel(provider)};
 }
 
-// Thực hiện một lệnh gọi đa phương tiện Multimodal (văn bản + nhiều hình ảnh) tới AI đang chọn
-async function executeGeminiMultimodalRequest(parts, cleanKey, onProgress = null, signal) {
-  if (getActiveAiProvider() === "deepseek") {
-    const modelToUse = normalizeDeepSeekModelId(activeDeepSeekModel || getSavedDeepSeekModel() || DEEPSEEK_DEFAULT_MODEL);
-    if (!deepSeekModelSupportsVision(modelToUse)) {
-      throw new Error(`Mô hình DeepSeek "${modelToUse}" không hỗ trợ đọc ảnh. Vui lòng chọn model "deepseek-flash" để dùng tính năng OCR/Vision.`);
+async function askSharedAi(route, parts, signal, onProgress) {
+  const {kind, config} = route;
+  const failed = message => Object.assign(new Error(message),{sharedAi:true});
+  const check = () => {
+    signal?.throwIfAborted();
+    if (!config.revision || getActiveAiProvider() !== "shared" || sharedAiConfig()?.revision !== config.revision) {
+      throw failed("AI chung đã thay đổi hoặc ngừng hoạt động. Hãy kiểm tra lại trước khi gửi.");
     }
-    if (onProgress) onProgress(`DeepSeek Vision (${modelToUse}) đang đọc & xử lý ảnh...`);
-    return await executeDeepSeekChat(parts, cleanKey, {
-      signal,
-      model: modelToUse,
-      temperature: 0.1,
-      maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
-      thinkingLevel: getSavedDeepSeekThinkingLevel(),
-      timeoutMs: 120000
-    });
+  };
+  check();
+  if (kind === "ocr" && !config.vision) throw failed("AI chung hiện chỉ nhận văn bản. Hãy chọn mô hình đọc được ảnh.");
+  if (parts.reduce((sum,p)=>sum+(p.text?.length || 0),0) > 48000) {
+    throw failed("Nội dung quá dài cho một lượt AI chung. Hãy chia nhỏ nội dung rồi thử lại.");
   }
+  if (kind === "ocr") {
+    if (parts.length > 5) throw failed("AI chung đọc tối đa 4 ảnh mỗi lượt. Hãy chọn ít ảnh hơn.");
+    const sizes = parts.filter(p=>p.inlineData).map(p=>p.inlineData.data.length);
+    if (sizes.some(n=>n>3400000) || sizes.reduce((a,b)=>a+b,0)>3900000) {
+      throw failed("Ảnh quá lớn cho một lượt AI chung. Hãy giảm kích thước ảnh hoặc gửi ít ảnh hơn.");
+    }
+  }
+  if (!route.approved) {
+    const subject = {quiz:"chủ đề và yêu cầu tạo đề", audit:"nội dung đề, đáp án và lời giải",
+      tutor:"các câu sai, lựa chọn của bạn, đáp án và lời giải", ocr:"ảnh đề thi bạn đã chọn"}[kind];
+    const count = route.batches || 1;
+    if (count > config.perUser) throw failed(`Đề cần ${count} lượt, vượt giới hạn ${config.perUser} lượt/ngày. Hãy chia nhỏ đề.`);
+    if (!confirm(`Gửi ${subject} qua PDC Quiz đến ${config.label} (${config.model})?\n\nTác vụ dùng ${count} lượt AI chung. Hạn mức của bạn là ${config.perUser} lượt/ngày.`)) {
+      throw Object.assign(failed("Bạn đã hủy gửi."),{cancelled:true});
+    }
+    route.approved = true;
+  }
+  check();
+  onProgress?.("Đang dùng AI chung…");
+  try {
+    const result = await QuizCloud.ask(kind,parts,signal,config.revision);
+    check();
+    return result;
+  } catch (err) {
+    signal?.throwIfAborted();
+    throw failed(err.message || "Chưa dùng được AI chung. Hãy thử lại sau.");
+  }
+}
 
-  const modelToUse = normalizeGeminiModelId(activeGeminiModel || getSavedGeminiModel() || GEMINI_DEFAULT_MODEL);
-  if (onProgress) onProgress(`AI Vision đang đọc & xử lý ảnh qua mô hình ${modelToUse}...`);
+function executeSingleGeminiRequest(promptText, cleanKey, onProgress, signal, route = aiRoute("quiz")) {
+  return executeGeminiMultimodalRequest([{text:promptText}],cleanKey,onProgress,signal,route);
+}
 
-  return await executeGeminiGenerateRequest(parts, cleanKey, {
-    signal,
-    model: modelToUse,
-    temperature: 0.1,
-    maxOutputTokens: GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
-    thinkingLevel: getSavedGeminiThinkingLevel(),
-    timeoutMs: 50000
+async function executeGeminiMultimodalRequest(parts, cleanKey, onProgress, signal, route = aiRoute("ocr")) {
+  if (route.provider === "shared") return askSharedAi(route,parts,signal,onProgress);
+  const {provider,model,thinkingLevel} = route;
+  const deepSeek = provider === "deepseek", image = route.kind === "ocr";
+  if (image && deepSeek && !deepSeekModelSupportsVision(model)) {
+    throw new Error(`Mô hình DeepSeek "${model}" không hỗ trợ đọc ảnh. Vui lòng chọn model "deepseek-flash" để dùng tính năng OCR/Vision.`);
+  }
+  onProgress?.(`Đang gửi yêu cầu tới ${getAiProviderLabel(provider)} (${model})…`);
+  const execute = deepSeek ? executeDeepSeekChat : executeGeminiGenerateRequest;
+  return execute(parts, cleanKey, {
+    signal, model, thinkingLevel, temperature:image ? 0.1 : 0.25,
+    maxOutputTokens:GEMINI_DEFAULT_MAX_OUTPUT_TOKENS,
+    timeoutMs:deepSeek ? (image ? 120000 : 90000) : (image ? 50000 : 35000)
   });
 }
 
@@ -1158,9 +1234,7 @@ function formatBytes(bytes) {
 
 function openGeminiKeyModal() {
   const modal = document.getElementById("modal-ai-gemini");
-  const input = document.getElementById("input-gemini-api-key");
   const provider = getActiveAiProvider();
-  if (input) input.value = getSavedAiKey(provider);
   refreshAiProviderUi(provider);
   if (modal) modal.classList.add("open");
 }
@@ -1317,8 +1391,9 @@ function removeOcrImage(index) {
 }
 
 async function runAiImageOcr() {
-  const apiKey = getSavedAiKey();
-  if (!apiKey) {
+  const route = aiRoute("ocr");
+  const apiKey = getSavedAiKey(route.provider);
+  if (!apiKey && route.provider !== "shared") {
     showToast(`Vui lòng nhập API Key ${getAiProviderLabel()} (hoặc đổi nhà cung cấp AI) để sử dụng tính năng nhận diện ảnh!`, "warning");
     openGeminiKeyModal();
     return;
@@ -1388,7 +1463,7 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
 
     for (let i = 0; i < AppState.ocrImages.length; i++) {
       const imgItem = AppState.ocrImages[i];
-      parts.push({
+      if (route.provider !== "shared") parts.push({
         text: `\n\n--- [HÌNH ẢNH TRANG ĐỀ THI SỐ ${i + 1} TRÊN TỔNG SỐ ${AppState.ocrImages.length} TRANG] ---`
       });
       parts.push({
@@ -1401,9 +1476,9 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
 
     const extractedText = await executeGeminiMultimodalRequest(parts, apiKey.trim(), (statusMsg) => {
       if (btnRun && task.current()) {
-        btnRun.innerHTML = `<span class="spinner" style="display:inline-block; width:18px; height:18px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; margin-right:8px; vertical-align:middle;"></span> ${statusMsg}`;
+        btnRun.textContent = statusMsg;
       }
-    }, task.signal);
+    }, task.signal, route);
     if (!task.current()) return;
     if (!extractedText || !extractedText.trim()) {
       throw new Error("AI không nhận diện được nội dung từ các ảnh đã tải. Vui lòng kiểm tra lại độ rõ nét của ảnh!");
@@ -1444,7 +1519,7 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
 
   } catch (err) {
     if (!task.current()) return;
-    console.error("[PDC Quiz AI OCR Error]", err);
+    if (err.cancelled) return;
     showToast(aiFeedback(err, "Không đọc được ảnh. Hãy chọn ảnh rõ hơn hoặc thử lại."), "danger");
   } finally {
     task.finish();
@@ -1453,11 +1528,12 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
 
 // Hàm xử lý văn bản đề thi với Google Gemini, hỗ trợ soát lỗi, giải đề, và xử lý chia đợt thông minh cho đề dài
 async function callGeminiAiEnhancer(rawText, apiKey, taskType = "audit-correct", signal) {
-  if (!apiKey || !apiKey.trim()) {
+  const route = aiRoute(taskType === "tutor-custom" ? "tutor" : "audit");
+  if (route.provider !== "shared" && !apiKey?.trim()) {
     throw new Error("Vui lòng nhập API Key của nhà cung cấp AI đang chọn!");
   }
 
-  const cleanKey = apiKey.trim();
+  const cleanKey = route.provider === "shared" ? "" : apiKey.trim();
   const loadingTitle = document.getElementById("ai-loading-title");
   const loadingSub = document.getElementById("ai-loading-sub");
 
@@ -1466,7 +1542,7 @@ async function callGeminiAiEnhancer(rawText, apiKey, taskType = "audit-correct",
     return await executeSingleGeminiRequest(rawText, cleanKey, (statusMsg) => {
       const badge = document.getElementById("ai-tutor-model-badge");
       if (badge && !signal?.aborted) badge.textContent = statusMsg;
-    }, signal);
+    }, signal, route);
   }
 
   let promptInstruction = "";
@@ -1563,11 +1639,12 @@ Giải thích: [Lời giải chi tiết]
     const fullPrompt = `${promptInstruction}\n\nNỘI DUNG ĐỀ THI:\n${textWithoutHugeImages}`;
     enhancedOutput = await executeSingleGeminiRequest(fullPrompt, cleanKey, (statusMsg) => {
       if (loadingSub) loadingSub.textContent = statusMsg;
-    }, signal);
+    }, signal, route);
   } else {
     // Với đề thi dài (ví dụ 30, 50, 100 câu), xử lý chia đợt 12 câu để bảo toàn chất lượng và tránh quá tải token
     const batchSize = 12;
     const totalBatches = Math.ceil(blocks.length / batchSize);
+    route.batches = totalBatches;
     const enhancedChunks = [];
 
     for (let b = 0; b < totalBatches; b++) {
@@ -1582,7 +1659,7 @@ Giải thích: [Lời giải chi tiết]
       const chunkPrompt = `${promptInstruction}\n\nNỘI DUNG ĐỀ THI (ĐỢT ${b + 1}/${totalBatches}):\n${chunkText}`;
       const resultChunk = await executeSingleGeminiRequest(chunkPrompt, cleanKey, (statusMsg) => {
         if (loadingSub) loadingSub.textContent = `${progressMsg} (${statusMsg})`;
-      }, signal);
+      }, signal, route);
       enhancedChunks.push(resultChunk.trim());
 
       if (b < totalBatches - 1) {

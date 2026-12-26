@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="4.12.3">
+  <meta name="application-version" content="4.13.0">
   <meta name="application-name" content="PDC Quiz">
   <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
@@ -14,21 +14,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
-  <script src="src/appearance.js?v=4.12.3"></script>
+  <script src="src/appearance.js?v=4.13.0"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=4.12.3">
-  <link rel="stylesheet" href="src/styles/glass.css?v=4.12.3">
-  <link rel="stylesheet" href="src/styles/creator.css?v=4.12.3">
-  <link rel="stylesheet" href="src/styles/runner.css?v=4.12.3">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.12.3">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=4.12.3">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=4.12.3">
-  <link rel="stylesheet" href="src/styles/material.css?v=4.12.3">
+  <link rel="stylesheet" href="src/styles/base.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/glass.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/creator.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/runner.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/material.css?v=4.13.0">
+  <link rel="stylesheet" href="src/styles/office.css?v=4.13.0">
 </head>
 <body>
 
@@ -211,6 +212,7 @@
     <div id="sync-login"></div>
     <button type="button" class="btn btn-secondary" id="sync-retry" hidden>Thử lại</button>
     <section id="sync-actions" hidden>
+      <button type="button" class="btn btn-secondary" id="office-account" hidden>Quản trị PDC Quiz</button>
       <button class="btn btn-primary" id="sync-pull">Đồng bộ</button>
       <button class="btn btn-secondary" id="sync-local">Về thư viện trên máy</button>
       <details id="sync-choose">
@@ -226,6 +228,7 @@
   <div class="action-sheet" id="library-menu" hidden>
     <button id="btn-install-pwa" style="display:none"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Cài đặt PDC Quiz</button>
     <button id="sync-open" hidden>Đăng nhập Google</button>
+    <button id="help-menu" type="button"><svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg>Trợ lý PDC Quiz</button>
     <button id="btn-export-all"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Sao lưu thư viện</button>
     <button id="btn-import-all"><svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>Khôi phục từ JSON</button>
     <button id="btn-open-shortcuts"><svg class="glyph" aria-hidden="true"><use href="#i-keys"/></svg>Phím tắt</button>
@@ -247,6 +250,7 @@
     <!-- ==================== VIEW 1: DASHBOARD / LIBRARY ==================== -->
     <section class="view active" id="view-dashboard">
       <button id="sync-banner" type="button" hidden><span></span>Đồng bộ</button>
+      <p id="office-notice" hidden></p>
       <p id="connection-hint" role="status" hidden>Đang ngoại tuyến. Bạn vẫn có thể ôn tập và nhập đề từ tệp. Tạo đề bằng AI cần kết nối mạng.</p>
       <div class="welcome">
         <div class="welcome-content">
@@ -284,7 +288,11 @@
         <span id="library-status" role="status" aria-live="polite"></span>
         <button class="btn btn-secondary" type="button" id="library-more" hidden>Xem thêm</button>
       </div>
-      <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">Quyền riêng tư</a>
+      <div class="office-links">
+        <button type="button" class="btn btn-secondary" id="help-open"><svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg>Trợ lý PDC Quiz</button>
+        <button type="button" class="btn btn-secondary" id="office-open" hidden>Quản trị</button>
+        <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">Quyền riêng tư</a>
+      </div>
     </section>
 
     <!-- ==================== VIEW 2: QUIZ CREATOR & UPLOADER ==================== -->
@@ -1464,15 +1472,16 @@ B. [Đáp án đúng]
             <span>Nhà cung cấp</span>
           </label>
           <select class="form-select" id="select-ai-provider" style="width: 100%; padding: 0.55rem 0.75rem; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); color: var(--text-main); font-size: 0.875rem;">
+            <option id="ai-shared-choice" value="shared" hidden disabled>AI chung</option>
             <option value="gemini" selected>Google Gemini (AI Studio)</option>
             <option value="deepseek">DeepSeek API</option>
           </select>
-          <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 0.25rem;">
+          <span id="ai-provider-hint" aria-live="polite" style="font-size: 0.825rem; color: var(--text-muted); display: block; margin-top: 0.35rem; overflow-wrap: anywhere;">
             Khóa API và mô hình được lưu riêng cho từng nhà cung cấp.
           </span>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" id="ai-personal-key">
           <label class="form-label" for="input-gemini-api-key">
             <span id="ai-key-label-text">Khóa API</span>
             <span>
@@ -1493,7 +1502,7 @@ B. [Đáp án đúng]
           </span>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" id="ai-personal-model">
           <label class="form-label" for="select-gemini-model" style="display: flex; justify-content: space-between; align-items: center;">
             <span>Mô hình</span>
             <span id="gemini-model-badge-info" style="font-size: 0.75rem; color: var(--primary); font-weight: 600;">Mặc định: Gemini 4 Hydrogen</span>
@@ -1689,13 +1698,15 @@ B. [Đáp án đúng]
         <div class="form-group" style="margin-top: -0.25rem;">
           <label class="form-label" for="ai-gen-provider-select" style="font-weight: 700;">Nhà cung cấp AI</label>
           <select class="form-input" id="ai-gen-provider-select" style="font-size: 0.875rem; padding: 0.45rem 0.65rem;">
+            <option id="ai-gen-shared-choice" value="shared" hidden disabled>AI chung</option>
             <option value="gemini" selected>Google Gemini (AI Studio)</option>
             <option value="deepseek">DeepSeek API</option>
           </select>
+          <span id="ai-gen-provider-hint" aria-live="polite" style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.35rem; overflow-wrap: anywhere;" hidden></span>
         </div>
 
         <!-- Model Selection inside AI Exam Generator -->
-        <div class="form-group" style="margin-top: -0.25rem;">
+        <div class="form-group" id="ai-gen-personal-model" style="margin-top: -0.25rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
             <label class="form-label" for="ai-gen-model-select" style="font-weight: 700; margin: 0; font-size: 0.85rem;">
               Mô hình
@@ -2231,28 +2242,107 @@ B. [Đáp án đúng]
   <!-- Scripts -->
   <script src="vendor/jszip.min.js"></script>
   <script src="vendor/pdf.min.js"></script>
+  <dialog class="pdc-office" id="office" aria-labelledby="office-title">
+    <div class="office-head">
+      <div><span class="office-eyebrow">PDC Quiz</span><h2 id="office-title">Quản trị</h2></div>
+      <button class="icon-control" id="office-close" aria-label="Đóng quản trị">×</button>
+    </div>
+    <nav class="office-nav" aria-label="Mục quản trị">
+      <button type="button" data-office="home" aria-pressed="true">Tổng quan</button>
+      <button type="button" data-office="provider" aria-pressed="false">Nhà cung cấp</button>
+      <button type="button" data-office="settings" aria-pressed="false">Cài đặt</button>
+    </nav>
+    <p id="office-status" role="status"></p>
+    <button id="office-retry" class="btn btn-secondary" hidden>Tải lại cấu hình</button>
+    <div id="office-content" hidden>
+      <section id="office-home">
+        <div class="office-snapshot">
+          <span class="office-eyebrow">AI dùng chung</span>
+          <h3 id="office-live"></h3><p id="office-detail"></p>
+          <button id="office-start" class="btn btn-primary">Cấu hình AI</button>
+        </div>
+        <div class="office-cards">
+          <section><span>Lượt hôm nay</span><strong id="office-count"></strong></section>
+          <section><span>Tài khoản đã dùng</span><strong id="office-users"></strong></section>
+          <section><span>Lượt còn lại</span><strong id="office-left"></strong></section>
+        </div>
+        <div class="office-card">
+          <h3>Hoạt động trong ngày</h3>
+          <div id="office-breakdown"></div>
+          <p>Làm mới hạn mức lúc 7 giờ sáng, giờ Việt Nam. Mỗi yêu cầu đã cấp lượt đều được tính, kể cả khi nhà cung cấp trả lỗi.</p>
+          <button class="btn btn-secondary" id="office-update">Làm mới</button>
+        </div>
+      </section>
+      <form id="office-provider" class="office-card" autocomplete="off" hidden>
+        <h3>Nhà cung cấp và khóa API</h3>
+        <label>Nhà cung cấp<select id="office-route" class="form-input"></select></label>
+        <p id="office-address"></p>
+        <label>Khóa API<input id="office-key" class="form-input" type="password" autocomplete="new-password" spellcheck="false" minlength="8" maxlength="2048" aria-describedby="office-key-info"></label>
+        <p id="office-key-info"></p>
+        <div class="office-row">
+          <label>Mã mô hình<input class="form-input" id="office-model" list="office-models" required maxlength="128" spellcheck="false" autocomplete="off"></label>
+          <datalist id="office-models"></datalist>
+          <button class="btn btn-secondary" id="office-list" type="button">Tìm mô hình</button>
+        </div>
+        <p id="office-model-info">Nhập đúng mã hoặc lấy danh sách từ nhà cung cấp.</p>
+        <label class="office-check"><input type="checkbox" id="office-active"> Dùng cấu hình này cho AI chung</label>
+        <div class="office-row"><button class="btn btn-primary" type="submit">Lưu cấu hình</button><button id="office-delete" class="btn btn-secondary" type="button">Xóa khóa</button></div>
+      </form>
+      <form id="office-settings" class="office-card" hidden>
+        <h3>Quyền sử dụng</h3>
+        <label class="office-check"><input type="checkbox" id="office-enabled"> Cho tài khoản đã đăng nhập dùng AI chung</label>
+        <p id="office-enable-note"></p>
+        <label class="office-check"><input type="checkbox" id="office-chat"> Hiện trợ lý cho tài khoản đã đăng nhập</label>
+        <p>Trợ lý chỉ hướng dẫn thao tác trên web. Khách chưa đăng nhập luôn có thể tra cứu trên máy.</p>
+        <div class="office-row">
+          <label>Lượt mỗi người/ngày<input class="form-input" type="number" min="1" max="100" id="office-personal" required></label>
+          <label>Lượt toàn web/ngày<input class="form-input" type="number" min="1" max="1000" id="office-total" required></label>
+          <label>Token trả lời tối đa<input class="form-input" type="number" min="256" max="8192" id="office-tokens" required></label>
+        </div>
+        <label>Thông báo cho người đã đăng nhập<textarea class="form-input" rows="2" maxlength="240" id="office-announcement" placeholder="Để trống nếu muốn gỡ thông báo"></textarea></label>
+        <p>Thay đổi có hiệu lực khi người dùng tải lại trang. Hạn mức lượt dùng không phải mức trần chi phí của nhà cung cấp.</p>
+        <button class="btn btn-primary" type="submit">Lưu cài đặt</button>
+      </form>
+    </div>
+  </dialog>
+  <dialog class="pdc-office" id="help-chat" aria-labelledby="help-title">
+    <div class="office-head">
+      <div><span class="office-eyebrow">Hướng dẫn sử dụng</span><h2 id="help-title">Trợ lý PDC Quiz</h2></div>
+      <button class="icon-control" id="help-close" aria-label="Đóng trợ lý">×</button>
+    </div>
+    <p id="help-mode"></p>
+    <div id="help-messages" role="log" aria-label="Cuộc trò chuyện" aria-live="polite"></div>
+    <div id="help-examples" class="office-row"></div>
+    <form id="help-form" class="office-row" autocomplete="off">
+      <label><span class="office-eyebrow">Hỏi về PDC Quiz</span><input id="help-question" class="form-input" placeholder="Làm sao chia sẻ đề?" maxlength="400" required></label>
+      <button type="submit" class="btn btn-primary">Gửi</button>
+    </form>
+    <p id="help-status" role="status"></p>
+  </dialog>
   <!-- scripts:start -->
-  <script src="src/core.js?v=4.12.3"></script>
-  <script src="src/sync-schema.js?v=4.12.3"></script>
-  <script src="src/catalog.js?v=4.12.3"></script>
-  <script src="src/access.js?v=4.12.3"></script>
-  <script src="src/cloud.js?v=4.12.3"></script>
-  <script src="src/storage.js?v=4.12.3"></script>
-  <script src="src/parser.js?v=4.12.3"></script>
-  <script src="src/creator.js?v=4.12.3"></script>
-  <script src="src/ai.js?v=4.12.3"></script>
-  <script src="src/import.js?v=4.12.3"></script>
-  <script src="src/runner.js?v=4.12.3"></script>
-  <script src="src/results.js?v=4.12.3"></script>
-  <script src="src/export.js?v=4.12.3"></script>
-  <script src="src/platform.js?v=4.12.3"></script>
-  <script src="src/optics.js?v=4.12.3"></script>
-  <script src="src/motion.js?v=4.12.3"></script>
-  <script src="src/app.js?v=4.12.3"></script>
-  <script src="src/review.js?v=4.12.3"></script>
-  <script src="src/generator.js?v=4.12.3"></script>
-  <script src="src/interactions.js?v=4.12.3"></script>
-  <script src="src/share.js?v=4.12.3"></script>
+  <script src="src/core.js?v=4.13.0"></script>
+  <script src="src/sync-schema.js?v=4.13.0"></script>
+  <script src="src/catalog.js?v=4.13.0"></script>
+  <script src="src/access.js?v=4.13.0"></script>
+  <script src="src/cloud.js?v=4.13.0"></script>
+  <script src="src/storage.js?v=4.13.0"></script>
+  <script src="src/parser.js?v=4.13.0"></script>
+  <script src="src/creator.js?v=4.13.0"></script>
+  <script src="src/ai.js?v=4.13.0"></script>
+  <script src="src/import.js?v=4.13.0"></script>
+  <script src="src/runner.js?v=4.13.0"></script>
+  <script src="src/results.js?v=4.13.0"></script>
+  <script src="src/export.js?v=4.13.0"></script>
+  <script src="src/platform.js?v=4.13.0"></script>
+  <script src="src/optics.js?v=4.13.0"></script>
+  <script src="src/motion.js?v=4.13.0"></script>
+  <script src="src/app.js?v=4.13.0"></script>
+  <script src="src/review.js?v=4.13.0"></script>
+  <script src="src/generator.js?v=4.13.0"></script>
+  <script src="src/interactions.js?v=4.13.0"></script>
+  <script src="src/share.js?v=4.13.0"></script>
+  <script src="src/guide.js?v=4.13.0"></script>
+  <script src="src/office.js?v=4.13.0"></script>
   <!-- scripts:end -->
 </body>
 </html>

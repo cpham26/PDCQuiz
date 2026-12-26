@@ -48,14 +48,14 @@ const QuizCloud = (() => {
     }
     return send(action,payload);
   }
-  async function send(action,payload) {
+  async function send(action,payload,signal) {
     if (closed) throw problem(401);
     const guest = action === "browse" || action === "readPublic";
     const response = await fetch("/api/sync", {
       method: "POST", credentials: guest ? "omit" : "same-origin", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json", "X-PDC-Sync": "1" },
       body: JSON.stringify({action, binding: guest ? undefined : session?.binding, ...payload}),
-      signal: AbortSignal.timeout(action === "browse" || action === "status" ? 10000 : 60000)
+      signal: signal || AbortSignal.timeout(action === "browse" || action === "status" ? 10000 : 60000)
     });
     if (!guest && response.status === 401 && session) leave();
     if (!response.ok || closed) throw problem(response.status);
@@ -231,7 +231,10 @@ const QuizCloud = (() => {
   function bind(info) {
     if (closed) return;
     if (session?.binding !== info.binding) access.avatar(info);
+    const changed = session?.shared?.revision !== info.shared?.revision;
     session = info;
+    if (typeof QuizOffice !== "undefined") QuizOffice.account(info);
+    if (changed) refreshAiProviderUi(getActiveAiProvider());
     schedule();
     el("open").textContent = "Tài khoản và đồng bộ";
     el("open").hidden = false;
@@ -437,6 +440,35 @@ const QuizCloud = (() => {
   }
   return {
     init, records, explain, get catalog() { return access?.catalog; },
+    get shared() { return session?.shared || null; },
+    get admin() { return session?.admin === true; },
+    get signedIn() { return !!session; },
+    async adminAction(action, payload) {
+      if (!session?.admin) throw problem(403);
+      const data = await call(action,payload);
+      if (data.failure) throw new Error(QuizOffice.message(data.failure));
+      if (action === "adminSave" && session) bind({...session,shared:data.shared,chat:data.chat,notice:data.notice});
+      return data;
+    },
+    async ask(kind,parts,signal,revision) {
+      if (!session?.shared || session.shared.revision !== revision) throw new Error("Hãy tải lại trang để cập nhật cấu hình AI.");
+      const body = kind==="help" ? {question:parts} : {parts};
+      try {
+        const controller = new AbortController();
+        const cancel = () => controller.abort();
+        if (signal?.aborted) cancel();
+        signal?.addEventListener("abort",cancel,{once:true});
+        const timer = setTimeout(cancel,55000);
+        let data;
+        try { data = await send("aiRun",{kind,revision,...body},controller.signal); }
+        finally { clearTimeout(timer); signal?.removeEventListener("abort",cancel); }
+        if (data.failure) throw new Error(QuizOffice.message(data.failure));
+        return kind==="help" ? data.article : data.text;
+      } catch(error) {
+        if (error.status) throw new Error(QuizOffice.message(error.status));
+        throw error;
+      }
+    },
     get pending() { return starting || access?.catalog.pending; }, get active() { return active; },
     link:id=>links.get(id),
     copy:key=>access?.copy(key),

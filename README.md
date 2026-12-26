@@ -1,4 +1,4 @@
-# PDC Quiz v4.12.3
+# PDC Quiz v4.13.0
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -64,6 +64,8 @@ Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ
 **Trộn từ thư viện** dùng các câu hợp lệ trong đề đã lưu và hoạt động ngoại tuyến. Để trống chủ đề nếu muốn chọn từ tất cả các môn.
 
 **Tạo đề bằng AI** cho phép nhập chủ đề. Khi dùng Google Gemini hoặc DeepSeek, bạn có thể chọn mô hình và kiểm tra khóa API riêng của từng nhà cung cấp. Với đề nhập sẵn, bạn có thể xem lại và hoàn tác từng câu đã được bộ lọc sửa.
+
+**Trợ lý PDC Quiz** nằm dưới thư viện và trong menu … bên cạnh ô tìm kiếm. Chọn một câu gợi ý để xem hướng dẫn ngay trên máy. Xem [quản trị và AI dùng chung](docs/management.md) để cấu hình cho tài khoản đã đăng nhập.
 
 ## Làm bài và xem kết quả
 

@@ -201,23 +201,12 @@ document.addEventListener("DOMContentLoaded", () => {
     btnFixSpellingManualAll.addEventListener("click", fixSpellingManualQuestionsAll);
   }
 
-  // Cấu hình mô hình AI (Google Gemini / DeepSeek)
+  // Cấu hình mô hình AI
   const providerSelect = document.getElementById("select-ai-provider");
   const selectModel = document.getElementById("select-gemini-model");
   const modelBadge = document.getElementById("gemini-model-badge-info");
   const containerCustomModel = document.getElementById("container-custom-gemini-model");
   const inputCustomModel = document.getElementById("input-custom-gemini-model");
-
-  const setActiveModelForProvider = (provider, modelVal) => {
-    if (provider === "deepseek") {
-      activeDeepSeekModel = normalizeDeepSeekModelId(modelVal);
-      setSavedDeepSeekModel(activeDeepSeekModel);
-      return activeDeepSeekModel;
-    }
-    activeGeminiModel = normalizeGeminiModelId(modelVal);
-    setSavedGeminiModel(activeGeminiModel);
-    return activeGeminiModel;
-  };
 
   if (selectModel) {
     selectModel.addEventListener("change", () => {
@@ -290,15 +279,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  for (const input of [inputGeminiKey,document.getElementById("ai-gen-key-input")]) {
+    input?.addEventListener("input", () => {
+      markPersonalAiKey(input);
+      resetKeyTestResult();
+    });
+  }
+
   const switchAiProvider = (newProvider, sourceKeyInput) => {
-    const previousProvider = getActiveAiProvider();
-    const targetProvider = newProvider === "deepseek" ? "deepseek" : "gemini";
+    const previousProvider = shownAiProvider || getActiveAiProvider();
+    const targetProvider = newProvider === "shared" || newProvider === "deepseek" ? newProvider : "gemini";
     if (targetProvider === previousProvider) {
       refreshAiProviderUi(targetProvider);
       return;
     }
     const typedKey = sourceKeyInput ? sourceKeyInput.value.trim() : "";
-    if (typedKey) setSavedAiKey(typedKey, previousProvider);
+    if (typedKey && previousProvider !== "shared") setSavedAiKey(typedKey, previousProvider);
+    cancelDraftTask();
     const provider = setActiveAiProvider(targetProvider);
     refreshAiProviderUi(provider);
     resetKeyTestResult();
@@ -382,10 +379,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const beforeText = textarea.value;
-      const key = inputGeminiKey ? inputGeminiKey.value.trim() : "";
+      const provider = getActiveAiProvider();
+      const key = provider === "shared" ? "" : inputGeminiKey?.value.trim() || "";
       const selectedTask = document.querySelector('input[name="ai-task"]:checked')?.value || "fix-spelling-only";
 
-      if (!key) {
+      if (!key && provider !== "shared") {
         if (selectedTask === "fix-spelling-only") {
           showToast("Chưa có API Key! Hệ thống chuyển sang Sửa chính tả & OCR Offline siêu tốc...", "info");
           const cleaned = fixSpellingAndFormattingKeepAnswers(textarea.value);
@@ -404,21 +402,13 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
       }
-      const provider = getActiveAiProvider();
-      setSavedAiKey(key, provider);
-
-      if (selectThinking) setSavedAiThinkingLevel(selectThinking.value, provider);
-
-      let modelChoice = selectModel ? selectModel.value : getProviderDefaultModel(provider);
-      if (modelChoice === "custom") {
-        modelChoice = (inputCustomModel ? inputCustomModel.value.trim() : "") || getProviderDefaultModel(provider);
-      } else if (modelChoice === "auto") {
-        modelChoice = getProviderDefaultModel(provider);
+      if (provider !== "shared") {
+        setSavedAiKey(key, provider);
+        if (selectThinking) setSavedAiThinkingLevel(selectThinking.value, provider);
+        const model = selectModel?.value === "custom" ? inputCustomModel?.value.trim() : selectModel?.value;
+        const activeModel = setActiveModelForProvider(provider, model || getProviderDefaultModel(provider));
+        if (modelBadge) modelBadge.textContent = `Đang chọn: ${activeModel}`;
       }
-      modelChoice = normalizeProviderModelId(provider, modelChoice);
-
-      const activeModel = setActiveModelForProvider(provider, modelChoice);
-      if (modelBadge) modelBadge.textContent = `Đang chọn: ${activeModel}`;
 
       const loadingEl = document.getElementById("ai-loading-indicator");
       const task = beginDraftTask(() => {
@@ -443,7 +433,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       } catch (err) {
         if (!task.current()) return;
-        console.error("AI Error:", err);
+        if (err.cancelled) return;
         showToast(aiFeedback(err, "Không xử lý được đề. Hãy kiểm tra nội dung và thử lại."), "danger");
       } finally {
         task.finish();
@@ -735,6 +725,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Global: ? or Shift+/ opens shortcuts modal
+    if (document.querySelector("#office[open], #help-chat[open]")) return;
     if (e.key === "?" || (e.shiftKey && e.key === "/")) {
       e.preventDefault();
       openShortcutsModal();

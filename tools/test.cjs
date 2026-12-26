@@ -7,6 +7,9 @@ function tests() {
   for (const args of [
     ["--test", "tests/pdcquiz.test.js", "tests/release.test.js"],
     ["tests/cloud.cjs"],
+    ["tests/providers.cjs"],
+    ["tests/shared-client.cjs"],
+    ["tests/management.cjs"],
     ["tests/gemini.test.js"],
     ["tests/deepseek.test.js"]
   ]) {

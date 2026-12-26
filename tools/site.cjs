@@ -12,9 +12,9 @@ assert.match(version, semver);
 // Keep one load order for local development, the ZIP and Node tests.
 const scripts = [
   "core", "sync-schema", "catalog", "access", "cloud", "storage", "parser", "creator", "ai", "import", "runner", "results", "export",
-  "platform", "optics", "motion", "app", "review", "generator", "interactions", "share"
+  "platform", "optics", "motion", "app", "review", "generator", "interactions", "share", "guide", "office"
 ].map(name => "src/" + name + ".js");
-const styles = ["base", "glass", "creator", "runner", "dialogs", "appearance", "workspace", "material"]
+const styles = ["base", "glass", "creator", "runner", "dialogs", "appearance", "workspace", "material", "office"]
   .map(name => "src/styles/" + name + ".css");
 const { icons } = require("./branding.cjs");
 const shared = [

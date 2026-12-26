@@ -1,5 +1,9 @@
 # PDC Quiz · Hướng dẫn sử dụng
 
+**Trợ lý PDC Quiz** nằm dưới thư viện và trong menu … của thư viện. Chọn gợi ý để xem hướng dẫn trên máy. Khi AI chung đang bật và bạn đã đăng nhập, nút Gửi sẽ chuyển câu hỏi đến nhà cung cấp hiển thị trong khung chat để tìm mục hướng dẫn phù hợp. Mỗi lần gửi dùng một lượt AI. Đóng khung để xóa cuộc trò chuyện.
+
+**AI chung** dùng được khi đăng nhập và quản trị viên đã bật. Bạn có thể chọn AI chung thay cho khóa cá nhân khi tạo đề, rà soát, đọc ảnh và giải thích câu sai. Kiểm tra nhà cung cấp và nội dung trước khi xác nhận gửi. Hạn mức tính lại lúc 7 giờ sáng theo giờ Việt Nam.
+
 <img src="../assets/branding/PDC%20Quiz%20192.png" alt="PDC Quiz" width="64" height="64">
 
 1. Giải nén toàn bộ ZIP. Mở `index.html` để sử dụng trực tiếp. Giữ nguyên các thư mục đi kèm. Nếu mở trực tiếp, hãy sao lưu đề trước khi chuyển tệp sang đường dẫn khác.
