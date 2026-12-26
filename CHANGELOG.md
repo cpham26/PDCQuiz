@@ -1,5 +1,9 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.14.1
+
+- Sửa lỗi trang Quản trị có thể trống khi đóng rồi mở lại ngay. Lần mở mới luôn tải lại cấu hình hiện tại.
+
 ## 4.14.0
 
 - Trợ lý PDC Quiz hỗ trợ hỏi đáp nhiều lượt về cách dùng ứng dụng, soạn đề, kiểm tra và giải thích câu hỏi. Có thể đính kèm tài liệu và ảnh khi mô hình hỗ trợ.

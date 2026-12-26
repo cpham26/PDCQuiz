@@ -126,6 +126,12 @@ async function check() {
     await page.waitForFunction(()=>!!QuizCloud.shared);
     assert(!(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,document.body.innerHTML]))).includes(key));
     await page.click('[data-office=home]');
+    await page.evaluate(()=>{
+      document.getElementById("office-close").click();
+      document.getElementById("office-open").click();
+    });
+    await page.waitForFunction(()=>document.querySelector("#office[open]") &&
+      !document.querySelector("#office-content").hidden && location.hash==="#quan-tri");
     if(process.env.PDC_CAPTURE_OFFICE) await page.screenshot({path:"docs/images/quiz-admin.png"});
     await page.keyboard.press("Escape");
     await page.waitForSelector("#office",{state:"hidden"});

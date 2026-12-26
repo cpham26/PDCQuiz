@@ -111,6 +111,8 @@ const QuizOffice = (() => {
   function open() {
     if (!QuizCloud.admin || el("office").open) return;
     el("sync-panel").close();
+    // A new dialog owns its request even if the previous close event is still queued.
+    generation++;pending=false;settings=null;office("key").value="";
     office("content").hidden=true;
     tab("home");
     el("office").showModal();
@@ -138,6 +140,7 @@ const QuizOffice = (() => {
     });
     office("close").onclick=()=>el("office").close();
     el("office").onclose=()=>{
+      if(el("office").open) return;
       generation++;pending=false;settings=null;office("key").value="";
       office("content").hidden=true;
       if(location.hash==="#quan-tri") history.replaceState(null,"",location.pathname+location.search);
