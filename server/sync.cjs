@@ -317,18 +317,18 @@ function createHandler(env, store, keys, aiFetch) {
       if (managed) {
         limit("manage:"+session.owner,30);
         if(action==="aiRun" && body.kind==="chat" && body.progress===true) {
-          // Only progress signals may precede the final, scope-checked answer.
+          // Preview only the filtered text supplied by chat, never raw events.
           const controller=new AbortController();
           const stop=()=>controller.abort();
           let timer;
-          function progress(phase) {
+          function progress(phase,delta) {
             if(controller.signal.aborted || res.destroyed || res.writableEnded) return;
             if(!res.headersSent) {
               res.setHeader("Content-Type","application/x-ndjson; charset=utf-8");
               timer=setInterval(()=>progress("ping"),12000);
               timer.unref?.();
             }
-            res.write(JSON.stringify({phase})+"\n");
+            res.write(JSON.stringify({phase,delta})+"\n");
           }
           res.once("close",stop);
           try {

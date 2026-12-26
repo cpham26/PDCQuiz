@@ -150,6 +150,104 @@ async function testRequest() {
   await expect(generate(fixture,async()=>stream({type:"error",message:"Input exceeds the context window "+key})),"context");
 }
 
+async function testEarlyText() {
+  const message = {id:"m1",type:"message",role:"assistant",phase:"final_answer"};
+  const added = {type:"response.output_item.added",item:message,output_index:1,sequence_number:0};
+  const complete = {type:"response.completed",response:completed};
+  const fragments = Array.from(JSON.stringify({answer:"Bản thử. ".repeat(64)}));
+  const received = [];
+  let requests = 0, finished = false, source;
+  // Model an arbitrarily slow upstream without timing assumptions. Withhold
+  // the rest of the output until the first fragment has reached the server.
+  const slow = new ReadableStream({start(controller){ source = controller; }});
+  const emit = event => source.enqueue(Buffer.from(sse(event)));
+  let notify, timer;
+  const first = new Promise(resolve=>{ notify = resolve; });
+  const result = generate({...fixture,provider:"xingchi",onText:part=>{
+    received.push(part);
+    notify();
+  }},async(url,opt)=>{
+    requests++;
+    assert.equal(url,routes.xingchi+"/responses");
+    const body = JSON.parse(opt.body);
+    assert.equal(body.stream,true);
+    assert.equal(body.store,false);
+    return new Response(slow,{headers:events});
+  }).finally(()=>{ finished = true; });
+  emit(added);
+  emit({type:"response.content_part.added",output_index:1,item_id:"m1",content_index:0,
+    part:{type:"output_text",text:""},sequence_number:1});
+  emit(delta(2,fragments[0]));
+  try {
+    await Promise.race([first,result,new Promise((_,reject)=>{
+      timer = setTimeout(()=>reject(Error("No early server callback")),2000);
+    })]);
+    assert.deepEqual(received,[fragments[0]]);
+    assert.equal(finished,false);
+  } finally { clearTimeout(timer); }
+  for (let i=1;i<fragments.length;i++) emit(delta(i+2,fragments[i]));
+  emit({...done,text:fragments.join(""),sequence_number:fragments.length+2});
+  emit({...finish,sequence_number:fragments.length+3});
+  assert.equal(await result,fragments.join(""));
+  assert.deepEqual(received,fragments);
+  assert.equal(requests,1);
+
+  const preview = async (rows,expected) => {
+    const parts = [];
+    assert.equal(await generate({...fixture,onText:value=>parts.push(value)},async(url,opt)=>{
+      assert.equal(url,routes.openai+"/responses");
+      assert.equal(JSON.parse(opt.body).stream,true);
+      return stream(...rows,complete);
+    }),"Được");
+    assert.deepEqual(parts,expected);
+  };
+  await preview([{...added,item:{...message,phase:undefined}},
+    {type:"response.reasoning_text.delta",delta:"ignore",sequence_number:1},
+    {type:"response.function_call_arguments.delta",delta:"ignore",sequence_number:2},
+    delta(3,"Đư"),delta(4,"ợc"),done],["Đư","ợc"]);
+  for (const meta of [
+    {role:"tool"},{role:"user"},{type:"reasoning"},{type:"function_call"},
+    {phase:"commentary"},{phase:"analysis"},{channel:"analysis"}
+  ]) await preview([{...added,item:{...message,...meta}},delta(1,"ignore")],[]);
+  await preview([added,{...delta(1,"ignore"),role:"tool"}],[]);
+  await preview([added,{...delta(1,"ignore"),item:{...message,role:"tool"}}],[]);
+  await preview([added,{...delta(1,"ignore"),channel:"analysis"}],[]);
+  await preview([added,{...delta(1,"ignore"),phase:"commentary"}],[]);
+  await preview([added,{type:"response.content_part.added",output_index:1,item_id:"m1",content_index:0,
+    part:{type:"reasoning_text"},sequence_number:1},delta(2,"ignore")],[]);
+  await preview([delta(0,"unidentified")],[]);
+  await preview([added,done],[]);
+  await preview([added,delta(2,"gap"),delta(1,"reordered")],[]);
+  await preview([added,delta(1,"Đư"),delta(1,"duplicate"),delta(2,"ợc")],["Đư"]);
+  await preview([added,{...added,item:{...message,id:"m2"},output_index:2,sequence_number:1},delta(2,"ambiguous")],[]);
+  const parts = [];
+  const options = {...fixture,onText:value=>parts.push(value)};
+  assert.equal(await generate(options,async()=>Response.json(completed)),"Được");
+  assert.deepEqual(parts,[]);
+  await expect(generate(options,async()=>stream(added,delta(1,"partial"),{type:"response.incomplete"})),"upstream");
+  assert.deepEqual(parts,["partial"]);
+  for (const [provider,response] of [
+    ["gemini",{candidates:[{content:{parts:[{text:"Được"}]}}]}],
+    ["deepseek",{choices:[{message:{content:"Được"}}]}],
+    ["openai-chat",{choices:[{message:{content:"Được"}}]}]
+  ]) assert.equal(await generate({...options,provider},async(url,opt)=>{
+    assert.equal("stream" in JSON.parse(opt.body),false);
+    return Response.json(response);
+  }),"Được");
+  assert.deepEqual(parts,["partial"]);
+
+  for (const response of [
+    Response.json({error:{code:"unsupported_parameter",param:"stream",message:key}},{status:400}),
+    Response.json({error:{message:"This model does not support streaming"}},{status:422}),
+    stream({type:"error",message:"Unsupported parameter: 'stream' "+key})
+  ]) {
+    let calls = 0;
+    await expect(generate(options,async()=>{ calls++; return response; }),"streamUnsupported");
+    assert.equal(calls,1);
+  }
+  await expect(generate(options,async()=>Response.json({error:{message:"Unsupported parameter: temperature"}},{status:400})),"model");
+}
+
 async function test() {
   assert.deepEqual(providers.map(p=>p.id).sort(),Object.keys(routes).sort());
   for (const {id,base,example,vision} of providers) {
@@ -170,6 +268,7 @@ async function test() {
       common(url,opt,id);
       assert.equal(opt.method,"POST");
       const body = JSON.parse(opt.body);
+      assert.equal("stream" in body,false);
       if (id === "gemini") {
         assert.equal(url,base + "/models/" + example + ":generateContent");
         assert.deepEqual(body.contents,[{role:"user",parts:[text,image]}]);
@@ -224,12 +323,20 @@ async function test() {
   }
   await expect(listModels(fixture,async()=>Response.json({data:[]})),"unsupported");
   await expect(generate(fixture,async()=>Response.json({output_text:key})),"upstream");
+  const channelOutput={output:[{type:"message",role:"assistant",content:[
+    {type:"output_text",channel:"analysis",text:"ignored"},
+    {type:"output_text",phase:"commentary",text:"ignored"},
+    {type:"output_text",channel:"final",text:"Câu trả lời"}
+  ]}]};
+  assert.equal(await generate(fixture,async()=>Response.json(channelOutput)),"Câu trả lời");
+  await expect(generate(fixture,async()=>Response.json({output_text:"ignored",channel:"analysis"})),"upstream");
   await expect(generate(fixture,async()=>Response.json({output_text:"x".repeat(1024*1024)})),"upstream");
   await expect(generate(fixture,async()=>Response.json({...completed,status:"incomplete"})),"upstream");
   assert.equal(await generate(fixture,async()=>stream({type:"response.completed",response:completed})),"Được");
   await expect(generate(fixture,async()=>stream({type:"response.output_text.delta",delta:"partial"})),"upstream");
   await testRequest();
   await testStream();
+  await testEarlyText();
   console.log("AI providers OK · fixed routes, credentials, models, opt-in images, streaming, limits, errors and cancellation");
 }
 

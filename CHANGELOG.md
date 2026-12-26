@@ -1,5 +1,12 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.17.0
+
+- Trợ lý hiển thị dần câu trả lời khi nhà cung cấp hỗ trợ. Dừng hoặc mất kết nối sẽ bỏ phần trả lời dở và giữ câu hỏi để bạn quyết định có gửi lại hay không.
+- Thu nhỏ để làm việc khác trong Quiz trong khi chờ. Mở lại để tiếp tục với cùng cuộc trò chuyện, bản nháp và tệp.
+- Có thể hỏi tiếp từ đoạn chat với một lượt, không cần gửi lại tài liệu dài. Xem số lượt chat đã gửi trong tab hiện tại.
+- Quản trị hiển thị trạng thái lưu khóa theo từng nhà cung cấp. Có thể đổi mô hình mà không cần nhập lại khóa.
+
 ## 4.16.0
 
 - Trợ lý đọc toàn bộ phần chữ trong các tệp được hỗ trợ theo mặc định. Có thể chỉ gửi một phần. Với tài liệu dài, báo số lượt trước khi đọc từng phần và tổng hợp.

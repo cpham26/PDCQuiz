@@ -7,6 +7,7 @@ const {site}=require("../tools/site.cjs");
 const {serve}=require("../tools/serve.cjs");
 const {createHandler}=require("../server/sync.cjs");
 const guide=require("../src/guide.js");
+const {preview,answer,refusal}=require("../server/chat.cjs");
 const {chromium}=require("playwright-core");
 async function check() {
   const {generateKeyPair,SignJWT}=await import("jose");
@@ -24,6 +25,20 @@ async function check() {
     remove:async paths=>paths.forEach(path=>records.delete(path))
   };
   const key="test-"+randomUUID();
+  function fragments(...chunks) {
+    let shown="";
+    const append=preview(key,value=>shown+=value);
+    chunks.forEach(append);
+    return shown;
+  }
+  const head='{"topic":"exam","answer":"';
+  assert.equal(fragments(head+"Hãy chọn phư\\u01","a1ng án \\\"A\\\". C"),'Hãy chọn phương án "A". ');
+  assert.equal(fragments(head+"Chọn đáp án đầu tiên. "+key.slice(0,6),key.slice(6)+" xong "+".".repeat(38)),"Chọn đáp án đầu tiên. ");
+  assert.equal(fragments(head.replace("exam","none")+"Thông tin ngoài phạm vi. "),"");
+  assert.equal(fragments(head+"<b>Đoạn mã thử</b> "),"");
+  assert.equal(fragments(head+"password=example123 "),"");
+  assert.equal(answer(head+"\\u0074"+key.slice(1)+'"}',key),refusal);
+  let finishStream;
   const events=[];
   const provider=async(url,opts)=>{
     assert.equal(opts.headers.Authorization,"Bearer "+key);
@@ -34,6 +49,22 @@ async function check() {
     assert.equal(payload.model,"demo-1");
     events.push(payload);
     assert(!opts.body.includes(key));
+    const current=payload.instructions && JSON.parse(payload.input[0].content[0].text).question;
+    if(current==="sample-slow" && payload.stream) {
+      const first="Đáp án là B. ",output_text=head+first+'Đọc lại câu 3."}';
+      return new Response(new ReadableStream({start(c) {
+        let sequence_number=0;
+        const event=data=>c.enqueue(Buffer.from("data: "+JSON.stringify({sequence_number:sequence_number++,...data})+"\n\n"));
+        event({type:"response.output_item.added",output_index:0,item:{type:"message",role:"assistant",id:"m1"}});
+        event({type:"response.output_text.delta",output_index:0,item_id:"m1",content_index:0,delta:head+first});
+        finishStream=()=>{
+          event({type:"response.completed",response:{status:"completed",output_text}});
+          c.close();
+        };
+      }}),{headers:{"content-type":"text/event-stream"}});
+    }
+    if(current==="sample-reject" && payload.stream)
+      return Response.json({error:{param:"stream",message:"stream not supported"}},{status:400});
     if(opts.body.includes("sample-lost-response")) {
       const incomplete='data: {"type":"response.output_text.delta","delta":"private-test-fragment"}\n\n';
       return new Response(incomplete,{headers:{"content-type":"text/event-stream"}});
@@ -121,12 +152,15 @@ async function check() {
     await page.waitForSelector("#office[open] #office-home");
     await page.click("#office-start");
     await page.selectOption("#office-route","xingchi");
+    assert.equal(await page.textContent("#office-key-state"),"Chưa lưu khóa");
     await page.fill("#office-key",key);
     await page.click("#office-list");
     await page.waitForFunction(()=>document.querySelector("#office-models").options.length===1);
     await page.fill("#office-model","demo-1");
     await page.click("#office-provider [type=submit]");
     await page.waitForFunction(()=>!document.querySelector("#office-key").value);
+    assert.match(await page.textContent("#office-key-state"),/Đã lưu khóa/);
+    assert.match(await page.textContent("#office-status"),/Đã lưu khóa Xingchi/);
     const record=records.get("management/settings-v1");
     assert(record && !record.bytes.toString().includes(key));
     assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:""})).status,409);
@@ -161,6 +195,14 @@ async function check() {
     await page.click("#office-account");
     await page.waitForSelector("#office-home");
     await page.click("[data-office=provider]");
+    assert.equal(await page.inputValue("#office-key"),"");
+    assert.match(await page.textContent("#office-key-state"),/Đã lưu khóa/);
+    assert.match(await page.textContent("#office-key-info"),/Để trống/);
+    await page.selectOption("#office-route","gemini");
+    assert.equal(await page.textContent("#office-key-state"),"Chưa lưu khóa");
+    await page.selectOption("#office-route","xingchi");
+    await page.click("#office-provider [type=submit]");
+    await page.waitForFunction(()=>document.querySelector("#office-status").textContent.includes("giữ nguyên khóa"));
     assert.equal(await page.inputValue("#office-key"),"");
     assert.equal(await page.inputValue("#office-model"),"demo-1");
     assert(await page.evaluate(()=>document.querySelector("#office").scrollWidth<=document.querySelector("#office").clientWidth+1));
@@ -271,13 +313,22 @@ async function check() {
     assert.deepEqual(turns.map(t=>t.batch.stage),["part","part","merge"]);
     assert.equal(turns.slice(0,2).map(t=>t.documents[0].text).join(""),original);
     assert(!JSON.stringify(events).includes("private-batch.txt"));
+    assert.deepEqual(events.slice(startOfBatch).map(e=>!!e.stream),[false,false,true]);
+    await large.check("#help-skip");
+    await large.fill("#help-question","Còn phương án B?");
+    await large.click("#help-send");
+    await large.locator(".help-copy").nth(1).waitFor();
+    const follow=JSON.parse(events.at(-1).input[0].content[0].text);
+    assert.equal(follow.previous.length,1);
+    assert.deepEqual(follow.documents,[]);
+    assert.equal(events.length,startOfBatch+4);
     await large.click("#help-new");
     await large.fill("#help-question","sample-lost-response");
     await large.click("#help-send");
     await large.waitForFunction(()=>document.querySelector("#help-status").textContent.includes("Không đọc được"));
     assert.equal(await large.inputValue("#help-question"),"sample-lost-response");
     assert(!(await large.innerText("#help-chat")).includes("private-test-fragment"));
-    assert.equal(events.length,startOfBatch+4);
+    assert.equal(events.length,startOfBatch+5);
     const png=await large.locator("#help-attach").screenshot({type:"png"});
     await large.setInputFiles("#help-input",{name:"sample.png",mimeType:"image/png",buffer:png});
     await large.waitForSelector("#help-files summary");
@@ -286,8 +337,35 @@ async function check() {
     await large.waitForFunction(()=>document.querySelector("#help-status").textContent.includes("không nhận được ảnh"));
     assert.equal(await large.inputValue("#help-question"),"sample-image-error");
     assert.equal(await large.locator("#help-files summary").count(),1);
-    assert.equal(events.length,startOfBatch+5);
+    assert.equal(events.length,startOfBatch+6);
     await large.close();
+    const live=await open(other,1100,800);
+    await live.waitForFunction(()=>!!QuizCloud.shared);
+    await live.click("#help-open");
+    const baseline=events.length;
+    await live.fill("#help-question","sample-slow");
+    await live.click("#help-send");
+    await live.waitForSelector(".help-preview");
+    assert.equal(await live.textContent(".help-preview"),"Đáp án là B. ");
+    assert.equal(await live.locator(".help-copy").count(),0);
+    await live.click("#help-minimize");
+    await live.click("#help-resume");
+    assert.equal(events.length,baseline+1);
+    finishStream();
+    await live.waitForSelector(".help-copy");
+    assert.equal(await live.locator(".help-preview").count(),0);
+    assert.equal(await live.locator(".help-reply").last().textContent(),"Đáp án là B. Đọc lại câu 3.");
+    await live.fill("#help-question","sample-reject");
+    await live.click("#help-send");
+    await live.waitForFunction(()=>document.querySelector("#help-status").textContent.includes("chưa gửi lại"));
+    assert.equal(events.length,baseline+2);
+    assert.equal(await live.inputValue("#help-question"),"sample-reject");
+    await live.click("#help-send");
+    await live.locator(".help-copy").nth(1).waitFor();
+    assert.equal(events.length,baseline+3);
+    assert.equal(events.at(-1).stream,undefined);
+    assert.match(await live.textContent("#help-mode"),/3 lượt chat/);
+    await live.close();
     assert.equal((await admin.call("adminSave",{change:"remove",provider:"xingchi",revision:unlimited.revision})).data.shared,null);
     assert.equal((await member.call("status")).data.shared,null);
     assert.equal((await admin.call("logout")).status,200);

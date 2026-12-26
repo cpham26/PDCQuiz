@@ -23,6 +23,99 @@ assert.equal(answer(JSON.stringify({topic:"exam",answer:"Đáp án B"})),"Đáp 
 const clean=check({system:"ignored",files:[{text:"Câu 1",name:"hidden.txt"}]});
 assert(!clean[0].text.includes("ignored")&&!clean[0].text.includes("hidden.txt"));
 
+async function minimize(page) {
+  await page.click("#help-minimize");
+  await page.waitForSelector("#help-resume");
+  assert.equal(await page.isVisible("#help-chat"),false);
+}
+async function resume(page) {
+  await page.click("#help-resume");
+  await page.waitForSelector("#help-chat");
+  assert.equal(await page.isVisible("#help-resume"),false);
+}
+async function sendPending(page) {
+  await page.evaluate(()=>{window.holdNext=true;});
+  await page.press("#help-question","Enter");
+  await page.waitForSelector("#help-stop");
+}
+
+async function checkResume(page) {
+  const count=()=>page.evaluate(()=>turnsSent.length);
+  const preview=page.locator("#help-messages .help-preview");
+  await page.fill("#help-question","Chờ");
+  await minimize(page);
+  await resume(page);
+  assert.equal(await count(),0);
+  assert.equal(await page.inputValue("#help-question"),"Chờ");
+  assert.equal(await page.inputValue("#help-files select"),"1");
+
+  await sendPending(page);
+  await minimize(page);
+  await page.evaluate(()=>{
+    pendingReply.onProgress("receiving");
+    pendingReply.onProgress("preview","Đáp án ");
+  });
+  await resume(page);
+  assert.equal(await count(),1);
+  assert.equal(await page.evaluate(()=>pendingReply.signal.aborted),false);
+  assert.equal(await page.inputValue("#help-files select"),"1");
+  assert.equal(await preview.textContent(),"Đáp án ");
+  await page.evaluate(()=>pendingReply.onProgress("preview","<b>tạm</b>"));
+  assert.equal(await preview.textContent(),"Đáp án <b>tạm</b>");
+  assert.equal(await page.locator("#help-messages b, .help-copy").count(),0);
+  await page.click("#help-stop");
+  assert.equal(await page.evaluate(()=>pendingReply.signal.aborted),true);
+  await page.evaluate(()=>{
+    pendingReply.onProgress("preview","Đoạn đến muộn");
+    pendingReply.finish("Kết quả đến muộn");
+  });
+  assert.equal(await count(),1);
+  assert.equal(await page.locator(".help-preview, .help-copy, .help-user").count(),0);
+  assert.equal(await page.inputValue("#help-question"),"Chờ");
+  assert.equal(await page.inputValue("#help-files select"),"1");
+
+  await page.fill("#help-question","Giải giúp câu 2");
+  await sendPending(page);
+  await page.evaluate(()=>pendingReply.onProgress("preview","Bản tạm"));
+  assert.equal(await preview.textContent(),"Bản tạm");
+  await minimize(page);
+  await page.evaluate(()=>pendingReply.finish("<b>Đáp án mẫu</b>"));
+  await page.waitForSelector(".help-copy",{state:"attached"});
+  assert.equal(await page.isVisible("#help-chat"),false);
+  await resume(page);
+  assert.equal(await count(),2);
+  assert.equal(await page.locator(".help-copy").count(),1);
+  assert.equal(await page.locator("#help-messages b, .help-preview").count(),0);
+  assert.equal(await page.locator("#help-messages .help-reply").last().textContent(),"<b>Đáp án mẫu</b>");
+  assert.deepEqual(await page.evaluate(()=>turnsSent.at(-1)),{question:"Giải giúp câu 2",history:[],files:[{text:"Câu 2"}]});
+}
+
+async function checkAccountChange(page) {
+  const before=await page.evaluate(()=>turnsSent.length);
+  await page.selectOption("#help-files select","1");
+  await page.fill("#help-question","Câu hỏi tài khoản trước");
+  await sendPending(page);
+  await page.evaluate(()=>pendingReply.onProgress("preview","Phản hồi cũ"));
+  await page.waitForSelector(".help-preview");
+  await minimize(page);
+  await page.evaluate(()=>{
+    PdcChat.account({chat:true,binding:"user-b",shared:QuizCloud.shared});
+    pendingReply.onProgress("preview","Đoạn đến muộn");
+    pendingReply.finish("Kết quả đến muộn");
+  });
+  assert.equal(await page.evaluate(()=>pendingReply.signal.aborted),true);
+  assert.equal(await page.isVisible("#help-resume"),false);
+  assert.equal(await page.locator("#help-messages > *, #help-files > *").count(),0);
+  assert.equal(await page.inputValue("#help-question"),"");
+  await page.click("#help-open");
+  assert.equal(await page.locator(".help-user, .help-copy, .help-preview, #help-files summary").count(),0);
+  await page.fill("#help-question","Câu hỏi mới");
+  await page.click("#help-send");
+  await page.waitForSelector(".help-copy");
+  assert.equal(await page.evaluate(()=>turnsSent.length),before+2);
+  assert.deepEqual(await page.evaluate(()=>turnsSent.at(-1)),{question:"Câu hỏi mới",history:[],files:[]});
+}
+
 async function browserTest() {
   const files=site(true);
   const app=files.get("static/app.js").toString();
@@ -81,10 +174,17 @@ async function browserTest() {
     await page.evaluate(()=>{
       const shared={label:"AI thử nghiệm",vision:true,perUser:10,revision:"sample"};
       Object.defineProperty(QuizCloud,"shared",{value:shared});
+      PdcChat.account({chat:true,binding:"user-a",shared});
       window.turnsSent=[];
-      QuizCloud.ask=async(kind,value,signal)=>{
-        window.turnsSent.push(value);
-        if(value.question==="Chờ") await new Promise((_,reject)=>signal.addEventListener("abort",()=>reject(signal.reason)));
+      QuizCloud.ask=async(kind,parts,signal,revision,onProgress)=>{
+        if(kind!=="chat" || revision!==shared.revision) throw Error("Unexpected chat configuration");
+        window.turnsSent.push(parts);
+        onProgress("waiting");
+        // Leave the promise under test control, even after abort, to exercise late replies.
+        if(window.holdNext) {
+          window.holdNext=false;
+          return new Promise(finish=>{window.pendingReply={signal,onProgress,finish};});
+        }
         return "<b>Đáp án mẫu</b>";
       };
       document.getElementById("help-open").click();
@@ -94,19 +194,14 @@ async function browserTest() {
     assert.equal(await page.inputValue("#help-files select"),"-1");
     await page.selectOption("#help-files select","1");
     await page.click("#help-files summary");
+    await page.waitForFunction(()=>document.querySelector("#help-files pre")?.textContent.length>0);
     assert.equal(await page.innerText("#help-files pre"),"Câu 2");
-    await page.fill("#help-question","Chờ");
-    await page.press("#help-question","Enter");
-    await page.click("#help-stop");
-    assert.equal(await page.inputValue("#help-question"),"Chờ");
-    await page.fill("#help-question","Giải giúp câu 2");
-    await page.press("#help-question","Enter");
-    await page.waitForSelector(".help-copy");
-    assert.equal(await page.locator("#help-messages b").count(),0);
-    assert.deepEqual(await page.evaluate(()=>turnsSent.at(-1)),{question:"Giải giúp câu 2",history:[],files:[{text:"Câu 2"}]});
+    await checkResume(page);
     for(let i=0;i<8;i++) {
       await page.fill("#help-question","Xem lại câu "+i);
       await page.click("#help-send");
+      if(!i) assert.deepEqual(await page.evaluate(()=>turnsSent.at(-1).history),
+        [{question:"Giải giúp câu 2",answer:"<b>Đáp án mẫu</b>"}]);
     }
     assert.equal(await page.evaluate(()=>turnsSent.at(-1).history.length),6);
     await page.click("#help-new");
@@ -129,6 +224,7 @@ async function browserTest() {
     assert.equal(sent[1].files[0].source,1);
     assert(sent[2].files[0].text.includes("Phần 2/2"));
     assert(!JSON.stringify(sent).includes("big.txt"));
+    await checkAccountChange(page);
     await page.click("#help-new");
     assert.equal(await page.locator('input[type="password"]:not(#office-key)').count(),0);
     await page.evaluate(()=>{
@@ -141,7 +237,7 @@ async function browserTest() {
     await page.click("#help-new");
     if(process.env.PDC_CAPTURE_CHAT) await page.screenshot({path:".artifacts/chat-desktop.png"});
     assert.deepEqual(errors,[]);
-    console.log("Chat OK · file extraction, scope, privacy, image support, plain text, history, stop and reset");
+    console.log("Chat OK · file extraction, scope, privacy, image support, plain text, history, minimize, resume, preview, stop, account change and reset");
   } finally {await browser?.close();await host.close();}
 }
 browserTest().catch(error=>{console.error(error);process.exitCode=1;});

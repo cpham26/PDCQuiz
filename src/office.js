@@ -9,6 +9,7 @@ const QuizOffice = (() => {
     413:"Yêu cầu quá lớn. Hãy chia nhỏ nội dung hoặc giảm số ảnh.",
     429:"Đã đạt hạn mức hoặc gửi quá nhanh. Thử lại sau. Hạn mức ngày đặt lại lúc 7 giờ sáng.",
     timeout:"Quá thời gian chờ. Lượt vừa gửi có thể đã được tính. Hãy thử lại sau hoặc chọn phần ngắn hơn.",
+    streamUnsupported:"Nhà cung cấp từ chối trả lời từng đoạn. Quiz chưa gửi lại. Lần gửi tiếp theo trong trang này sẽ chờ câu trả lời đầy đủ và tính lượt mới.",
     context:"Mô hình không nhận được nhiều nội dung như vậy. Hãy chọn một phần ngắn hơn hoặc gỡ bớt tệp.",
     insufficient:"Số lượt AI còn lại không đủ để đọc hết tài liệu. Hãy chọn một phần ngắn hơn hoặc đợi đến ngày mai.",
     credentials:"Nhà cung cấp từ chối xác thực. Hãy kiểm tra khóa và quyền sử dụng API.",
@@ -39,8 +40,10 @@ const QuizOffice = (() => {
     const key=office("key");
     key.value="";
     key.required=!p.saved;
-    key.placeholder=p.saved?"Đã lưu · Để trống để giữ nguyên":"Nhập khóa của "+p.label;
-    office("key-info").textContent=p.saved?"Khóa chỉ dùng với "+p.label+". Nhập khóa mới để thay khóa đang lưu.":"Chỉ nhập khóa do "+p.label+" cấp. Khóa được mã hóa trên máy chủ.";
+    office("key-state").textContent=p.saved?"✓ Đã lưu khóa":"Chưa lưu khóa";
+    office("key-state").classList.toggle("office-saved",p.saved);
+    key.placeholder=p.saved?"••••••••  Giữ khóa đã lưu":"Nhập khóa của "+p.label;
+    office("key-info").textContent=p.saved?"Máy chủ đã lưu khóa "+p.label+". Để trống nếu chỉ đổi mô hình. Chỉ nhập khi muốn thay khóa.":"Chỉ nhập khóa do "+p.label+" cấp. Khóa được mã hóa trên máy chủ.";
     office("models").replaceChildren();
     office("model").value=p.model;
     office("model").placeholder="Ví dụ "+p.example;
@@ -102,7 +105,12 @@ const QuizOffice = (() => {
         office("model").focus();
       } else {
         draw(result.overview || result,preferred);
-        status(action==="adminRead"?"":payload.change==="remove"?"Đã xóa khóa và cấu hình.":payload.change==="profile"&&!result.overview.enabled?"Đã lưu. Vào Cài đặt để bật AI chung.":"Đã lưu thay đổi.");
+        if(action==="adminRead") status("");
+        else if(payload.change==="remove") status("Đã xóa khóa và cấu hình.");
+        else if(payload.change==="profile") {
+          const saved=payload.key?"Đã lưu khóa "+selected().label+".":"Đã lưu cấu hình và giữ nguyên khóa.";
+          status(saved+(settings.active!==preferred?" Cấu hình này chưa được chọn.":settings.enabled?" AI chung đang dùng cấu hình này.":" Vào Cài đặt để bật AI chung."));
+        } else status("Đã lưu thay đổi.");
       }
     } catch(error) {
       if (n!==generation) return;

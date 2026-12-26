@@ -38,6 +38,9 @@
 .pdc-office p:not(.help-user,.help-reply),.office-cards span {font-size:.89rem;color:var(--text-muted)}
 .pdc-office p.office-error,#office-delete {color:var(--danger)}
 .office-card label {font-weight:600;font-size:.93rem;min-width:0;}
+.office-credential {display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px}
+#office-key-state {font-size:.82rem;font-weight:600;padding:4px 10px;border-radius:18px;color:var(--text-muted);background:var(--glass-bg);border:1px solid var(--glass-border)}
+#office-key-state.office-saved {background:var(--primary-light);color:var(--primary)}
 .office-card .form-input {display:block;width:100%;margin-top:5px;min-height:44px;font-size:1rem;font-weight:400}
 .office-card>.btn,.office-snapshot>.btn { justify-self:start }
 .office-row { align-items:end }
@@ -58,6 +61,14 @@
 #office-breakdown>div {padding:6px 0;border-bottom:1px solid var(--border-subtle)}
 #help-chat {width:min(750px,96vw);height:min(800px,92dvh);padding:clamp(14px,2vw,22px)}
 #help-chat[open] {display:flex;flex-direction:column;gap:12px}
+#help-chat .office-head {flex-wrap:nowrap;gap:6px}
+#help-chat .office-head .icon-control {flex:none;width:44px;height:44px}
+#help-resume[hidden] {display:none}
+body:has(#help-resume:not([hidden])) .app-container {padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body:has(.modal-backdrop.open) #help-resume {visibility:hidden}
+#help-resume {position:fixed;z-index:55;right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));min-height:46px;border-radius:30px;box-shadow:var(--glass-specular),var(--shadow-sm);color:var(--primary)}
+#help-resume .glyph,#help-minimize .glyph {width:21px;height:21px}
+.help-preview p::after {content:"";display:inline-block;width:.4em;height:.4em;margin-left:.3em;border-radius:50%;background:var(--primary);vertical-align:middle}
 #help-chat .office-head>div {flex:1;min-width:0;overflow-wrap:anywhere}
 #help-messages {flex:1;min-height:108px;overflow:auto;overscroll-behavior:contain;position:relative;background:color-mix(in srgb,var(--bg-muted) 68%,transparent)}
 #help-messages p {width:fit-content;max-width:90%;padding:11px 14px;border-radius:17px;white-space:pre-wrap;font-size:.96rem;line-height:1.55}
@@ -76,6 +87,9 @@
 #help-attach:disabled {opacity:.45}
 #help-compose svg,#help-new svg {width:21px;height:21px}
 #help-files {max-height:22dvh;overflow-y:auto;overscroll-behavior:contain}
+#help-followup {display:flex;min-height:44px;font-size:.84rem;gap:8px;cursor:pointer;padding:4px 8px;flex-wrap:nowrap}
+#help-followup[hidden] {display:none}
+#help-skip {flex:none;accent-color:var(--primary);width:18px;height:18px}
 #help-files>div {display:flex;gap:6px;align-items:flex-start;background:var(--bg-muted);border-radius:17px;padding:4px 7px;margin-bottom:5px;font-size:.84rem}
 #help-files .btn {padding:0;min-height:44px;width:44px;font-size:1.28rem}
 #help-files details {flex:1;min-width:0;overflow-wrap:anywhere}

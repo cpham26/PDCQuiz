@@ -3,7 +3,7 @@ const QuizCloud = (() => {
   const el = id => document.getElementById("sync-" + id);
   const records = new Map();
   let session, revision, panel, channel, expiry, active = false, busy = false, closed = false;
-  let script, loginAttempt = 0, publishCandidate;
+  let script, loginAttempt = 0, publishCandidate, noPreviewRevision;
   let access, links = new Map(), starting = true;
   function setLinks(next) {
     links = next;
@@ -66,6 +66,7 @@ const QuizCloud = (() => {
           const event=JSON.parse(line);
           if(event.phase==="done" && event.data) return event.data;
           if(event.phase==="waiting" || event.phase==="receiving") onProgress?.(event.phase);
+          if(event.phase==="preview" && typeof event.delta==="string") onProgress?.("preview",event.delta);
         }
       }
       throw problem(502);
@@ -477,7 +478,7 @@ const QuizCloud = (() => {
     },
     async ask(kind,parts,signal,revision,onProgress) {
       if (!session?.shared || session.shared.revision !== revision) throw new Error("Hãy tải lại trang để cập nhật cấu hình AI.");
-      const body = kind==="chat" ? {conversation:parts,progress:true} : {parts};
+      const body = kind==="chat" ? {conversation:parts,progress:true,preview:noPreviewRevision!==revision && parts.batch?.stage!=="part"} : {parts};
       if(kind==="ocr" && session.shared.trialImages) body.tryImages=true;
       try {
         const controller = new AbortController();
@@ -488,6 +489,7 @@ const QuizCloud = (() => {
         let data;
         try { data = await send("aiRun",{kind,revision,...body},controller.signal,onProgress); }
         finally { clearTimeout(timer); signal?.removeEventListener("abort",cancel); }
+        if(data.failure==="streamUnsupported") noPreviewRevision=revision;
         if (["credentials","model","unsupported"].includes(data.failure))
           throw new Error("AI chung chưa sẵn sàng. Hãy báo quản trị viên kiểm tra cấu hình.");
         if (data.failure) throw new Error(QuizOffice.message(data.failure));

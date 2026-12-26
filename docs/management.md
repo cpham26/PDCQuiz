@@ -15,6 +15,8 @@ Từ bản 4.14.0, tất cả tính năng AI dùng cấu hình và hạn mức d
 3. Chọn **Dùng cấu hình này cho AI chung** rồi **Lưu cấu hình**. Mở **Cài đặt**, đặt hạn mức, bật quyền cho tài khoản đã đăng nhập và lưu. Đổi mô hình đã lưu bằng cách để trống ô khóa. Xóa khóa đang dùng sẽ tắt AI chung.
 4. Xem **Tổng quan** để biết số lượt từng tính năng, số tài khoản sử dụng và số lượt còn lại. Chọn **Làm mới** để cập nhật. Không có danh sách nội dung câu hỏi hay dữ liệu đề cá nhân.
 
+Khi mở lại **Nhà cung cấp**, chọn đúng dịch vụ và tìm dấu **✓ Đã lưu khóa**. Ô nhập luôn trống vì máy chủ không gửi khóa đã lưu về trình duyệt. Bạn có thể đổi mã mô hình và bấm **Lưu cấu hình** mà không cần nhập lại khóa. Trạng thái đã lưu chỉ xác nhận máy chủ có khóa, không xác nhận khóa còn hiệu lực hay còn lượt.
+
 Xingchi dùng đường dẫn cố định `https://api.xingchiapi.com/v1/responses` với tùy chọn không lưu phản hồi (`store: false`). Một số mô hình có thể nhận ảnh, cần người dùng xác nhận trước khi gửi thử. Không chuyển cờ tính năng, đường dẫn hay thông tin đăng nhập riêng của Codex và OpenCode sang trang web. Nếu nhà cung cấp chặn ứng dụng, hãy xác nhận quyền API với họ hoặc chọn nhà cung cấp khác. Hệ thống không tự chuyển khóa hay nội dung sang dịch vụ khác.
 
 ## Giới hạn và quyền riêng tư
@@ -37,7 +39,9 @@ Mỗi lần gọi mô hình dùng một lượt. Khi một câu hỏi cần nhi�
 
 ![Trợ lý trên màn hình điện thoại với dữ liệu giả](images/quiz-assistant.png)
 
-Máy chủ chờ tối đa 210 giây cho mỗi yêu cầu tạo nội dung, trình duyệt chờ 235 giây. Giới hạn thời gian của hàm Vercel là 270 giây. Trợ lý báo trạng thái trong khi chờ và chỉ hiển thị câu trả lời hoàn chỉnh đã kiểm tra. Không tự động gửi lại yêu cầu lỗi.
+Máy chủ chờ tối đa 210 giây cho mỗi yêu cầu tạo nội dung, trình duyệt chờ 235 giây. Giới hạn thời gian của hàm Vercel là 270 giây. Với OpenAI Responses và Xingchi, trợ lý có thể hiện từng đoạn văn bản sau khi kiểm tra chủ đề và lọc nội dung. Chỉ câu trả lời hoàn chỉnh mới được đưa vào lịch sử. Nếu dịch vụ trả JSON một lần, Quiz chờ kết quả đó. Khi dịch vụ báo rõ rằng không hỗ trợ trả lời từng đoạn, lần gửi kế tiếp trong cùng trang với cùng cấu hình sẽ dùng chế độ thông thường.
+
+Quiz không gọi AI để giữ kết nối hay tự gửi lại khi lỗi. Bộ đếm trong trợ lý chỉ tính lượt chat mà máy chủ đã báo nhận trong tab, tách riêng với hạn mức ngày ở Quản trị và cách nhà cung cấp tính phiên. Khi người dùng chọn hỏi tiếp từ đoạn chat, Quiz bỏ tệp khỏi lượt đó và chỉ gửi câu hỏi cùng lịch sử gần nhất.
 
 ## Vận hành trên máy chủ
 

@@ -23,7 +23,7 @@ function resolve(provider, key) {
   return route;
 }
 
-function issue(error) {
+function issue(error,streamRequested) {
   // Consult only a short excerpt in memory. Return a fixed local code.
   const fields = [error,error?.code,error?.type,error?.param,error?.message];
   const detail = fields.filter(s=>typeof s==="string").map(s=>s.slice(0,1024)).join(" ")
@@ -31,6 +31,8 @@ function issue(error) {
   if (/context (?:length|window)|(?:prompt|input|request|payload)(?: size)? too (?:long|large)|too many (?:input )?tokens|(?:input|prompt) token count exceeds/.test(detail)) return "context";
   if (/\b(?:images?|vision)\b/.test(detail) &&
       /unsupported|not support|doesn't support|only supported|not allowed|invalid (?:image|content type)|text only/.test(detail)) return "vision";
+  if (streamRequested && /\bstream(?:ing)?\b/.test(detail) &&
+      /unsupported|not support|doesn't support|not allowed|unrecognized|unknown (?:parameter|argument)|must be false/.test(detail)) return "streamUnsupported";
 }
 
 async function readBody(body,deadline,maxBytes) {
@@ -45,14 +47,16 @@ async function readBody(body,deadline,maxBytes) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-const finalMessage = item => item?.type === "message" && item.role === "assistant" &&
-  (!item.phase || item.phase === "final_answer");
+const finalChannel = item => (item.phase == null || item.phase === "final_answer") &&
+  (item.channel == null || item.channel === "final") && (item.role == null || item.role === "assistant");
+const finalMessage = item => item?.type === "message" && item.role === "assistant" && finalChannel(item);
 
 // The completed response is authoritative. Some gateways omit its output.
-// Keep a bounded backup of output_text only and never return it before completion.
-function responseEvents() {
+// onText is a server-only preview of unvalidated JSON. The caller must check
+// its scope and contents before displaying anything. Never resolve early.
+function responseEvents(onText) {
   const items = new Map(), indexes = new Map();
-  let responseId, sequence, ordered = true, bytes = 0;
+  let responseId, sequence, ordered = true, bytes = 0, preview;
   return event => {
     const {type,sequence_number:n} = event;
     if (event.error || event.response?.error ||
@@ -78,7 +82,8 @@ function responseEvents() {
     }
 
     const metadata = type === "response.output_item.added" || type === "response.output_item.done";
-    if (!metadata && type !== "response.output_text.delta" && type !== "response.output_text.done") return;
+    const content = type === "response.content_part.added";
+    if (!metadata && !content && type !== "response.output_text.delta" && type !== "response.output_text.done") return;
     const itemId = event.item?.id ?? event.item_id;
     const index = event.output_index ?? indexes.get(itemId) ?? itemId ?? 0;
     if (itemId != null) {
@@ -90,15 +95,27 @@ function responseEvents() {
     item.id ??= itemId;
     items.set(index,item);
     if (items.size > 128) fail("upstream");
+    if (!finalChannel(event) || (event.item && !finalMessage(event.item))) item.ignore = true;
     if (metadata) {
-      if (!finalMessage(event.item)) item.ignore = true;
-      else if (type === "response.output_item.done" && event.item.status && event.item.status !== "completed") fail("upstream");
+      if (!event.item) item.ignore = true;
+      if (item.ignore) return;
+      if (type === "response.output_item.done") {
+        if (event.item.status && event.item.status !== "completed") fail("upstream");
+        item.closed = true;
+      } else if (preview || item.text != null || item.closed || (event.item.status && event.item.status !== "in_progress")) {
+        onText = undefined; // multiple possible answers or late metadata
+      } else {
+        preview = item;
+      }
       return;
     }
-    if (item.ignore || (event.phase && event.phase !== "final_answer") || (event.role && event.role !== "assistant")) {
-      item.ignore = true;
+    if (content) {
+      if (event.part?.type !== "output_text" || !finalChannel(event.part)) item.ignore = true;
+      if (item === preview && (event.content_index ?? 0) !== 0) onText = undefined;
       return;
     }
+    if (item.ignore) return;
+    if (item.closed) fail("upstream");
     const part = event.content_index ?? 0;
     if (item.done || (item.part != null && item.part !== part)) fail("upstream");
     item.part = part;
@@ -110,11 +127,17 @@ function responseEvents() {
     bytes += Buffer.byteLength(text);
     if (bytes > limit) fail("upstream");
     item.text = item.done ? text : (item.text || "") + text;
+    if (onText) {
+      // Once the preview is ambiguous, only the final response may be used.
+      if (!ordered || item !== preview || part !== 0 || typeof item.id !== "string" ||
+          !item.id || event.item_id !== item.id || !Number.isSafeInteger(index) || index < 0) onText = undefined;
+      else if (!item.done && text) onText(text);
+    }
   };
 }
 
-async function readEvents(body,deadline) {
-  const consume = responseEvents();
+async function readEvents(body,deadline,onText) {
+  const consume = responseEvents(onText);
   const decoder = new TextDecoder("utf-8",{fatal:true});
   const reader = body.getReader();
   const cancel = () => { reader.cancel().catch(()=>{}); };
@@ -131,6 +154,7 @@ async function readEvents(body,deadline) {
     const event = JSON.parse(payload);
     if (type && type !== "message" && event.type && type !== event.type) fail("upstream");
     event.type ??= type;
+    deadline.throwIfAborted();
     return consume(event);
   }
   deadline.addEventListener("abort",cancel,{once:true});
@@ -163,7 +187,7 @@ async function readEvents(body,deadline) {
 
 // Never relay an upstream error body or exception. It may contain authentication
 // headers, a request excerpt, or HTML from an intermediate gateway.
-async function request(route, path, key, body, signal, fetcher, onResponse) {
+async function request(route, path, key, body, signal, fetcher, onResponse, onText) {
   const timeout = AbortSignal.timeout(body ? 210000 : 10000);
   const deadline = signal ? AbortSignal.any([signal,timeout]) : timeout;
   const headers = route.id === "gemini" ? {"x-goog-api-key":key} : {Authorization:"Bearer " + key};
@@ -185,14 +209,14 @@ async function request(route, path, key, body, signal, fetcher, onResponse) {
         const raw = await readBody(res.body,deadline,errorLimit);
         let error;
         try { error = JSON.parse(raw); } catch { error = raw; }
-        problem = issue(error?.error ?? error);
+        problem = issue(error?.error ?? error,body.stream);
       } catch { deadline.throwIfAborted(); } // retain the HTTP status for unreadable errors
     } else if (!res.ok || res.redirected || length > (stream ? streamLimit : limit)) {
       res.body?.cancel().catch(()=>{});
     } else {
       onResponse?.();
       deadline.throwIfAborted();
-      data = stream ? await readEvents(res.body,deadline) : JSON.parse(await readBody(res.body,deadline,limit));
+      data = stream ? await readEvents(res.body,deadline,onText) : JSON.parse(await readBody(res.body,deadline,limit));
       deadline.throwIfAborted();
     }
   } catch {
@@ -204,7 +228,7 @@ async function request(route, path, key, body, signal, fetcher, onResponse) {
   if (body && res.status === 413) fail("context");
   if (problem) fail(problem);
   if ([400,404,422].includes(res.status)) fail(body ? "model" : "unsupported");
-  if (!res.ok || !data || data.error) fail((body && issue(data?.error)) || "upstream");
+  if (!res.ok || !data || data.error) fail((body && issue(data?.error,body.stream)) || "upstream");
   return data;
 }
 
@@ -244,7 +268,7 @@ function payloadParts(parts,route,model,visionEnabled) {
   });
 }
 
-async function generate({provider,model,key,parts,system,maxTokens=4096,temperature,signal,visionEnabled,onResponse},fetcher=globalThis.fetch) {
+async function generate({provider,model,key,parts,system,maxTokens=4096,temperature,signal,visionEnabled,onResponse,onText},fetcher=globalThis.fetch) {
   const route = resolve(provider,key);
   if (!validModel(model)) fail("model");
   if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 65536) fail("unsupported");
@@ -261,16 +285,18 @@ async function generate({provider,model,key,parts,system,maxTokens=4096,temperat
     const output = first?.content?.parts;
     if (Array.isArray(output)) text = output.filter(p=>!p?.thought && typeof p?.text === "string").map(p=>p.text).join("");
   } else if (route.protocol === "Responses") {
+    const preview = typeof onText === "function" ? onText : undefined;
     const result = await request(route,"/responses",key,{
-      model,...(system?{instructions:system}:{}),input:[{role:"user",content}],store:false,max_output_tokens:maxTokens
-    },signal,fetcher,onResponse);
-    if (result.incomplete_details || (result.status && result.status !== "completed")) fail("upstream");
+      model,...(system?{instructions:system}:{}),input:[{role:"user",content}],store:false,max_output_tokens:maxTokens,
+      ...(preview ? {stream:true} : {})
+    },signal,fetcher,onResponse,preview);
+    if (!finalChannel(result) || result.incomplete_details || (result.status && result.status !== "completed")) fail("upstream");
     text = result.output_text;
     if (Array.isArray(result.output) && result.output.length) {
       const messages = result.output.filter(finalMessage);
       if (messages.some(row=>row.status && row.status !== "completed")) fail("upstream");
       text = messages
-        .flatMap(row=>row.content).filter(p=>p?.type === "output_text" && typeof p.text === "string").map(p=>p.text).join("\n");
+        .flatMap(row=>row.content).filter(p=>p?.type === "output_text" && finalChannel(p) && typeof p.text === "string").map(p=>p.text).join("\n");
     }
   } else {
     const options = provider === "deepseek" ? {max_tokens:maxTokens,thinking:{type:"disabled"},...temp}
