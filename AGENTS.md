@@ -1,5 +1,13 @@
 # Hướng dẫn làm việc với PDC Quiz
 
+## Thanh nổi · PDC 1.0
+
+Khi chỉnh giao diện, đối chiếu `../design-system/README.md`, `../design-system/tokens.json` và `../design-system/review.md` nếu có trong bộ dự án. Logo và tên ở trái, thanh điều hướng nổi có thấu kính chọn ở giữa, nút phụ ở phải. Dùng chất liệu kính cho tất cả bề mặt do app vẽ, kể cả bảng, nút, danh sách, ô nhập và hộp thoại. Ưu tiên quy chuẩn này thay cho giới hạn cũ về phạm vi phủ kính. Vùng đọc dùng kính đậm, không làm mờ nội dung. Tôn trọng giảm chuyển động, giảm trong suốt và tương phản cao. Dùng nền riêng cho PDC Quiz, không phụ thuộc thư mục cha khi chạy.
+
+## Tự dọn sau mỗi lượt làm việc
+
+Nếu đã tạo tệp tạm hoặc bản dựng, hãy tự dọn phần có thể tạo lại sau khi kiểm tra kết quả, kể cả khi không phát hành. Dùng công cụ và quy tắc dọn của dự án bên dưới. Xác minh đường dẫn và nguồn gốc, bỏ qua liên kết, tệp đang dùng hoặc chưa xác định. Chỉ dọn bản dựng đã đối chiếu với biên nhận và không được dùng để xem trước. Giữ dữ liệu đề, cấu hình riêng, thư viện phụ thuộc và gói web hiện hành. Kiểm tra lại sau khi dọn và báo nếu còn tệp tạm đáng kể.
+
 ## Giới hạn dự án
 
 - Chỉ làm việc trong thư mục **PDC Quiz** đã xác minh có `package.json` với tên `pdcquiz`. Giữ nguyên thư mục cha PDCApp, ứng dụng khác, lịch sử Git và thay đổi của người dùng.
@@ -21,14 +29,14 @@
 - Nguồn duy nhất là `assets/branding/PDC Quiz.svg`. Giữ hai thẻ, dấu tích, ba sắc nâu đồng `#DFAB77`, `#A66236`, `#62351E` và nền trung tính. Mặc định dùng nâu đồng cho người mới, giữ màu đã lưu, chế độ đen trắng và màu báo trạng thái.
 - Khi sửa logo, chạy `npm run icons`, kiểm tra SVG đơn sắc, PNG gốc, biểu tượng cài đặt, vùng an toàn, favicon ở 16, 24, 32 và 48 px trên nền sáng và tối. Chạy `npm run sync` và kiểm tra nâng cấp cache bằng hồ sơ tạm. Giữ tệp nguồn 1024 px trong dự án, chỉ đóng gói các biểu tượng cần khi chạy.
 
-- Đọc [PDC Design System](docs/design-system.md) trước khi sửa giao diện. Dùng biến chung trong `src/styles/glass.css` và tương tác trong `src/motion.js`. Giữ phần đọc đề trên nền đặc, hiệu ứng kính tập trung ở điều khiển. Không thêm hoạt ảnh chạy khi nghỉ.
+- Đọc [PDC Design System](docs/design-system.md) trước khi sửa giao diện. Dùng biến chung trong `src/styles/glass.css` và tương tác trong `src/motion.js`. Phần đọc đề dùng kính đậm để dễ đọc và chuyển sang nền đặc khi cần hỗ trợ tiếp cận. Không thêm hoạt ảnh chạy khi nghỉ.
 - Dùng tên trung tính hoặc tên riêng PDC. Không đưa tên thương hiệu tham khảo, tên hiệu ứng độc quyền, câu giới thiệu nguồn cảm hứng hay quảng cáo công nghệ giao diện vào sản phẩm. Áp dụng cho văn bản, hình ảnh, biến, hàm, lớp, chú thích, tên tệp, thư mục, hướng dẫn, nhật ký, báo cáo, thông tin phiên bản, gói và bộ cài. Giữ tên API, định danh nền tảng và thông báo giấy phép bắt buộc.
 - Rà quy tắc trên ở mã nguồn và gói trước khi bàn giao. Nếu thêm tương tác, kiểm tra bàn phím, đóng ngoài, Esc, trả tiêu điểm, nhấn nhanh, giảm chuyển động, giảm trong suốt, tương phản cao và ngoại tuyến. Dùng đề giả để chụp ảnh trong `docs/images/`. Không đưa dữ liệu học tập vào gói.
 - Cập nhật ảnh, tài liệu và kiểm thử khi thay đổi hành vi. Kiểm tra cả màn hình nhỏ, nằm ngang, máy tính bảng, máy tính, tên đề dài và các bảng màu. Giữ độ chính xác của đồng hồ, tiến độ và kết quả độc lập với chuyển động.
 
 ## Kính và chuyển động
 
-- Dùng `src/optics.js` và `src/styles/material.css` cho các bề mặt mới. Dùng lại nhịp vẽ trong `PdcGlass`. Vùng chọn nằm sau chữ và biểu tượng. Chỉ lấy mẫu nền trong phạm vi điều khiển. Giữ nền đọc đề và đáp án đặc.
+- Dùng `src/optics.js` và `src/styles/material.css` cho các bề mặt mới. Dùng lại nhịp vẽ trong `PdcGlass`. Vùng chọn nằm sau chữ và biểu tượng. Chỉ lấy mẫu nền của ứng dụng trong phạm vi điều khiển. Không khúc xạ nội dung đề và đáp án.
 - Tạo bản đồ khúc xạ theo hình dạng, chờ giải mã xong rồi mới dùng. Cập nhật kích thước khi bố cục đổi. Không đọc lại màn hình, tạo ảnh hay đo bố cục từng khung hình. Giữ vùng bấm cố định và dừng cập nhật khi nghỉ hoặc ẩn.
 - Kiểm tra lúc bắt đầu kéo, chuyển quyền nhận chạm từ nút con, hủy thao tác, đảo hướng, thay đổi kích thước, bật giảm chuyển động giữa chừng và khung cuối khi đóng menu. Đo trên ZIP bằng `node tests/web-stress.cjs` và `node tests/web-stress.cjs --glass`. Đối chiếu nhiều khung hình. Phân biệt kết quả mô phỏng với thiết bị thật.
 

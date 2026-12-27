@@ -10,24 +10,31 @@
 
 ## Trợ lý PDC Quiz
 
-Mở **Trợ lý PDC Quiz** dưới danh sách đề hoặc trong menu **…** cạnh ô tìm kiếm. Khi chưa đăng nhập hoặc mất mạng, bạn có thể tra cứu hướng dẫn ngay trên máy, miễn phí và không tốn lượt AI.
+Chọn **Trợ lý AI** trên thanh trên cùng, hoặc biểu tượng ngôi sao trên màn hình nhỏ. Nếu chưa đăng nhập, nút sẽ mở phần tài khoản. Sau khi đăng nhập, bạn có thể dùng trợ lý khi quản trị viên bật AI và trò chuyện. Mục **Hướng dẫn** dưới Thư viện vẫn dùng được khi chưa đăng nhập hoặc ngoại tuyến.
 
-Để trò chuyện nhiều lượt, hãy đăng nhập trên web khi quản trị viên đã bật AI và trợ lý. Bạn có thể hỏi cách dùng PDC Quiz, nhờ soạn đề, kiểm tra đáp án hoặc giải thích một câu khó. Chẳng hạn, đính kèm đề rồi hỏi “Vì sao câu 3 chọn B?”. Sau đó hỏi tiếp “Còn phương án C sai ở đâu?”. Trợ lý không tự sửa hoặc công khai đề. Hãy kiểm tra câu trả lời trước khi sử dụng.
+Bạn có thể hỏi kiến thức, dịch, so sánh tài liệu, soạn câu hỏi, viết văn bản hoặc lập kế hoạch ôn tập. Chọn một gợi ý để điền vào ô nhập rồi sửa trước khi gửi. Khi làm bài, bấm **Đính kèm câu đang xem** để đưa phần chữ của câu hỏi và các phương án vào khung chat. Lời giải, đáp án đúng và lựa chọn của bạn không tự gửi kèm. Đồng hồ làm bài vẫn chạy. Trợ lý không tự xem màn hình, sửa hay công khai đề. Hãy kiểm tra kết quả trước khi sử dụng.
+
+### Trò chuyện mới và lịch sử
+
+- **Trò chuyện mới** bắt đầu với ngữ cảnh trống và gỡ tệp khỏi trang. Bật **Chat tạm** trước khi gửi câu đầu nếu bạn không muốn lưu cuộc trò chuyện này vào tài khoản.
+- **Lịch sử** cho phép tìm theo câu hỏi đầu tiên, mở lại trên thiết bị đăng nhập cùng tài khoản và hỏi tiếp. Nhấn biểu tượng thùng rác và xác nhận để xóa một cuộc trò chuyện. Không tốn lượt AI khi xem hoặc xóa.
+- Mặc định, mỗi câu hỏi và câu trả lời hoàn chỉnh được lưu riêng theo tài khoản. Chỉ lưu văn bản hỏi đáp, có thể gồm trích đoạn từ tài liệu. Đính kèm lại tệp nếu muốn đọc bản gốc ở lần sau.
+- Giới hạn mỗi tài khoản là 50 cuộc trò chuyện, mỗi cuộc tối đa 60 lượt hỏi đáp và tổng cộng 2 MB dữ liệu lịch sử trước khi nén. Khi đầy, hãy xóa cuộc trò chuyện không cần giữ hoặc dùng chat tạm. Nếu lưu thất bại, hãy sao chép câu trả lời trước khi đóng. Nếu một tab khác vừa thay đổi cuộc trò chuyện, mở lại từ Lịch sử để xem bản mới.
 
 ### Đính kèm tài liệu
 
 - Bấm **+** để chọn tối đa 4 tệp, mỗi tệp tối đa 20 MiB và 2 triệu ký tự văn bản. Bạn cũng có thể kéo thả tệp hoặc dán ảnh.
-- Trợ lý mặc định đọc **Toàn bộ** phần chữ từ Word (.docx), PDF có lớp chữ (tối đa 500 trang), TXT, CSV và JSON. Với Word, Quiz lấy cả bảng, đầu trang, chân trang và chú thích. Hình, sơ đồ và chữ nằm trong ảnh không được tự trích từ tệp. Nếu PDF có trang không lấy được chữ, Quiz báo số trang đó trước khi gửi.
+- Trợ lý mặc định đọc **Toàn bộ** phần chữ từ Word (.docx), PDF có lớp chữ (tối đa 500 trang), TXT, Markdown, CSV, TSV, JSON, trang chiếu PPTX và bảng tính XLSX. Với PPTX, Quiz đọc chữ trên các trang hiện. Với XLSX, Quiz lấy giá trị ô đã lưu, không tính lại công thức. Hãy kiểm tra phần xem trước, nhất là dữ liệu ẩn hoặc định dạng số và ngày. Với Word, Quiz lấy cả bảng, đầu trang, chân trang và chú thích. Hình, sơ đồ và chữ nằm trong ảnh không được tự trích từ tệp. Nếu PDF có trang không lấy được chữ, Quiz báo số trang đó trước khi gửi.
 - Chọn PNG, JPEG hoặc WebP riêng để hỏi về hình hoặc trang quét. Nếu mô hình từ chối, hãy gỡ ảnh rồi gửi lại phần chữ.
-- Bấm tên tệp để xem trước. Tệp dài có danh sách **Toàn bộ** và các phần nhỏ tối đa 32.000 ký tự. Chọn một phần để chỉ gửi phần đó. Giới hạn 3.000 ký tự áp dụng cho câu hỏi bạn gõ.
+- Bấm tên tệp để xem trước. Tệp dài có danh sách **Toàn bộ** và các phần nhỏ tối đa 32.000 ký tự. Chọn một phần để chỉ gửi phần đó. Giới hạn 6.000 ký tự áp dụng cho câu hỏi bạn gõ.
 - Mỗi lượt đọc tối đa 192.000 ký tự từ tệp. Khi cần chia nhỏ, Quiz báo số lượt trước khi gửi. Ví dụ, 2 phần cần 2 lượt đọc và 1 lượt tổng hợp. Hãy giữ trang mở trong lúc chờ. Nếu không đủ lượt, chọn một phần ngắn hơn. Giới hạn đầu vào của mô hình có thể thấp hơn.
 - Khi chờ lâu, xem thời gian và trạng thái ngay dưới ô nhập. Nếu dịch vụ hỗ trợ, bạn sẽ thấy câu trả lời hiện dần. Đợi nút **Sao chép** xuất hiện để lấy kết quả đầy đủ. Bấm **Dừng** để bỏ phần trả lời dở và giữ lại câu hỏi, tệp. Quiz không tự thử lại. Gửi lại sẽ tính lượt từ đầu.
-- Bấm **Thu nhỏ** (dấu trừ) để tiếp tục dùng Quiz trong cùng trang. Bấm nút nổi để trở lại cuộc trò chuyện. Thu nhỏ và mở lại không tốn thêm lượt AI. Tải lại trang, đăng xuất hoặc đóng trợ lý sẽ xóa cuộc trò chuyện, bản nháp và tệp khỏi bộ nhớ trang.
+- Bấm **Thu nhỏ** (dấu trừ) để tiếp tục dùng Quiz trong cùng trang. Bấm nút nổi để trở lại cuộc trò chuyện. Thu nhỏ và mở lại không tốn thêm lượt AI. Đóng trợ lý, tải lại trang hoặc đăng xuất sẽ bỏ bản nháp, tệp đính kèm và nội dung chat tạm.
 - Sau khi có câu trả lời, chọn **Hỏi tiếp từ đoạn chat, không gửi lại tệp** nếu chỉ cần giải thích ý vừa đọc. Khi đó mỗi câu hỏi dùng một lượt và trợ lý chỉ nhận câu hỏi cùng lịch sử gần nhất. Bỏ chọn nếu bạn muốn trợ lý xem lại tài liệu gốc. Bộ đếm trong tab chỉ ghi số lượt chat máy chủ đã báo nhận kể từ khi mở trang với cùng tài khoản và cấu hình. Hạn mức nhà cung cấp có thể được tính riêng hoặc dùng chung với người khác.
 
 **Mỗi lần nhấn Gửi**, máy chủ PDC Quiz chuyển câu hỏi, tối đa 6 cặp hỏi đáp gần nhất (tổng cộng tối đa 12.000 ký tự lịch sử) và nội dung đã chọn của các tệp còn đính kèm tới nhà cung cấp do quản trị viên chọn. Nếu tài liệu chia thành nhiều phần, mỗi phần đi kèm câu hỏi và lịch sử. Lượt cuối dùng ghi chú của các phần để tổng hợp câu trả lời. Tên tệp không được gửi kèm. Hãy gỡ tệp khi không cần gửi lại. Đóng trợ lý hoặc bắt đầu trò chuyện mới để xóa ngữ cảnh cũ.
 
-Hội thoại chỉ nằm trong bộ nhớ tạm của trang. PDC Quiz không lưu nội dung trò chuyện hay tệp đính kèm vào kho đồng bộ. Nhà cung cấp xử lý dữ liệu theo chính sách riêng. Hãy loại bỏ thông tin cá nhân hoặc nhạy cảm trước khi gửi.
+Nhà cung cấp xử lý dữ liệu theo chính sách riêng. Hãy loại bỏ thông tin cá nhân hoặc nhạy cảm trước khi gửi.
 
 ### Hạn mức AI
 
@@ -70,7 +77,7 @@ Trình duyệt giữ đăng nhập khi tải lại trang hoặc mở lại trìn
 3. Trên thiết bị khác, đăng nhập cùng tài khoản và nhấn **Đồng bộ**. Trong thư viện tài khoản, lưu, sửa hoặc xóa đề sẽ cập nhật trực tuyến. Nhấn **Đồng bộ** để nhận thay đổi từ thiết bị khác. Nếu có xung đột, tải bản soạn về JSON trước khi tải lại thư viện.
 4. Chọn **Về thư viện trên máy** để học ngoại tuyến. Trên máy dùng chung, hãy **Đăng xuất** khi còn mạng và kiểm tra đã thoát. Việc trở về thư viện máy không kết thúc phiên.
 
-Chỉ đề và ảnh được đồng bộ. Lịch sử, ghi chú và câu sai khi học trong thư viện tài khoản chỉ tồn tại trong phiên làm việc, mất khi tải lại trang hoặc thoát. Bản trên máy và các tệp đã tải về vẫn có thể được người dùng chung máy xem. Hãy lưu bản soạn trước khi hết phiên hoặc chuyển trang.
+Đồng bộ đề chỉ chuyển đề và ảnh. Lịch sử làm bài, ghi chú và câu sai khi học trong thư viện tài khoản chỉ tồn tại trong phiên làm việc, mất khi tải lại trang hoặc thoát. Bản trên máy và các tệp đã tải về vẫn có thể được người dùng chung máy xem. Hãy lưu bản soạn trước khi hết phiên hoặc chuyển trang.
 
 Mỗi tài khoản có tối đa 500 đề, tổng cộng 24 MB sau nén và 80 MB trước nén. Mỗi ngày UTC có tối đa 12 lần ghi, 20 lần nhận và 72 MB tải lên. Khi kho đầy hoặc mất kết nối, tải bản soạn về JSON để giữ dữ liệu. Bản mở trực tiếp từ ZIP dùng thư viện trên máy.
 

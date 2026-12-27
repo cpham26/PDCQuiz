@@ -3,6 +3,7 @@ const {createHash, hkdfSync, randomUUID} = require("node:crypto");
 const {providers, generate, listModels} = require("./ai-providers.cjs");
 const help = require("../src/guide.js");
 const chat = require("./chat.cjs");
+const {openHistory}=require("./chat-history.cjs");
 const configPath = "management/settings-v1";
 const day = 86400000;
 const sha = text => createHash("sha256").update(text).digest("hex");
@@ -90,7 +91,14 @@ function createManagement(env, store, ensure, fetcher) {
   async function run(body, session, guard, transfer={}) {
     const {action} = body;
     const isAdmin = admin(session);
-    ensure(configured && (action==="aiRun" || isAdmin),403);
+    const historyAction=["chatList","chatRead","chatDelete"].includes(action);
+    ensure(configured && (action==="aiRun" || historyAction || isAdmin),403);
+    const history=()=>openHistory(store,env.SESSION_SECRET,session,ensure,guard);
+    if(historyAction) {
+      const archive=await history();
+      await guard();
+      return archive.manage(action,body.thread);
+    }
     const {settings:s,etag} = await read();
     if (action==="adminRead") return overview(s,await budget(session));
     ensure(body.revision===s.revision,409);
@@ -153,12 +161,19 @@ function createManagement(env, store, ensure, fetcher) {
       ensure(["chat","help","quiz","audit","ocr","tutor"].includes(body.kind));
       ensure(!["key","model","provider","endpoint","apiKey"].some(field=>field in body));
       const {kind} = body;
-      let parts,needed=1;
+      let parts,needed=1,save;
       if (kind==="chat") {
         ensure(s.chat,403);
         parts=chat.prepare(body.conversation,info.vision,ensure);
         const batch=body.conversation.batch;
         if(batch?.stage==="part") needed=batch.total-batch.index+2;
+        else if(body.thread!==undefined) {
+          try {save=(await history()).prepare(body.thread);}
+          catch(error) {
+            if(error.status===400 || error.status===401) throw error;
+            return {failure:error.status===409?"historyChanged":error.status===413?"historyFull":"historyUnavailable"};
+          }
+        }
       } else if (kind==="help") {
         ensure(s.chat,403);
         ensure(typeof body.question==="string" && body.question.trim().length>0 && body.question.length<=400 && !help.sensitive(body.question));
@@ -192,7 +207,16 @@ function createManagement(env, store, ensure, fetcher) {
         maxTokens:kind==="help"?256:s.maxTokens,temperature:kind==="help"?0:0.2},fetcher);
       if (kind==="chat") {
         const reply=chat.answer(text,profile.key);
-        return {text:reply,refused:reply===chat.refusal};
+        const result={text:reply,refused:reply===chat.refusal};
+        if(save) {
+          try {result.thread=await save(body.conversation.question.trim(),reply,transfer.signal);}
+          catch(error) {
+            if(error.status===401 || transfer.signal?.aborted) throw error;
+            // Keep the paid answer available even when a competing write wins.
+            result.unsaved=error.status===413?"full":error.status===409?"conflict":"unknown";
+          }
+        }
+        return result;
       }
       if (kind==="help") return {article:help.get(text.trim())?.id || null};
       return {text};

@@ -1,5 +1,11 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.19.0
+
+- Mở Trợ lý AI từ mọi màn hình sau khi đăng nhập. Tách hướng dẫn ngoại tuyến cho khách.
+- Thêm lịch sử hỏi đáp riêng theo tài khoản, tìm kiếm, mở lại, xóa, trò chuyện mới và chat tạm. Giữ tệp gốc ngoài lịch sử.
+- Hỗ trợ hỏi đáp chung, dịch, tóm tắt, so sánh, thêm phần chữ của câu đang làm và đọc PPTX, XLSX, Markdown, TSV.
+
 ## 4.18.1
 
 - Gỡ Xingchi và các gợi ý riêng của dịch vụ này khỏi Quản trị và máy chủ.

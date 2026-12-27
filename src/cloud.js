@@ -32,7 +32,7 @@ const QuizCloud = (() => {
     closed = true;
     clearTimeout(expiry);
     session = null;
-    if (typeof PdcChat !== "undefined") PdcChat.reset();
+    if (typeof PdcChat !== "undefined") PdcChat.account({chat:false});
     access?.avatar(null);
     document.documentElement.style.visibility = "hidden";
     if (active) { AppState.quizzes = []; records.clear(); }
@@ -339,7 +339,7 @@ const QuizCloud = (() => {
     } catch (err) {
       if (session && Date.now() >= session.expires) return leave();
       if (session) schedule();
-      if (active && document.documentElement.style.visibility === "hidden") {
+      if ((active || session && document.getElementById("help-chat")?.open) && document.documentElement.style.visibility === "hidden") {
         if (!el("verify").open) el("verify").showModal();
       } else {
         if (session && panel.open) {
@@ -376,7 +376,7 @@ const QuizCloud = (() => {
       el("actions").hidden = true;
       el("login").replaceChildren();
       el("account").textContent = "";
-      el("info").textContent = "Đăng nhập để đồng bộ đề. Trình duyệt sẽ giữ đăng nhập. Trên máy dùng chung, hãy đăng xuất khi dùng xong.";
+      el("info").textContent = "Đăng nhập để dùng trợ lý AI và đồng bộ đề. Trình duyệt sẽ giữ đăng nhập. Trên máy dùng chung, hãy đăng xuất khi dùng xong.";
       tell("Đang kiểm tra tài khoản…");
       try {
         if (!supported) throw problem(404);
@@ -423,7 +423,7 @@ const QuizCloud = (() => {
     el("verify").oncancel = event => event.preventDefault();
     el("verify-retry").onclick = resume;
     window.addEventListener("pagehide", () => {
-      if (active || session && panel.open) document.documentElement.style.visibility = "hidden";
+      if (active || session && (panel.open || document.getElementById("help-chat")?.open)) document.documentElement.style.visibility = "hidden";
     });
     window.addEventListener("pageshow", event => {
       if (event.persisted) {
@@ -433,7 +433,7 @@ const QuizCloud = (() => {
     });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
-        if (active || session && panel.open) document.documentElement.style.visibility = "hidden";
+        if (active || session && (panel.open || document.getElementById("help-chat")?.open)) document.documentElement.style.visibility = "hidden";
       } else if (session || needsCheck || !channel || document.documentElement.style.visibility) resume();
     });
     async function discover() {
@@ -476,9 +476,16 @@ const QuizCloud = (() => {
       if (action === "adminSave" && session) bind({...session,shared:data.shared,chat:data.chat,notice:data.notice});
       return data;
     },
-    async ask(kind,parts,signal,revision,onProgress) {
+    async chatHistory(action,thread,signal) {
+      if(!session || closed || !["chatList","chatRead","chatDelete"].includes(action)) throw problem(401);
+      const binding=session.binding;
+      const result=await send(action,{thread},AbortSignal.any([signal,AbortSignal.timeout(20000)]));
+      if(closed || binding!==session?.binding) throw problem(401);
+      return result;
+    },
+    async ask(kind,parts,signal,revision,onProgress,thread) {
       if (!session?.shared || session.shared.revision !== revision) throw new Error("Hãy tải lại trang để cập nhật cấu hình AI.");
-      const body = kind==="chat" ? {conversation:parts,progress:true,preview:noPreviewRevision!==revision && parts.batch?.stage!=="part"} : {parts};
+      const body = kind==="chat" ? {conversation:parts,thread,progress:true,preview:noPreviewRevision!==revision && parts.batch?.stage!=="part"} : {parts};
       try {
         const controller = new AbortController();
         const cancel = () => controller.abort();
@@ -491,6 +498,7 @@ const QuizCloud = (() => {
         if(data.failure==="streamUnsupported") noPreviewRevision=revision;
         if (data.failure) throw new Error(QuizOffice.message(data.failure));
         if(data.refused && parts?.batch?.stage==="part") throw new Error(data.text);
+        if(kind==="chat" && thread!==undefined) onProgress?.("history",data);
         return data.text;
       } catch(error) {
         if (!signal?.aborted && (error.name==="AbortError" || error.status===504))

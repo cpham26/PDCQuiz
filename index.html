@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="4.18.1">
+  <meta name="application-version" content="4.19.0">
   <meta name="application-name" content="PDC Quiz">
   <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
@@ -14,22 +14,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
-  <script src="src/appearance.js?v=4.18.1"></script>
+  <script src="src/appearance.js?v=4.19.0"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=4.18.1">
-  <link rel="stylesheet" href="src/styles/glass.css?v=4.18.1">
-  <link rel="stylesheet" href="src/styles/creator.css?v=4.18.1">
-  <link rel="stylesheet" href="src/styles/runner.css?v=4.18.1">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.18.1">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=4.18.1">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=4.18.1">
-  <link rel="stylesheet" href="src/styles/material.css?v=4.18.1">
-  <link rel="stylesheet" href="src/styles/office.css?v=4.18.1">
+  <link rel="stylesheet" href="src/styles/base.css?v=4.19.0">
+  <link rel="stylesheet" href="src/styles/glass.css?v=4.19.0">
+  <link rel="stylesheet" href="src/styles/creator.css?v=4.19.0">
+  <link rel="stylesheet" href="src/styles/runner.css?v=4.19.0">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=4.19.0">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=4.19.0">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=4.19.0">
+  <link rel="stylesheet" href="src/styles/material.css?v=4.19.0">
+  <link rel="stylesheet" href="src/styles/office.css?v=4.19.0">
 </head>
 <body>
 
@@ -97,6 +97,9 @@
         <button id="btn-open-analytics"><svg class="glyph" aria-hidden="true"><use href="#i-stats"/></svg>Thống kê</button>
       </nav>
       <div class="top-actions">
+        <button type="button" id="help-open" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="help-chat" aria-label="Trợ lý AI · Đăng nhập để sử dụng" title="Trợ lý AI · Đăng nhập để sử dụng">
+          <svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg><span>Trợ lý AI</span>
+        </button>
         <button class="icon-control" id="btn-fullscreen" hidden aria-label="Toàn màn hình" title="Toàn màn hình"></button>
         <button class="icon-control" id="btn-sound-toggle" title="Bật / tắt âm thanh (S)" aria-label="Âm thanh">
           <span id="sound-toggle-icon"><svg class="glyph" aria-hidden="true"><use href="#i-sound"/></svg></span>
@@ -207,7 +210,7 @@
       <button type="button" class="icon-control" id="sync-close" aria-label="Đóng">×</button>
     </div>
     <p id="sync-account"></p>
-    <p id="sync-info">Đăng nhập để dùng đề trên các thiết bị. Đề trên máy chỉ được gửi khi bạn chọn và xác nhận.</p>
+    <p id="sync-info">Đăng nhập để dùng trợ lý AI và đồng bộ đề. Đề trên máy chỉ được gửi khi bạn chọn và xác nhận.</p>
     <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">Quyền riêng tư</a>
     <div id="sync-login"></div>
     <button type="button" class="btn btn-secondary" id="sync-retry" hidden>Thử lại</button>
@@ -228,7 +231,7 @@
   <div class="action-sheet" id="library-menu" hidden>
     <button id="btn-install-pwa" style="display:none"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Cài đặt PDC Quiz</button>
     <button id="sync-open" hidden>Đăng nhập Google</button>
-    <button id="help-menu" type="button"><svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg>Trợ lý PDC Quiz</button>
+    <button id="help-menu" type="button"><svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg>Trợ lý AI</button>
     <button id="btn-export-all"><svg class="glyph" aria-hidden="true"><use href="#i-download"/></svg>Sao lưu thư viện</button>
     <button id="btn-import-all"><svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>Khôi phục từ JSON</button>
     <button id="btn-open-shortcuts"><svg class="glyph" aria-hidden="true"><use href="#i-keys"/></svg>Phím tắt</button>
@@ -289,7 +292,7 @@
         <button class="btn btn-secondary" type="button" id="library-more" hidden>Xem thêm</button>
       </div>
       <div class="office-links">
-        <button type="button" class="btn btn-secondary" id="help-open"><svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg>Trợ lý PDC Quiz</button>
+        <button type="button" class="btn btn-secondary" id="guide-open" aria-controls="guide-panel" aria-haspopup="dialog"><svg class="glyph" aria-hidden="true"><use href="#i-book"/></svg>Hướng dẫn</button>
         <button type="button" class="btn btn-secondary" id="office-open" hidden>Quản trị</button>
         <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">Quyền riêng tư</a>
       </div>
@@ -906,6 +909,7 @@ B. [Đáp án đúng]
             <span>Làm lại</span>
           </button>
 
+          <button type="button" class="icon-control" data-assistant id="help-focus" aria-label="Trợ lý AI" title="Trợ lý AI"><svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg></button>
           <button class="btn btn-secondary btn-sm" id="btn-toggle-focus-mode" aria-pressed="false" title="Bật/Tắt chế độ tập trung (ẩn thanh điều hướng, mở rộng màn hình)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"></path><path d="M9 21H3v-6"></path><path d="M21 3l-7 7"></path><path d="M3 21l7-7"></path></svg>
             <span id="focus-mode-text">Tập trung</span>
@@ -2177,58 +2181,80 @@ B. [Đáp án đúng]
   <button type="button" id="help-resume" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="help-chat" hidden>
     <svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg><span>Tiếp tục chat</span>
   </button>
+  <dialog class="pdc-office" id="guide-panel" aria-labelledby="guide-title">
+    <div class="office-head"><h2 id="guide-title">Hướng dẫn PDC Quiz</h2>
+      <button class="icon-control" type="button" id="guide-close" aria-label="Đóng hướng dẫn">×</button>
+    </div>
+    <input class="form-input" type="search" id="guide-search" placeholder="Tìm cách nhập đề, ôn tập…" aria-label="Tìm hướng dẫn" autocomplete="off">
+    <div id="guide-topics"></div>
+  </dialog>
   <dialog class="pdc-office" id="help-chat" aria-labelledby="help-title">
     <div class="office-head">
-      <div><span class="office-eyebrow" id="help-label">Hướng dẫn nhanh</span><h2 id="help-title">Trợ lý PDC Quiz</h2></div>
-      <button type="button" class="icon-control" id="help-new" aria-label="Trò chuyện mới" title="Trò chuyện mới"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-9M17 3l4 4-10 10H7v-4Z"/></svg></button>
+      <span class="chat-mark" aria-hidden="true"><svg class="glyph"><use href="#i-stars"/></svg></span>
+      <div><h2 id="help-title">Trợ lý AI</h2><span class="office-eyebrow" id="help-label"></span></div>
       <button type="button" class="icon-control" id="help-minimize" aria-label="Thu nhỏ trợ lý" title="Thu nhỏ và giữ trò chuyện"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-      <button type="button" class="icon-control" id="help-close" aria-label="Đóng trợ lý" title="Đóng và xóa trò chuyện">×</button>
+      <button type="button" class="icon-control" id="help-close" aria-label="Đóng trợ lý" title="Đóng và bỏ nháp, tệp đính kèm">×</button>
     </div>
-    <div id="help-messages" role="log" aria-label="Cuộc trò chuyện" aria-live="polite"></div>
-    <div id="help-examples" class="office-row" aria-label="Hướng dẫn miễn phí"></div>
-    <form id="help-form" autocomplete="off">
-      <div id="help-files"></div>
-      <label id="help-followup" class="office-check" hidden><input type="checkbox" id="help-skip">Hỏi tiếp từ đoạn chat, không gửi lại tệp · 1 lượt</label>
-      <div id="help-compose">
-        <input id="help-input" type="file" multiple hidden>
-        <button type="button" class="icon-control" id="help-attach" aria-label="Đính kèm tệp" title="Đính kèm tệp"><svg class="glyph" aria-hidden="true"><use href="#i-plus"/></svg></button>
-        <textarea id="help-question" aria-label="Hỏi trợ lý PDC Quiz" rows="1" placeholder="Hỏi về đề hoặc cách dùng web…" maxlength="3000" required></textarea>
-        <button type="submit" id="help-send" class="btn btn-primary" aria-label="Gửi" title="Gửi"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
-        <button type="button" id="help-stop" class="btn btn-secondary" hidden>Dừng</button>
+    <div class="chat-tools">
+      <button type="button" class="btn btn-secondary" id="help-new"><svg class="glyph" aria-hidden="true"><use href="#i-plus"/></svg>Trò chuyện mới</button>
+      <button type="button" class="btn btn-secondary" id="help-history" aria-controls="help-archive" aria-expanded="false"><svg class="glyph" aria-hidden="true"><use href="#i-clock"/></svg><span>Lịch sử</span></button>
+      <label id="help-temporary-label" title="Chỉ giữ hội thoại trong trang đang mở"><input type="checkbox" id="help-temporary">Chat tạm</label>
+    </div>
+    <section id="help-archive" aria-label="Lịch sử trò chuyện" hidden>
+      <input type="search" class="form-input" id="help-filter" placeholder="Tìm theo câu hỏi đầu tiên…" aria-label="Tìm cuộc trò chuyện" autocomplete="off">
+      <p id="help-archive-status" role="status"></p>
+      <div id="help-threads"></div>
+      <button type="button" class="btn btn-secondary" id="help-retry" hidden>Thử lại</button>
+    </section>
+    <div id="help-room">
+      <div id="help-messages" role="log" aria-label="Cuộc trò chuyện" aria-live="polite"></div>
+      <div id="help-examples" class="office-row" aria-label="Gợi ý câu hỏi"></div>
+      <div id="help-context" hidden><button type="button" id="help-current" class="btn btn-secondary btn-sm">Đính kèm câu đang xem</button><span>Đồng hồ bài làm vẫn chạy.</span></div>
+      <form id="help-form" autocomplete="off">
+        <div id="help-files"></div>
+        <label id="help-followup" class="office-check" hidden><input type="checkbox" id="help-skip">Hỏi tiếp từ đoạn chat, không gửi lại tệp · 1 lượt</label>
+        <div id="help-compose">
+          <input id="help-input" type="file" multiple hidden>
+          <button type="button" class="icon-control" id="help-attach" aria-label="Đính kèm tệp"><svg class="glyph" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <textarea id="help-question" aria-label="Hỏi trợ lý AI" rows="1" placeholder="Hỏi bất kỳ điều gì…" maxlength="6000" required></textarea>
+          <button type="submit" id="help-send" class="btn btn-primary" aria-label="Gửi" title="Gửi"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
+          <button type="button" id="help-stop" class="btn btn-secondary" hidden>Dừng</button>
+        </div>
+      </form>
+      <div id="help-progress">
+        <p id="help-status" role="status"></p>
+        <span id="help-elapsed" aria-hidden="true"></span>
       </div>
-    </form>
-    <div id="help-progress">
-      <p id="help-status" role="status"></p>
-      <span id="help-elapsed" aria-hidden="true"></span>
+      <p id="help-mode"></p>
     </div>
-    <p id="help-mode"></p>
   </dialog>
   <!-- scripts:start -->
-  <script src="src/core.js?v=4.18.1"></script>
-  <script src="src/sync-schema.js?v=4.18.1"></script>
-  <script src="src/catalog.js?v=4.18.1"></script>
-  <script src="src/access.js?v=4.18.1"></script>
-  <script src="src/cloud.js?v=4.18.1"></script>
-  <script src="src/storage.js?v=4.18.1"></script>
-  <script src="src/parser.js?v=4.18.1"></script>
-  <script src="src/creator.js?v=4.18.1"></script>
-  <script src="src/ai.js?v=4.18.1"></script>
-  <script src="src/import.js?v=4.18.1"></script>
-  <script src="src/runner.js?v=4.18.1"></script>
-  <script src="src/results.js?v=4.18.1"></script>
-  <script src="src/export.js?v=4.18.1"></script>
-  <script src="src/platform.js?v=4.18.1"></script>
-  <script src="src/optics.js?v=4.18.1"></script>
-  <script src="src/motion.js?v=4.18.1"></script>
-  <script src="src/app.js?v=4.18.1"></script>
-  <script src="src/review.js?v=4.18.1"></script>
-  <script src="src/generator.js?v=4.18.1"></script>
-  <script src="src/interactions.js?v=4.18.1"></script>
-  <script src="src/share.js?v=4.18.1"></script>
-  <script src="src/guide.js?v=4.18.1"></script>
-  <script src="src/chat-files.js?v=4.18.1"></script>
-  <script src="src/chat.js?v=4.18.1"></script>
-  <script src="src/office.js?v=4.18.1"></script>
+  <script src="src/core.js?v=4.19.0"></script>
+  <script src="src/sync-schema.js?v=4.19.0"></script>
+  <script src="src/catalog.js?v=4.19.0"></script>
+  <script src="src/access.js?v=4.19.0"></script>
+  <script src="src/cloud.js?v=4.19.0"></script>
+  <script src="src/storage.js?v=4.19.0"></script>
+  <script src="src/parser.js?v=4.19.0"></script>
+  <script src="src/creator.js?v=4.19.0"></script>
+  <script src="src/ai.js?v=4.19.0"></script>
+  <script src="src/import.js?v=4.19.0"></script>
+  <script src="src/runner.js?v=4.19.0"></script>
+  <script src="src/results.js?v=4.19.0"></script>
+  <script src="src/export.js?v=4.19.0"></script>
+  <script src="src/platform.js?v=4.19.0"></script>
+  <script src="src/optics.js?v=4.19.0"></script>
+  <script src="src/motion.js?v=4.19.0"></script>
+  <script src="src/app.js?v=4.19.0"></script>
+  <script src="src/review.js?v=4.19.0"></script>
+  <script src="src/generator.js?v=4.19.0"></script>
+  <script src="src/interactions.js?v=4.19.0"></script>
+  <script src="src/share.js?v=4.19.0"></script>
+  <script src="src/guide.js?v=4.19.0"></script>
+  <script src="src/chat-files.js?v=4.19.0"></script>
+  <script src="src/chat-history.js?v=4.19.0"></script>
+  <script src="src/chat.js?v=4.19.0"></script>
+  <script src="src/office.js?v=4.19.0"></script>
   <!-- scripts:end -->
 </body>
 </html>

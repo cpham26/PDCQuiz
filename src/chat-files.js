@@ -1,25 +1,28 @@
 // Local extraction only. Never pass a filename, File object or original document to the API.
 const PdcFiles = (() => {
-  const allowed = [".docx",".pdf",".txt",".csv",".json",".png",".jpg",".jpeg",".webp"];
+  const docs=[".docx",".pptx",".xlsx",".pdf",".txt",".md",".csv",".tsv",".json"];
+  const images=[".png",".jpg",".jpeg",".webp"];
   const sectionLimit = 32000;
   const requestLimit = 192000;
   const maxText = 2000000;
   class AttachmentError extends Error {}
   const check = (test,message)=>{if(!test) throw new AttachmentError(message);};
 
-  async function word(file,signal) {
+  async function office(file,ext,signal) {
     const zip=await JSZip.loadAsync(await file.arrayBuffer());
-    const doc=zip.file("word/document.xml");
-    check(doc,"Không tìm thấy nội dung Word. Hãy lưu lại ở dạng DOCX.");
-    const extras=zip.file(/^word\/(?:(?:header|footer)\d+|footnotes|endnotes)\.xml$/);
-    const parts=[doc,...extras.sort((a,b)=>a.name.localeCompare(b.name))];
     let available=20*1024*1024;
     const texts=[];
-    for(const part of parts) {
+    let length=0;
+    function append(text) {
+      if(!text.trim()) return;
+      length+=text.length+2;
+      check(length<=maxText+2,"Văn bản quá dài. Hãy tách tệp.");
+      texts.push(text);
+    }
+    async function unpack(part) {
       signal?.throwIfAborted();
-      // Limit both the declared size and the actual expanded bytes.
-      const message="Phần văn bản Word quá lớn. Hãy tách tài liệu.";
-      check(part._data?.uncompressedSize<=available,message);
+      const message="Phần văn bản quá lớn. Hãy tách tài liệu.";
+      check(part && part._data?.uncompressedSize<=available,message);
       const xml=await new Promise((resolve,reject)=>{
         const stream=part.internalStream("uint8array"),decoder=new TextDecoder();
         let result="";
@@ -32,9 +35,67 @@ const PdcFiles = (() => {
           result+=decoder.decode(bytes,{stream:true});
         }).on("error",reject).on("end",()=>resolve(result+decoder.decode())).resume();
       });
-      check(!/<!DOCTYPE/i.test(xml),"Không đọc được định dạng Word này.");
-      const content=xml.split("</w:p>").map(readWordText).join("\n").trim();
-      if(content) texts.push(content);
+      check(!/<!DOCTYPE/i.test(xml),"Không đọc được định dạng tài liệu này.");
+      return xml;
+    }
+    if(ext===".docx") {
+      const doc=zip.file("word/document.xml");
+      check(doc,"Không tìm thấy nội dung Word. Hãy lưu lại ở dạng DOCX.");
+      const extras=zip.file(/^word\/(?:(?:header|footer)\d+|footnotes|endnotes)\.xml$/);
+      for(const part of [doc,...extras.sort((a,b)=>a.name.localeCompare(b.name))]) {
+        append((await unpack(part)).split("</w:p>").map(readWordText).join("\n").trim());
+      }
+    } else {
+      const parse=async part=>{
+        const xml=new DOMParser().parseFromString(await unpack(part),"application/xml");
+        check(!xml.querySelector("parsererror"),"Cấu trúc tài liệu không hợp lệ.");
+        return xml;
+      };
+      const nodes=(root,tag)=>Array.from(root.getElementsByTagNameNS("*",tag));
+      const text=root=>nodes(root,"t").map(n=>n.textContent).join("");
+      const slides=ext===".pptx";
+      const root=slides?"ppt":"xl",main=slides?"presentation.xml":"workbook.xml";
+      const book=await parse(zip.file(root+"/"+main));
+      const rels=await parse(zip.file(root+"/_rels/"+main+".rels"));
+      const paths=new Map(nodes(rels,"Relationship").filter(r=>r.getAttribute("TargetMode")!=="External")
+        .map(r=>[r.getAttribute("Id"),r.getAttribute("Target")]));
+      const dictionary=slides?null:zip.file("xl/sharedStrings.xml");
+      const values=dictionary?nodes(await parse(dictionary),"si").map(text):[];
+      const items=nodes(book,slides?"sldId":"sheet");
+      check(items.length<=500,"Tối đa 500 trang trình chiếu hoặc trang tính.");
+      for(const [i,item] of items.entries()) {
+        if(["hidden","veryHidden"].includes(item.getAttribute("state"))) continue;
+        const target=paths.get(item.getAttribute("r:id"))||"";
+        const path=target.startsWith("/")?target.slice(1):root+"/"+target;
+        if(slides) {
+          if(!/^ppt\/slides\/slide\d+\.xml$/.test(path)) continue;
+          const doc=await parse(zip.file(path));
+          if(["0","false"].includes(doc.documentElement.getAttribute("show"))) continue;
+          const body=nodes(doc,"p").map(text).join("\n").trim();
+          if(body) append("Trang "+(i+1)+"\n"+body);
+        } else {
+          if(!/^xl\/worksheets\/sheet\d+\.xml$/.test(path)) continue;
+          const doc=await parse(zip.file(path));
+          const start=texts.length;
+          for(const row of nodes(doc,"row")) {
+            if(["1","true"].includes(row.getAttribute("hidden"))) continue;
+            const cells=[];
+            for(const cell of nodes(row,"c")) {
+              const type=cell.getAttribute("t"),raw=nodes(cell,"v")[0]?.textContent||"";
+              const value=type==="inlineStr"?text(cell):type==="s"?(values[raw]||""):raw;
+              if(!value) continue;
+              const entry=(cell.getAttribute("r")||"")+" "+value;
+              length+=entry.length+1;
+              check(length<=maxText,"Bảng có quá nhiều nội dung. Hãy tách tệp.");
+              cells.push(entry);
+            }
+            if(cells.length) {
+              if(start===texts.length) append(item.getAttribute("name")||"Trang tính "+(i+1));
+              texts.push(cells.join("\t"));
+            }
+          }
+        }
+      }
     }
     return texts.join("\n\n");
   }
@@ -97,13 +158,13 @@ const PdcFiles = (() => {
 
   async function read(file,vision,signal,progress) {
     const ext=file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-    check(allowed.includes(ext),"Chọn Word (.docx), PDF, TXT, CSV, JSON"+(vision?" hoặc ảnh PNG, JPEG, WebP.":"."));
+    check(docs.includes(ext) || images.includes(ext),"Chọn DOCX, PPTX, XLSX, PDF, TXT, MD, CSV, TSV, JSON"+(vision?" hoặc ảnh PNG, JPEG, WebP.":"."));
     check(file.size && file.size<=20*1024*1024,"Tệp trống hoặc vượt 20 MiB. Hãy kiểm tra và tách tệp nếu cần.");
     try {
       signal?.throwIfAborted();
-      if(allowed.indexOf(ext)>=5) return await image(file,vision);
+      if(images.includes(ext)) return await image(file,vision);
       let text,empty=0;
-      if(ext===".docx") text=await word(file,signal);
+      if([".docx",".pptx",".xlsx"].includes(ext)) text=await office(file,ext,signal);
       else if(ext===".pdf") ({text,empty}=await pdf(file,signal,progress));
       else {
         const bytes=new Uint8Array(await file.arrayBuffer());
@@ -145,5 +206,5 @@ const PdcFiles = (() => {
     if(batches.length===1) return [batches[0].map(({source,...part})=>part)];
     return batches;
   }
-  return {read,plan,selected,requestLimit,accept:vision=>(vision?allowed:allowed.slice(0,5)).join(",")};
+  return {read,plan,selected,requestLimit,accept:vision=>(vision?docs.concat(images):docs).join(",")};
 })();

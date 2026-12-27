@@ -32,13 +32,19 @@ Trong Quản trị → Cài đặt, nhập số lượt mỗi ngày hoặc chọ
 
 ## Trợ lý PDC Quiz
 
-Bật AI chung và quyền trò chuyện để tài khoản đã đăng nhập có thể hỏi tiếp về cách dùng PDC Quiz, soạn, kiểm tra và giải thích đề. Trợ lý không tự sửa hoặc công khai đề. Khách và người dùng ngoại tuyến vẫn tra cứu được hướng dẫn miễn phí ngay trên máy.
+Bật AI chung và quyền trò chuyện để tài khoản đã đăng nhập có thể hỏi đáp chung, dịch, tóm tắt, so sánh tài liệu, soạn và giải thích đề. Trợ lý không tự sửa hoặc công khai đề. Khách và người dùng ngoại tuyến vẫn tra cứu được hướng dẫn miễn phí ngay trên máy.
 
 Mỗi lần gọi mô hình dùng một lượt. Khi một câu hỏi cần nhiều lượt, máy chủ kiểm tra số lượt còn lại trước mỗi phần và tính từng lượt thực sự cấp. Không đặt trước toàn bộ số lượt, nên người dùng khác vẫn có thể dùng hết hạn mức chung trong khi đọc. Khi người dùng nhấn **Gửi**, máy chủ chuyển câu hỏi, tối đa 6 cặp hỏi đáp gần nhất (tối đa 12.000 ký tự lịch sử) và nội dung các tệp còn đính kèm tới nhà cung cấp đã chọn. Ứng dụng không gửi tên tệp. Xem [định dạng và giới hạn tệp](usage.md#đính-kèm-tài-liệu) trước khi chọn mô hình.
 
-Đóng trợ lý hoặc bắt đầu cuộc trò chuyện mới sẽ xóa hội thoại khỏi bộ nhớ của trang. PDC Quiz đếm số lượt dùng AI và không lưu hội thoại hay nội dung tệp đính kèm vào kho đồng bộ. Nhà cung cấp xử lý dữ liệu theo chính sách riêng.
+Máy chủ mã hóa lịch sử riêng theo từng tài khoản trong kho riêng. Quyền quản trị không cho phép đọc lịch sử của người khác. Đổi SESSION_SECRET sẽ ảnh hưởng đến việc đọc lịch sử và cấu hình đã mã hóa. Mỗi cuộc trò chuyện chỉ lưu phần hỏi đáp hoàn chỉnh. Chat tạm không lưu vào tài khoản. Xem [cách quản lý lịch sử](usage.md#trò-chuyện-mới-và-lịch-sử). Nhà cung cấp xử lý dữ liệu theo chính sách riêng.
 
-![Trợ lý trên màn hình điện thoại với dữ liệu giả](images/quiz-assistant.png)
+![Bắt đầu trò chuyện trên máy tính với mô hình thử](images/quiz-chat.png)
+
+Trên điện thoại, chọn **Lịch sử** để tìm theo câu hỏi đầu tiên. Chọn tên cuộc trò chuyện để hỏi tiếp hoặc dùng biểu tượng thùng rác để xóa. Hai ảnh dưới đây dùng dữ liệu giả.
+
+| Hỏi đáp | Lịch sử |
+| --- | --- |
+| ![Trợ lý trên màn hình điện thoại](images/quiz-assistant.png) | ![Danh sách trò chuyện trong giao diện tối](images/quiz-chat-history.png) |
 
 Máy chủ chờ tối đa 210 giây cho mỗi yêu cầu tạo nội dung, trình duyệt chờ 235 giây. Giới hạn thời gian của hàm Vercel là 270 giây. Với OpenAI Responses, trợ lý có thể hiện từng đoạn văn bản sau khi kiểm tra chủ đề và lọc nội dung. Chỉ câu trả lời hoàn chỉnh mới được đưa vào lịch sử. Nếu dịch vụ trả JSON một lần, Quiz chờ kết quả đó. Khi dịch vụ báo rõ rằng không hỗ trợ trả lời từng đoạn, lần gửi kế tiếp trong cùng trang với cùng cấu hình sẽ dùng chế độ thông thường.
 

@@ -579,7 +579,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Global: ? or Shift+/ opens shortcuts modal
-    if (document.querySelector("#office[open], #help-chat[open]")) return;
+    if (document.querySelector("dialog[open]")) return;
     if (e.key === "?" || (e.shiftKey && e.key === "/")) {
       e.preventDefault();
       openShortcutsModal();

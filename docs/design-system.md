@@ -7,6 +7,7 @@
 | Nơi quản lý | Trách nhiệm |
 | --- | --- |
 | `src/styles/glass.css` | Màu, chữ, khoảng cách, góc, bóng, thời lượng, nút, trường nhập, thư viện |
+| `src/styles/material.css`, `src/optics.js` | Độ phủ, phản sáng, độ sâu và thấu kính của vùng chọn |
 | `src/appearance.js` | Đọc lựa chọn trước lần vẽ đầu, tính màu chữ và màu chủ đạo, cập nhật tùy chọn |
 | `src/styles/workspace.css` | Trạng thái tương tác, vùng chọn, công tắc, tiến độ, tương phản và giảm hiệu ứng |
 | `src/motion.js` | Chuyển mục, cửa sổ nổi, tiêu điểm, sắp xếp lại danh sách và chuyển câu |
@@ -39,29 +40,29 @@ Màu chủ đạo mặc định là `#A66236`. Độ đậm 50%, độ trong su�
 | Chữ phụ | `#6A6058` | `#C7BCB3` |
 | Đường phân cách | `#E7E1DA` | `#463E37` |
 
-1. Giữ nền yên tĩnh. Giới hạn minh họa ở thư viện.
-2. Dùng nền đặc cho nội dung đề, đáp án, vùng soạn và kết quả. Giữ nguyên ảnh trong đề khi đổi bảng màu.
-3. Dùng hiệu ứng kính cho thanh điều khiển và menu. Nền pha màu, viền mảnh và bóng nhẹ tách điều khiển khỏi nội dung. Thanh trong suốt thay đổi mức pha trong giới hạn đọc được. Dùng nền đặc khi người dùng giảm độ trong suốt, hệ thống tăng tương phản hoặc trình duyệt thiếu khả năng làm mờ.
+1. Đặt logo gốc 36 px và tên PDC Quiz bên trái, điều hướng ở chính giữa, các nút tròn 40 px bên phải. Thanh trên cao 76 px. Đến 960 px, điều hướng xuống hàng riêng. Khi làm bài hoặc soạn đề, thu gọn phần điều hướng và minh họa.
+2. Dùng cùng cảnh đồi, mặt nước, máy bay giấy và đường bay trong `assets/study-landscape.svg`. Đổi sắc cảnh theo giao diện sáng, tối và màu đã lưu. Không áp dụng bộ lọc lên ảnh trong đề.
+3. Dùng kính đậm ở vùng đọc và kính nhẹ ở thanh điều hướng. Độ phủ tăng khi giảm độ trong suốt. Chuyển sang nền đặc khi người dùng yêu cầu, cần tăng tương phản, thiết bị hạn chế hoặc trình duyệt không hỗ trợ làm mờ.
 
 Chế độ Hệ thống, Sáng và Tối hoạt động độc lập với Có màu và Đen trắng. Luôn có ký hiệu, chữ, kiểu nét hoặc trạng thái trợ năng bên cạnh màu báo đúng, sai, đã chọn hay đặt cờ.
 
 ## Kích thước và chữ
 
 - Khoảng cách theo các biến `--s1` đến `--s10` tương ứng 4, 8, 12, 16, 20, 24, 32 và 40 px.
-- Góc nhỏ 8 px. Nút và ô nhập 10–12 px. Khối nội dung 14–18 px. Menu 18–20 px. Hộp thoại 24 px. Dành hình viên thuốc cho điều hướng, công tắc và chỉ báo ngắn.
-- Ưu tiên Segoe UI Variable, Segoe UI rồi đến phông hệ thống. Tiêu đề trang 22–28 px, tiêu đề nhóm 16–18 px, nội dung 14–16 px, chú thích 12–14 px. Chữ trong câu hỏi có thể lớn hơn. Giữ khoảng cách dòng ít nhất 1,4 cho đoạn văn.
-- Nút tiêu chuẩn cao 40 px, nút gọn 36 px. Cùng một nhóm dùng cùng chiều cao. Cho phép nhóm tăng chiều cao khi nội dung dài. Dùng biểu tượng SVG khung 24 × 24, nét tròn khoảng 1,8 đơn vị. Nút chỉ có biểu tượng cần tên trợ năng và gợi ý ngắn.
+- Góc nhỏ 8 px. Nút và ô nhập thông thường 13 px. Khối nội dung, menu và hộp thoại 20 px. Lề trang 24 px, giảm còn 16 hoặc 12 px khi thu hẹp. Khoảng cách nhóm 16 px. Dành hình viên thuốc cho điều hướng, công tắc và chỉ báo ngắn.
+- Ưu tiên Segoe UI Variable, Segoe UI rồi đến phông hệ thống. Tiêu đề thư viện 28–42 px trên máy tính, tiêu đề nhóm 16–18 px, nội dung 14–16 px, chú thích 12–14 px. Chữ trong câu hỏi có thể lớn hơn. Giữ khoảng cách dòng ít nhất 1,4 cho đoạn văn.
+- Nút tiêu chuẩn cao 42 px, nút gọn 36 px. Các nút chính trên điện thoại có vùng bấm từ 44 px. Cùng một nhóm dùng cùng chiều cao. Cho phép nhóm tăng chiều cao khi nội dung dài. Dùng biểu tượng SVG khung 24 × 24, nét tròn khoảng 1,8 đơn vị. Nút chỉ có biểu tượng cần tên trợ năng và gợi ý ngắn.
 - Kiểm tra ở 320 px, trên máy tính bảng, màn hình ngang thấp và màn hình rộng. Cho nội dung dài xuống dòng. Luôn để người dùng truy cập được hành động chính khi cuộn.
 
 ## Chuyển động
 
 | Thao tác | Thời gian mặc định |
 | --- | --- |
-| Di chuột, nhấn, nhả | 130, 80, 170 ms |
-| Công tắc | 210 ms |
+| Di chuột, nhấn, nhả | 130, 110, 170 ms |
+| Công tắc | 180 ms |
 | Chuyển câu | 170 ms |
 | Sắp xếp danh sách, tiến độ | 260 ms |
-| Menu, hộp thoại, chuyển trang | 240, 300, 320 ms |
+| Menu, hộp thoại, chuyển trang | 190, 210, 250 ms |
 | Lật thẻ | 390 ms |
 
 Vùng chọn chuyển động theo vị trí và vận tốc hiện tại bằng `requestAnimationFrame`. Đổi đích khi có thao tác mới. Dừng khi ổn định. Đo lại vị trí sau khi đổi kích thước. Menu mở từ hình chữ nhật của nút, dùng vùng cắt và dịch chuyển để giữ chữ rõ. Đảo hướng khi người dùng đổi ý. Chỉ di chuyển các đề đang nhìn thấy. Tôn trọng thiết lập giảm chuyển động và trạng thái ẩn. Không gắn bộ đếm thời gian, chấm điểm hay lưu dữ liệu với thời điểm kết thúc hiệu ứng.
@@ -72,8 +73,11 @@ Vùng chọn chuyển động theo vị trí và vận tốc hiện tại bằng
 
 | Bề mặt | Cách xử lý |
 | --- | --- |
-| Thanh đầu trang, khung hộp thoại | Nền pha theo màu chủ đạo, đường phản sáng mảnh. Thanh đầu trang cuộn cùng nội dung nên không cần lớp làm mờ lồng nhau. |
-| Nút, công tắc và bảng nổi | Bóng tiếp xúc ngắn, ánh sáng trên mép. Menu và bảng nổi khuếch tán nền khi cần. Vùng đọc dài vẫn có nền đặc. |
+| Thanh nổi | Độ phủ mặc định khoảng 56% ở chế độ sáng và 62% ở chế độ tối. Làm mờ nền 18 px. |
+| Thẻ đề và bảng | Độ phủ 74% và 78%. Dùng nền tĩnh, ánh sáng xiên và mép 1 px, tránh đặt bộ lọc trên từng hàng dài. |
+| Điều khiển | Độ phủ 60% và 64%. Tăng độ phủ cho ô tìm kiếm và bộ lọc nằm trên hình. |
+| Soạn đề, câu hỏi và đáp án | Độ phủ 89% và 91%. Giữ nguyên màu trạng thái đáp án và đường viền lấy nét. |
+| Menu và hộp thoại | Độ phủ 88% và 92%, khuếch tán nền 22 px. Riêng menu thư viện dùng nền kính tĩnh phủ ít nhất 97% để giảm độ trễ lần mở đầu. Hộp tài khoản và quyền truy cập có lớp nền đặc dưới mép sáng để che nội dung bên dưới. |
 | Vùng chọn trượt và hai nút trên hình minh họa | Lấy mẫu nền bên dưới theo trường dịch chuyển. Dùng lại ba bản đồ cho dạng viên thuốc, chữ nhật bo góc và nút gọn. |
 
 Khoảng cách đến đường biên xác định hướng pháp tuyến. Biên độ giảm dần trong dải 17% cạnh ngắn ở hình mẫu, có độ dốc đảo nhẹ gần phần phẳng. Độ dịch chuyển tối đa đặt ở 7,4% cạnh ngắn, giới hạn 3,4 px. Kích thước đầu vào của `feImage` dùng đơn vị CSS, được cập nhật khi đổi kích thước. Dải màu bù ở viền rộng dưới 1 px, chỉ dùng ở mức cao và chế độ có màu. Đây là phép xấp xỉ màu viền.

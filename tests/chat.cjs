@@ -7,7 +7,7 @@ const {site}=require("../tools/site.cjs");
 
 const check=(value,vision=true)=>prepare({question:"Sửa câu 1 giúp mình",...value},vision,assert.ok);
 const bad=[
-  {question:"  "},{question:"x".repeat(3001)},{files:[{text:"api_key=abc1234567"}]},
+  {question:"  "},{question:"x".repeat(6001)},{files:[{text:"api_key=abc1234567"}]},
   {files:[{text:"x".repeat(192001)}]},{files:Array(5).fill({text:"x"})},
   {files:[{text:"A",source:5}]},{files:[{text:"A"}],batch:{stage:"part",index:0,total:2}},
   {files:[{text:"A"}],batch:{stage:"part",index:1,total:65}},
@@ -17,6 +17,7 @@ const bad=[
 ];
 for(const value of bad) assert.throws(()=>check(value));
 assert.equal(answer("invalid"),refusal);
+assert.equal(answer(JSON.stringify({topic:"general",answer:"Bản dịch mẫu"})),"Bản dịch mẫu");
 assert.equal(answer(JSON.stringify({topic:"outside",answer:"x"})),refusal);
 assert.equal(answer(JSON.stringify({topic:"exam",answer:"sk-fakeexample"})),refusal);
 assert.equal(answer(JSON.stringify({topic:"exam",answer:"Đáp án B"})),"Đáp án B");
@@ -142,6 +143,24 @@ async function browserTest() {
       const doc=await zip.generateAsync({type:"uint8array",compression:"DEFLATE"});
       const file=(name,data)=>new File([data],name);
       const word=await PdcFiles.read(file("test.docx",doc),true);
+      const packageFile=async(name,parts)=>{
+        const archive=new JSZip();
+        for(const path in parts) archive.file(path,parts[path]);
+        return PdcFiles.read(file(name,await archive.generateAsync({type:"uint8array"})),false);
+      };
+      const book=await packageFile("test.xlsx",{
+        "xl/workbook.xml":'<workbook xmlns:r="urn:r"><sheet name="Điểm" r:id="a"/><sheet state="hidden" r:id="b"/></workbook>',
+        "xl/_rels/workbook.xml.rels":'<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/><Relationship Id="b" Target="worksheets/sheet2.xml"/></Relationships>',
+        "xl/sharedStrings.xml":"<sst><si><t>Toán</t></si></sst>",
+        "xl/worksheets/sheet1.xml":'<worksheet><row><c r="A1" t="s"><v>0</v></c><c r="B1"><f>1+9</f><v>10</v></c></row></worksheet>',
+        "xl/worksheets/sheet2.xml":"<worksheet><row><c><v>9876</v></c></row></worksheet>"
+      });
+      const slide=await packageFile("test.pptx",{
+        "ppt/presentation.xml":'<p:presentation xmlns:p="urn:p" xmlns:r="urn:r"><p:sldId r:id="a"/></p:presentation>',
+        "ppt/_rels/presentation.xml.rels":'<Relationships><Relationship Id="a" Target="slides/slide2.xml"/></Relationships>',
+        "ppt/slides/slide2.xml":'<a:p xmlns:a="urn:a"><a:r><a:t>Ghi </a:t></a:r><a:r><a:t>nhớ</a:t></a:r></a:p>'
+      });
+      const tsv=await PdcFiles.read(file("test.tsv","A\tB"),false);
       const pdf=await PdcFiles.read(file("test.pdf",bytes),true);
       const canvas=document.createElement("canvas");
       canvas.getContext("2d").fillText("A. 4",12,12);
@@ -158,10 +177,13 @@ async function browserTest() {
       const restored=PdcFiles.plan([data]).flat().map(p=>p.text).join("");
       const json=await PdcFiles.read(file("test.json",'{"đề":"câu 12"}'),false);
       txt.index=1;
-      return {failures,n:txt.chunks.length,parts:PdcFiles.plan([word,pdf,txt,image])[0],
+      return {book:book.text,slide:slide.text,tsv:tsv.text,failures,n:txt.chunks.length,parts:PdcFiles.plan([word,pdf,txt,image])[0],
         full:full==="B".repeat(32000)+"Câu 2",roundTrip:restored===sample,json:json.text};
     },new Uint8Array(pdf));
     assert.deepEqual(result.failures,["test.png","fake.exe","error.csv"]);
+    assert.equal(result.book,"Điểm\n\nA1 Toán\tB1 10");
+    assert.equal(result.slide,"Trang 1\nGhi nhớ");
+    assert.equal(result.tsv,"A\tB");
     assert.equal(result.n,2);
     assert(result.full && result.roundTrip);
     assert.equal(result.json,'{"đề":"câu 12"}');
@@ -174,6 +196,7 @@ async function browserTest() {
     await page.evaluate(()=>{
       const shared={label:"AI thử nghiệm",vision:true,perUser:10,revision:"sample"};
       Object.defineProperty(QuizCloud,"shared",{value:shared});
+      Object.defineProperty(QuizCloud,"signedIn",{value:true});
       PdcChat.account({chat:true,binding:"user-a",shared});
       window.turnsSent=[];
       QuizCloud.ask=async(kind,parts,signal,revision,onProgress)=>{
@@ -235,6 +258,39 @@ async function browserTest() {
     await page.waitForFunction(()=>document.querySelector("#help-messages .help-reply"));
     assert.equal(await page.inputValue("#help-question"),"Bản nháp mới");
     await page.click("#help-new");
+    await page.click("#help-close");
+    const beforeViews=await page.evaluate(()=>turnsSent.length);
+    await page.evaluate(()=>{
+      AppState.session={mode:"PRACTICE",currentIndex:0,
+        questions:[{text:"Câu hỏi mẫu",options:["Một","Hai"],correct:1,explanation:"Không đính kèm"}]};
+    });
+    for(const id of ["view-creator","view-edit-quiz","view-result","view-runner"]) {
+      await page.evaluate(id=>{
+        for(const view of document.querySelectorAll(".view")) view.classList.toggle("active",view.id===id);
+      },id);
+      await page.click("#help-open");
+      await page.waitForSelector("#help-chat");
+      assert.equal(await page.isVisible("#help-current"),id==="view-runner");
+      await page.click("#help-close");
+    }
+    await page.evaluate(()=>document.body.classList.add("focus-mode"));
+    await page.click("#help-focus");
+    await page.click("#help-current");
+    await page.click("#help-files summary");
+    await page.waitForFunction(()=>document.querySelector("#help-files pre")?.textContent.length>0);
+    assert.equal(await page.textContent("#help-files pre"),"Câu hỏi mẫu\nA. Một\nB. Hai");
+    assert.equal(await page.evaluate(()=>turnsSent.length),beforeViews);
+    await page.fill("#help-question","Giải thích giúp mình");
+    await page.click("#help-send");
+    await page.waitForSelector(".help-copy");
+    assert.deepEqual(await page.evaluate(()=>turnsSent.at(-1).files),[{text:"Câu hỏi mẫu\nA. Một\nB. Hai"}]);
+    await page.click("#help-close");
+    await page.evaluate(()=>{
+      document.body.classList.remove("focus-mode");
+      document.querySelector("#view-runner").classList.remove("active");
+      document.querySelector("#view-dashboard").classList.add("active");
+    });
+    await page.click("#help-open");
     if(process.env.PDC_CAPTURE_CHAT) await page.screenshot({path:".artifacts/chat-desktop.png"});
     assert.deepEqual(errors,[]);
     console.log("Chat OK · file extraction, scope, privacy, image support, plain text, history, minimize, resume, preview, stop, account change and reset");

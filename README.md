@@ -1,4 +1,4 @@
-# PDC Quiz v4.18.1
+# PDC Quiz v4.19.0
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -67,7 +67,7 @@ Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ
 
 **AI dùng chung** hỗ trợ tạo đề theo chủ đề, rà soát câu hỏi, đọc ảnh và giải thích câu sai. Tất cả tính năng AI dùng [cấu hình do quản trị viên đặt](docs/management.md), cần đăng nhập, có kết nối mạng và còn lượt sử dụng. Với đề nhập sẵn, bạn có thể xem lại và hoàn tác từng câu đã được bộ lọc sửa.
 
-**Trợ lý PDC Quiz** nằm dưới danh sách đề và trong menu **…** cạnh ô tìm kiếm. Khi quản trị viên bật tính năng trò chuyện, bạn có thể đính kèm tài liệu và hỏi tiếp về cùng một đề. Trợ lý không tự sửa hoặc công khai đề. Bạn vẫn có thể tra cứu hướng dẫn miễn phí trên máy khi chưa đăng nhập hoặc mất mạng. Xem [cách gửi tài liệu và phạm vi dữ liệu được gửi](docs/usage.md#trợ-lý-pdc-quiz).
+**Trợ lý AI** mở từ thanh trên cùng ở mọi màn hình. Đăng nhập để hỏi đáp, dịch, tóm tắt tài liệu và tiếp tục hội thoại trên thiết bị khác. Dùng **Trò chuyện mới** để bắt đầu riêng, **Lịch sử** để mở hoặc xóa hội thoại, **Chat tạm** để không lưu phần hỏi đáp vào tài khoản. Tệp gốc chỉ ở trong trang. Khách có thể mở **Hướng dẫn** bên dưới Thư viện ngay cả khi ngoại tuyến. Xem [định dạng tệp và cách dùng](docs/usage.md#trợ-lý-pdc-quiz).
 
 ## Làm bài và xem kết quả
 

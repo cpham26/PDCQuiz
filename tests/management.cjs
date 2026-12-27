@@ -113,9 +113,9 @@ async function check() {
     assert(!raw.includes(key));
     return {status:r.status,data:JSON.parse(raw),cookie:r.headers.getSetCookie().at(-1)?.split(";")[0]};
   };
-  async function login(email,verified=true){
+  async function login(email,verified=true,sub=randomUUID()){
     const first=await post({action:"challenge"});
-    const credential=await new SignJWT({sub:randomUUID(),nonce:first.data.nonce,email,email_verified:verified})
+    const credential=await new SignJWT({sub,nonce:first.data.nonce,email,email_verified:verified})
       .setProtectedHeader({alg:"RS256"}).setIssuedAt().setIssuer("https://accounts.google.com").setAudience("fake")
       .setExpirationTime("5m").sign(privateKey);
     const {cookie}=await post({action:"login",credential},first.cookie);
@@ -227,9 +227,12 @@ async function check() {
     const guest=await open(null,390,844);
     await guest.click('[aria-controls="library-menu"]');
     await guest.click("#help-menu");
-    await guest.fill("#help-question","Cách tải đề PDF?");
-    await guest.click("#help-send");
-    await guest.waitForFunction(()=>document.querySelector("#help-messages").innerText.includes("tệp Word"));
+    await guest.waitForSelector("#sync-panel");
+    assert(await guest.isHidden("#help-chat"));
+    await guest.click("#sync-close");
+    await guest.click("#guide-open");
+    await guest.fill("#guide-search","tải đề");
+    assert((await guest.textContent("#guide-topics")).includes("tệp Word"));
     assert.equal(events.length,0);
     await guest.close();
     const mobile=await open(member,360,780,"#quan-tri");
@@ -259,7 +262,7 @@ async function check() {
     await mobile.click("#help-files button");
     await mobile.fill("#help-question","untrusted");
     await mobile.click("#help-send");
-    await mobile.waitForFunction(()=>document.querySelector("#help-messages").innerText.includes("Mình chỉ hỗ trợ"));
+    await mobile.waitForFunction(()=>document.querySelector("#help-messages").innerText.includes("Mình chưa thể trả lời"));
     assert.equal(await mobile.locator("#help-messages b").count(),0);
     const followup=JSON.parse(events[1].input[0].content[0].text);
     assert.equal(followup.previous.length,1);
@@ -435,6 +438,9 @@ async function check() {
     assert.equal(afterTrial.revision,trial.revision);
     assert.equal(afterTrial.providers.find(p=>p.id===trial.provider).model,"demo-1");
     assert.equal(records.get("management/settings-v1"),saved);
+    // Independent test window and fake sessions for conversation storage.
+    handler=install(env);
+    await require("./chat-history.cjs").checkHistory({login,open,post,events,records,blob,admin});
     assert.equal((await admin.call("adminSave",{change:"remove",provider:"openai",revision:unlimited.revision})).data.shared,null);
     assert.equal((await member.call("status")).data.shared,null);
     assert.equal((await admin.call("logout")).status,200);
