@@ -1,5 +1,15 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 4.20.0
+
+- Điều khiển Quiz bằng tiếng Việt trong Trợ lý AI. Lệnh quen thuộc chạy trên máy. Đề xuất từ mô hình cần được duyệt và chỉ có hiệu lực trên màn hình hiện tại.
+- Tìm và chọn đề trùng tên, thiết lập bài thi, chỉnh giao diện, xem lại câu sai và phân tích kết quả. Đồng bộ dòng tóm tắt với thời gian và số câu đã chọn.
+- Chuyển câu hỏi tạo từ tài liệu sang bản nháp, duyệt nội dung gửi và kết quả khi sửa một câu. Giữ các bước xác nhận khi lưu, xuất, chia sẻ, xóa và nộp bài.
+- Giữ bản nháp khi chọn tệp trống, không hỗ trợ hoặc PDF không có chữ. Bỏ qua kết quả đọc cũ nếu đã chọn tệp khác. Hỏi trước khi thay nội dung bằng đề vừa tạo và khi rời trang sau khi sửa câu qua trợ lý.
+- Cảnh báo nhãn phương án thiếu, trùng hoặc sai thứ tự. Giữ nguyên câu cần kiểm tra khi ghép đáp án. Đọc lại đề Word xuất từ Quiz có ký hiệu giống nhãn trong nội dung phương án.
+- Khi chọn một phần đề và tắt trộn câu, lấy ngẫu nhiên rồi giữ thứ tự gốc. Giữ riêng ghi chú chưa lưu của đề trên máy và sửa lưu kỷ lục Sinh tồn với một số mã đề đặc biệt.
+- Giữ ô nhập, nút Gửi và phần duyệt thao tác trong tầm nhìn khi xoay ngang. Tách tùy chọn đảo câu và đảo phương án. Hủy đề xuất cũ khi màn hình hoặc tài khoản thay đổi.
+
 ## 4.19.0
 
 - Mở Trợ lý AI từ mọi màn hình sau khi đăng nhập. Tách hướng dẫn ngoại tuyến cho khách.

@@ -57,6 +57,8 @@ async function check() {
     if(payload.model==="gpt-6.1-sol") return Response.json({output_text:privateMessage});
     assert.equal(payload.model,"demo-1");
     const current=payload.instructions && JSON.parse(payload.input[0].content[0].text).question;
+    if(current==="sample-plan") return Response.json({output_text:'{"name":"style","theme":"dark"}'});
+    if(current==="sample-protected") return Response.json({output_text:'{"name":"adminSave"}'});
     const denial=denials.find(row=>row.question===current);
     if(denial) return Response.json({error:{code:denial.code,message:privateMessage}},{status:denial.status});
     if(current==="sample-slow" && payload.stream) {
@@ -441,6 +443,18 @@ async function check() {
     // Independent test window and fake sessions for conversation storage.
     handler=install(env);
     await require("./chat-history.cjs").checkHistory({login,open,post,events,records,blob,admin});
+    const actor=await login("control@example.invalid");
+    const plan=(question,extra={})=>actor.call("aiRun",{kind:"chat",revision:actor.data.shared.revision,
+      conversation:{screen:"dashboard",question,...extra}});
+    const beforeActions=events.length;
+    assert.equal((await plan("sample-plan",{files:[{text:"example"}]})).status,400);
+    assert.equal((await plan("sample-plan",{history:[]})).status,400);
+    assert.deepEqual((await plan("sample-plan")).data,{proposal:{name:"style",theme:"dark"}});
+    assert.deepEqual(JSON.parse(events.at(-1).input[0].content[0].text),{question:"sample-plan"});
+    assert.match(events.at(-1).instructions,/Thư viện/);
+    assert.deepEqual((await plan("sample-protected")).data,{proposal:null});
+    assert.equal(events.length,beforeActions+2);
+    assert.deepEqual((await actor.call("chatList")).data.chats,[]);
     assert.equal((await admin.call("adminSave",{change:"remove",provider:"openai",revision:unlimited.revision})).data.shared,null);
     assert.equal((await member.call("status")).data.shared,null);
     assert.equal((await admin.call("logout")).status,200);

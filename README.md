@@ -1,4 +1,4 @@
-# PDC Quiz v4.19.0
+# PDC Quiz v4.20.0
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -69,6 +69,10 @@ Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ
 
 **Trợ lý AI** mở từ thanh trên cùng ở mọi màn hình. Đăng nhập để hỏi đáp, dịch, tóm tắt tài liệu và tiếp tục hội thoại trên thiết bị khác. Dùng **Trò chuyện mới** để bắt đầu riêng, **Lịch sử** để mở hoặc xóa hội thoại, **Chat tạm** để không lưu phần hỏi đáp vào tài khoản. Tệp gốc chỉ ở trong trang. Khách có thể mở **Hướng dẫn** bên dưới Thư viện ngay cả khi ngoại tuyến. Xem [định dạng tệp và cách dùng](docs/usage.md#trợ-lý-pdc-quiz).
 
+Bật **Thao tác** trong trợ lý để tìm đề, chuẩn bị bài thi, tạo bản nháp từ tệp hoặc chỉnh câu hỏi. Ví dụ, nhập “Thi thử đề Đại số 45 phút, đảo câu và đáp án”. Xem [các lệnh theo màn hình và cách duyệt thao tác](docs/usage.md#điều-khiển-pdc-quiz).
+
+![Điều khiển trong Trợ lý AI với tài khoản mô phỏng](docs/images/quiz-actions.png)
+
 ## Làm bài và xem kết quả
 
 | Chế độ | Cách sử dụng |
@@ -125,6 +129,8 @@ Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút â
 | `releases/web/` | ZIP web hiện hành và SHA-256 cục bộ |
 
 ## Phát triển và kiểm thử
+
+Xem [kết quả rà soát 4.20.0](docs/quality-4.20.0.md) để biết các tình huống đã kiểm tra, số đo trên gói web và giới hạn thử nghiệm.
 
 Cài Node.js từ 20, npm và Chrome. Có thể dùng Edge bằng cách đặt `$env:PDC_BROWSER = "msedge"` trong PowerShell. Tại thư mục dự án, chạy `npm ci --ignore-scripts` để chuẩn bị thư viện kiểm thử theo `package-lock.json`. Kiểm thử dùng dữ liệu giả và hồ sơ trình duyệt tạm, không cần khóa API.
 

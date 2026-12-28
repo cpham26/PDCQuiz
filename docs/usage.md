@@ -12,7 +12,32 @@
 
 Chọn **Trợ lý AI** trên thanh trên cùng, hoặc biểu tượng ngôi sao trên màn hình nhỏ. Nếu chưa đăng nhập, nút sẽ mở phần tài khoản. Sau khi đăng nhập, bạn có thể dùng trợ lý khi quản trị viên bật AI và trò chuyện. Mục **Hướng dẫn** dưới Thư viện vẫn dùng được khi chưa đăng nhập hoặc ngoại tuyến.
 
-Bạn có thể hỏi kiến thức, dịch, so sánh tài liệu, soạn câu hỏi, viết văn bản hoặc lập kế hoạch ôn tập. Chọn một gợi ý để điền vào ô nhập rồi sửa trước khi gửi. Khi làm bài, bấm **Đính kèm câu đang xem** để đưa phần chữ của câu hỏi và các phương án vào khung chat. Lời giải, đáp án đúng và lựa chọn của bạn không tự gửi kèm. Đồng hồ làm bài vẫn chạy. Trợ lý không tự xem màn hình, sửa hay công khai đề. Hãy kiểm tra kết quả trước khi sử dụng.
+Bạn có thể hỏi kiến thức, dịch, so sánh tài liệu, soạn câu hỏi, viết văn bản hoặc lập kế hoạch ôn tập. Chọn một gợi ý để điền vào ô nhập rồi sửa trước khi gửi. Khi làm bài, bấm **Đính kèm câu đang xem** để đưa phần chữ của câu hỏi và các phương án vào khung chat. Lời giải, đáp án đúng và lựa chọn của bạn không tự gửi kèm. Đồng hồ làm bài vẫn chạy. Bạn chủ động chọn nội dung gửi cho trợ lý. Hãy kiểm tra kết quả trước khi sử dụng.
+
+### Điều khiển PDC Quiz
+
+Nếu đang sửa dở, chọn **Hủy** khi được hỏi có thay bản nháp bằng đề mới hay không để giữ các câu cũ. Khi đã sửa, nhân đôi hoặc xóa câu trong bản nháp, hãy lưu trước khi tải lại trang.
+
+Trong **Trợ lý AI**, bật **Thao tác**, nhập một yêu cầu rồi bấm **Gửi**. Chọn **Xem lệnh** để xem những việc làm được ở màn hình hiện tại. Bấm **Thao tác** lần nữa để về trò chuyện. Nếu đang trò chuyện, một số yêu cầu rõ ràng cũng có thể hiện nút xem trước.
+
+| Bạn muốn làm gì? | Thử nhập |
+| --- | --- |
+| Tìm đề và chọn bài | “Tìm đề Toán”, “Mở đề Toán gần nhất”, “Lọc môn Vật lý” |
+| Đặt thời gian, trộn câu | “Thi thử đề Đại số 45 phút, đảo câu và đáp án” |
+| Ôn tập | “Ôn lại những câu đã sai”, “Flashcard đề Đại số” |
+| Chỉnh giao diện | “Đổi giao diện sang màu xanh”, “Bật chế độ tối”, “Độ trong suốt 35%” |
+| Nhập và soạn | “Nhập Word”, “Soạn thủ công”, “Tạo 10 câu trắc nghiệm từ tệp này” |
+| Sửa đề | “Đổi tên đề Đại số thành Ôn tập”, “Sửa câu 2 giúp tôi”, “Đặt đáp án câu 2 là B” |
+| Làm bài | “Đến câu 3”, “Đánh dấu câu này”, “Giải thích câu này”, “Nộp bài” |
+| Xem lại | “Phân tích kết quả học tập”, “Làm lại câu sai”, “Xuất kết quả Word” |
+| Quản lý | “Chia sẻ đề Đại số”, “Công khai đề Đại số”, “Sao lưu thư viện” |
+
+- Lệnh nhận diện trên máy được thực hiện trực tiếp hoặc đưa ra để duyệt. Thêm dấu `/` ở đầu để chỉ dùng lệnh trên máy, ví dụ `/thống kê`. Lệnh tìm đề tra trong thư viện đang dùng. Khi có nhiều đề phù hợp, hãy chọn theo tên, môn và số câu. Với đề công khai của người khác, bạn mở bản xem trước rồi chọn **Làm bài**.
+- Với yêu cầu khác trong **Thao tác**, Quiz có thể gửi câu bạn gõ và tên loại màn hình cho mô hình để gợi ý một thao tác, dùng một lượt AI. Bạn duyệt trước khi thực hiện. Lệnh điều khiển và kết quả phân tích điểm trên máy không lưu vào lịch sử chat. Mục phân tích tính tối đa 12 lượt làm bài gần nhất.
+- Để tạo đề từ tài liệu, đính kèm tệp và ghi rõ yêu cầu tạo câu trắc nghiệm. Lượt này dùng chế độ trò chuyện và tùy chọn lưu hiện tại. Kiểm tra số câu và chọn **Đưa vào bản soạn** khi có đủ đáp án. Tệp dài có thể cần nhiều lượt. Nếu đang có bản soạn, hãy hoàn tất bản đó trước.
+- Khi sửa bằng thẻ hoặc soạn thủ công, nêu số câu muốn sửa. Với yêu cầu sửa hoặc giải thích riêng một câu, kiểm tra phần chữ sẽ gửi rồi chọn **Gửi cho AI**. Lượt này không kèm lịch sử, ảnh, dấu đáp án đúng hay lời giải và không được lưu vào tài khoản. Nếu đồng ý sửa, chọn **Thay trong bản nháp**, kiểm tra lại rồi lưu.
+- Chọn **Hủy** để bỏ đề xuất hoặc **Dừng** khi đang chờ mô hình. Lượt đã gửi có thể vẫn được tính. Khi đổi tài khoản hoặc dữ liệu thay đổi, hãy yêu cầu lại. Lưu, xóa, xuất, chia sẻ, nộp bài và đổi quyền cần xác nhận. Hộp thoại của Quiz vẫn có thể yêu cầu bạn chọn tệp, phạm vi hoặc xác nhận lần cuối. Đổi cài đặt giao diện được ghi nhớ trên thiết bị.
+- Trợ lý không điều khiển tab khác, không chọn đáp án thay bạn khi thi, không cài khóa hay sửa quyền quản trị. Chỉ tài khoản sở hữu đề đồng bộ mới thay được quyền chia sẻ.
 
 ### Trò chuyện mới và lịch sử
 

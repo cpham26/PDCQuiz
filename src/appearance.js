@@ -191,6 +191,7 @@ const Appearance = (() => {
     if (document.querySelector("#modal-analytics.open")) drawAnalyticsChart(getQuizHistory());
   }
 
+  let configure;
   function init() {
     const panel = document.getElementById("appearance-panel");
     const open = document.getElementById("btn-palette-toggle");
@@ -327,9 +328,21 @@ const Appearance = (() => {
       save(themeKey, theme);
       save(settingsKey, JSON.stringify(settings));
     };
+    // Reuse the normal render and persistence paths for validated assistant preferences.
+    configure = options => {
+      const next={};
+      if (options.theme) theme=options.theme;
+      if (options.color) next.accent=options.color.toLowerCase();
+      if (options.palette || options.color || options.intensity!==undefined) next.palette=options.palette||"color";
+      if (options.motion!==undefined) next.reduceMotion=!options.motion;
+      if (options.solid!==undefined || options.transparency!==undefined) next.solid=options.solid??false;
+      for (const key of ["intensity","transparency"]) if(options[key]!==undefined) next[key]=options[key];
+      change(next);
+      commit();
+    };
     panel.addEventListener("close", commit);
     window.addEventListener("pagehide", () => { if (panel.open) commit(); });
     render();
   }
-  return { init, toggleTheme };
+  return { init, toggleTheme, configure:options=>configure(options) };
 })();

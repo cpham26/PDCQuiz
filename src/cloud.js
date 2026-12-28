@@ -485,7 +485,7 @@ const QuizCloud = (() => {
     },
     async ask(kind,parts,signal,revision,onProgress,thread) {
       if (!session?.shared || session.shared.revision !== revision) throw new Error("Hãy tải lại trang để cập nhật cấu hình AI.");
-      const body = kind==="chat" ? {conversation:parts,thread,progress:true,preview:noPreviewRevision!==revision && parts.batch?.stage!=="part"} : {parts};
+      const body = kind==="chat" ? {conversation:parts,thread,progress:true,preview:!parts.screen && noPreviewRevision!==revision && parts.batch?.stage!=="part"} : {parts};
       try {
         const controller = new AbortController();
         const cancel = () => controller.abort();
@@ -497,6 +497,7 @@ const QuizCloud = (() => {
         finally { clearTimeout(timer); signal?.removeEventListener("abort",cancel); }
         if(data.failure==="streamUnsupported") noPreviewRevision=revision;
         if (data.failure) throw new Error(QuizOffice.message(data.failure));
+        if(kind==="chat" && parts.screen) return data.proposal;
         if(data.refused && parts?.batch?.stage==="part") throw new Error(data.text);
         if(kind==="chat" && thread!==undefined) onProgress?.("history",data);
         return data.text;
@@ -514,13 +515,13 @@ const QuizCloud = (() => {
     link:id=>links.get(id),
     copy:key=>access?.copy(key),
     choose:quiz=>access.choose(quiz,links.get(quiz.id),true),
-    async manage(id) {
+    async manage(id,scope) {
       if (!active || busy || libraryBusy || closed) return;
       const quiz = AppState.quizzes.find(row=>row.id===id);
       if (!quiz) return;
       const key = links.get(id);
       const prior = revision;
-      const decision = await access.choose(quiz,key,false);
+      const decision = await access.choose(quiz,key,false,scope);
       if (!decision || closed || busy || libraryBusy || prior!==revision || decision.visible===!!key) return;
       busy = true;
       try {

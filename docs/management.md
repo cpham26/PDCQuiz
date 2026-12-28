@@ -38,6 +38,16 @@ Mỗi lần gọi mô hình dùng một lượt. Khi một câu hỏi cần nhi�
 
 Máy chủ mã hóa lịch sử riêng theo từng tài khoản trong kho riêng. Quyền quản trị không cho phép đọc lịch sử của người khác. Đổi SESSION_SECRET sẽ ảnh hưởng đến việc đọc lịch sử và cấu hình đã mã hóa. Mỗi cuộc trò chuyện chỉ lưu phần hỏi đáp hoàn chỉnh. Chat tạm không lưu vào tài khoản. Xem [cách quản lý lịch sử](usage.md#trò-chuyện-mới-và-lịch-sử). Nhà cung cấp xử lý dữ liệu theo chính sách riêng.
 
+### Thao tác do trợ lý đề xuất
+
+Chế độ **Thao tác** dùng chung quyền và hạn mức trò chuyện. Các lệnh nhận diện tại chỗ không tiêu tốn lượt mô hình. Với yêu cầu cần phân loại, máy chủ chỉ gửi nội dung người dùng gõ và loại màn hình. Mỗi lần chỉ nhận một đề xuất thuộc nhóm lệnh có sẵn ở màn hình đó. Trình duyệt kiểm tra lại trước khi cho phép thực hiện. Hệ thống không chạy mã hay chọn phần tử trang theo nội dung do mô hình trả về.
+
+Lịch sử chỉ lưu hỏi đáp thông thường khi người dùng bật lưu. Lệnh điều khiển, gợi ý thao tác và các lượt riêng sửa hoặc giải thích một câu không ghi vào lịch sử. Không cấp quyền quản trị, đăng nhập hay quyền đọc dữ liệu của tài khoản khác cho mô hình. Xem [thao tác và xác nhận](usage.md#điều-khiển-pdc-quiz).
+
+![Xem trước thay đổi trong bản nháp](images/quiz-actions-confirm.png)
+
+### Hỏi đáp và lịch sử
+
 ![Bắt đầu trò chuyện trên máy tính với mô hình thử](images/quiz-chat.png)
 
 Trên điện thoại, chọn **Lịch sử** để tìm theo câu hỏi đầu tiên. Chọn tên cuộc trò chuyện để hỏi tiếp hoặc dùng biểu tượng thùng rác để xóa. Hai ảnh dưới đây dùng dữ liệu giả.

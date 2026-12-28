@@ -19,12 +19,10 @@ function openSetupModal(quizId, defaultMode = "PRACTICE", guestQuiz = null) {
 
   const modal = document.getElementById("modal-setup");
   const title = document.getElementById("setup-modal-title");
-  const subtitle = document.getElementById("setup-modal-subtitle");
   const timeInput = document.getElementById("input-custom-duration");
   const limitSelect = document.getElementById("select-question-limit");
 
   if (title) { title.textContent = quiz.title; title.title = quiz.title; }
-  if (subtitle) subtitle.textContent = `${quiz.questions.length} câu · ${quiz.timeLimit || 15} phút`;
   if (timeInput) timeInput.value = quiz.timeLimit || 15;
 
   // Build question limit dropdown options
@@ -55,8 +53,21 @@ function closeSetupModal() {
   targetQuizForSetup = null;
 }
 
+function refreshSetupSummary() {
+  const quiz = targetQuizForSetup;
+  const subtitle = document.getElementById("setup-modal-subtitle");
+  if (!quiz || !subtitle) return;
+  const limit = document.getElementById("select-question-limit")?.value;
+  const count = Number(limit) || quiz.questions.length;
+  const minutes = currentSetupMode === "EXAM"
+    ? Number(document.getElementById("input-custom-duration")?.value)
+    : quiz.timeLimit || 15;
+  subtitle.textContent = count + " câu" + (minutes > 0 ? " · " + minutes + " phút" : "");
+}
+
 function updateModeSelectionCards(mode) {
   currentSetupMode = mode;
+  refreshSetupSummary();
   const customTimeGroup = document.getElementById("group-custom-time");
 
   document.querySelectorAll("#modal-setup .mode-card").forEach(card => {
@@ -113,7 +124,7 @@ function extractQuestionTags(text) {
 function prepareSessionQuestions(rawQuestions, shuffleQuestions, shuffleOptions, limitCount) {
   if (!Array.isArray(rawQuestions)) return [];
 
-  let processed = rawQuestions.map((q, index) => {
+  const processed = rawQuestions.map((q, index) => {
     let options = Array.isArray(q.options) ? [...q.options] : [];
     let correctIndex = q.correctIndex;
     const diff = getQuestionDifficulty(q);
@@ -146,17 +157,15 @@ function prepareSessionQuestions(rawQuestions, shuffleQuestions, shuffleOptions,
     };
   });
 
-  // Xáo trộn thứ tự các câu hỏi nếu được chọn
-  if (shuffleQuestions) {
-    processed = shuffleArray(processed);
-  }
-
-  // Giới hạn số câu nếu người dùng chọn
-  if (limitCount && limitCount > 0 && limitCount < processed.length) {
-    processed = processed.slice(0, limitCount);
-  }
-
-  return processed;
+  // Chọn ngẫu nhiên cả khi người học muốn giữ thứ tự gốc của các câu đã chọn.
+  const limited = limitCount > 0 && limitCount < processed.length;
+  if (!shuffleQuestions && !limited) return processed;
+  const shuffled = shuffleArray(processed);
+  if (!limited) return shuffled;
+  const chosen = shuffled.slice(0, limitCount);
+  if (shuffleQuestions) return chosen;
+  const selected = new Set(chosen);
+  return processed.filter(q => selected.has(q));
 }
 
 // Bắt đầu làm bài từ Modal Setup
@@ -967,11 +976,13 @@ function endSurvivalGame(completedAll = false) {
   const highScores = readRunnerRecords(STORAGE_KEYS.SURVIVAL_HIGHSCORES) || {};
 
   const quizKey = AppState.session.quizId || "default";
-  const oldHigh = highScores[quizKey] || 0;
+  const previous = highScores[quizKey];
+  const score = typeof previous === "string" ? Number(previous) : previous;
+  const oldHigh = Number.isFinite(score) && score > 0 ? score : 0;
   const isNewRecord = finalScore > oldHigh;
   if (isNewRecord) {
-    highScores[quizKey] = finalScore;
-    if (!writeRunnerRecords(STORAGE_KEYS.SURVIVAL_HIGHSCORES, highScores)) {
+    const updated = { ...highScores, [quizKey]: finalScore };
+    if (!writeRunnerRecords(STORAGE_KEYS.SURVIVAL_HIGHSCORES, updated)) {
       showToast("Không lưu được kỷ lục Sinh tồn trên thiết bị.", "warning");
     }
     if (typeof showCompletionEffect === "function") showCompletionEffect();
@@ -1007,9 +1018,14 @@ function getQuestionNoteKey(quizId, qId, qIndex) {
 
 // Những bản ghi hỏng được sao lưu trước khi ghi bản thay thế.
 const guestRecords = new Map();
+function runnerMemoryRecords() {
+  if (AppState.session?.quizId?.startsWith?.("public:")) return guestRecords;
+  return QuizCloud.active ? QuizCloud.records : null;
+}
+
 function readRunnerRecords(key) {
-  if (AppState.session?.quizId?.startsWith?.("public:")) return {...guestRecords.get(key)};
-  if (QuizCloud.active) return { ...QuizCloud.records.get(key) };
+  const memory = runnerMemoryRecords();
+  if (memory) return { ...memory.get(key) };
   const raw = readPreference(key);
   if (raw === null) return {};
   try {
@@ -1022,8 +1038,8 @@ function readRunnerRecords(key) {
 }
 
 function writeRunnerRecords(key, records) {
-  if (AppState.session?.quizId?.startsWith?.("public:")) { guestRecords.set(key,records); return true; }
-  if (QuizCloud.active) { QuizCloud.records.set(key, records); return true; }
+  const memory = runnerMemoryRecords();
+  if (memory) { memory.set(key, records); return true; }
   if (!readRunnerRecords(key)) {
     const raw = readPreference(key);
     if (!writePreference(key + "_recovery_" + Date.now(), raw)) return false;
@@ -1031,10 +1047,11 @@ function writeRunnerRecords(key, records) {
   return writePreference(key, JSON.stringify(records));
 }
 
+// Chỉ bản nháp trên máy cần chờ ghi lại khi hết dung lượng.
 const pendingNotes = new Map();
-function readQuestionNotes() {
+function readQuestionNotes(drafts = runnerMemoryRecords() ? [] : pendingNotes) {
   const notes = readRunnerRecords(STORAGE_KEYS.QUESTION_NOTES) || {};
-  for (const [key, value] of pendingNotes) {
+  for (const [key, value] of drafts) {
     if (value) notes[key] = value;
     else delete notes[key];
   }
@@ -1048,10 +1065,11 @@ function getQuestionNote(quizId, qId, qIndex, notes = readQuestionNotes()) {
 
 function saveQuestionNote(quizId, qId, qIndex, text) {
   const key = getQuestionNoteKey(quizId, qId, qIndex);
-  const warn = !pendingNotes.size;
-  pendingNotes.set(key, text.trim());
-  const notes = readQuestionNotes();
-  if (writeRunnerRecords(STORAGE_KEYS.QUESTION_NOTES, notes)) pendingNotes.clear();
+  const drafts = runnerMemoryRecords() ? new Map() : pendingNotes;
+  const warn = !drafts.size;
+  drafts.set(key, text.trim());
+  const notes = readQuestionNotes(drafts);
+  if (writeRunnerRecords(STORAGE_KEYS.QUESTION_NOTES, notes)) drafts.clear();
   else if (warn) showToast("Không lưu được ghi chú trên thiết bị. Hãy sao chép trước khi đóng trang.", "warning");
   document.getElementById("btn-toggle-note")?.classList.toggle("has-note", !!notes[key]);
   updatePaletteCell(qIndex, notes);

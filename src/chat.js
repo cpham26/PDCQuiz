@@ -5,6 +5,7 @@ const PdcChat = (() => {
   const signedIn=()=>!!binding && QuizCloud.signedIn && !el("open").hidden;
   const canSwitch=()=>!(el("question").value.trim() || files.length) ||
     confirm("Mở cuộc trò chuyện khác sẽ bỏ bản nháp và tệp đang đính kèm. Tiếp tục?");
+  const actions=createChatControls({el,line,button,status,fit,isBusy:()=>!!active,onChange:describeMode});
   const archive=createChatHistory(el,{
     canSwitch,focusRoom,
     open:({thread:saved,turns:items})=>{
@@ -22,7 +23,7 @@ const PdcChat = (() => {
   });
   function focusRoom() {
     if(!el("chat").open) return;
-    showContext();
+    showContext();actions.refresh();
     if(archive.visible) return el("filter").focus();
     fit();
     (active?el("stop"):QuizCloud.shared?el("question"):el("history")).focus();
@@ -90,6 +91,10 @@ const PdcChat = (() => {
   }
   function describeMode() {
     const ai=QuizCloud.shared;
+    if(ai && actions.current()) {
+      el("mode").textContent="Lệnh quen thuộc chạy trên máy. Lệnh khác gửi yêu cầu và tên màn hình tới "+ai.label+" để gợi ý (1 lượt). Tạo đề dùng tệp đã chọn và chế độ lưu chat hiện tại.";
+      return;
+    }
     const saving=el("temporary").checked?"Chat tạm · Không lưu vào tài khoản.":"Lưu hỏi đáp vào tài khoản, không lưu tệp gốc.";
     el("mode").textContent=ai
       ?saving+" "+ai.label+" nhận câu hỏi, tối đa 6 lượt gần nhất và phần tệp đã chọn."+
@@ -169,7 +174,7 @@ const PdcChat = (() => {
   function busy(job) {
     clearInterval(active?.timer);
     el("elapsed").textContent="";
-    active=job;
+    active=job;actions.disabled(!!job);
     resumeLabel();
     el("question").readOnly=!!job;
     el("history").disabled=!!job;
@@ -192,7 +197,7 @@ const PdcChat = (() => {
     if(!keepMinimized) {minimized=false;el("resume").hidden=true;}
     files.length=turns.length=0;
     thread=null;
-    archive.reset();
+    archive.reset();actions.reset();
     el("temporary").checked=false;
     cancel();
     el("input").value=el("question").value="";
@@ -237,6 +242,7 @@ const PdcChat = (() => {
       btn.title=title;btn.setAttribute("aria-label",title);
     }
     if(!changed) return;
+    QuizActions.invalidate();
     requests=0;
     if(!signedIn()) {reset();el("chat").close();}
     else if(el("chat").open) {
@@ -271,7 +277,7 @@ const PdcChat = (() => {
 
   // Part notes never enter the conversation. Only the final answer may be previewed.
   async function discuss(job,ai,question,batches) {
-    const history=context(),total=batches.length;
+    const history=job.isolated?[]:context(),total=batches.length;
     const started=performance.now();
     const tick=()=>{
       const seconds=Math.floor((performance.now()-started)/1000);
@@ -282,6 +288,7 @@ const PdcChat = (() => {
       job.ctl.signal.throwIfAborted();
       const prefix=!batch?"":batch.stage==="merge"?"Tổng hợp · ":"Phần "+batch.index+"/"+total+" · ";
       const conversation={question,history,files:attachments};
+      if(job.draftQuiz) conversation.draft=true;
       if(batch) conversation.batch=batch;
       let counted=false;
       const progress=(phase,delta)=>{
@@ -305,7 +312,7 @@ const PdcChat = (() => {
         status(prefix+label[phase]);
       };
       progress("sending");
-      const save=!el("temporary").checked && batch?.stage!=="part";
+      const save=!job.isolated && !el("temporary").checked && batch?.stage!=="part";
       const result=await QuizCloud.ask("chat",conversation,job.ctl.signal,revision,progress,save?(thread||true):undefined);
       job.ctl.signal.throwIfAborted();
       if(!result?.trim()) throw new Error("Chưa nhận được câu trả lời. Bạn thử lại nhé.");
@@ -327,6 +334,61 @@ const PdcChat = (() => {
     return ask([{text}],{stage:"merge",total});
   }
 
+  async function assistQuestion(question,context) {
+    if(active || !signedIn() || !QuizActions.current(context.token)) return;
+    const ai=QuizCloud.shared;
+    const input=el("question");
+    const job={ctl:new AbortController(),draft:question,isolated:true,draftQuiz:context.rewrite};
+    job.pending=line(question,true);
+    if(input.value.trim()===question) input.value="";
+    fit();busy(job);
+    try {
+      const request=context.rewrite?question+"\nChỉ viết lại đúng một câu trắc nghiệm, giữ ý chính và sửa lỗi.":question;
+      const answer=await discuss(job,ai,request,[[{text:context.body}]]);
+      if(active!==job) return;
+      job.preview?.remove();line(answer,false,true);status("");
+      if(context.rewrite && QuizActions.current(context.token)) actions.offerCorrection(answer,context);
+    } catch(e) {
+      if(active!==job) return;
+      job.preview?.remove();job.pending.remove();input.value=question;fit();
+      status(e.message||"Chưa nhận được kết quả.");
+    } finally {
+      if(active===job) {busy(null);if(!minimized) input.focus();}
+    }
+  }
+
+  async function askForAction(question) {
+    const token=QuizActions.snapshot();
+    if(token.screen==="blocked") return status("Đóng hộp thoại hiện tại trước khi thao tác.");
+    if(question.length>1200) return status("Hãy rút gọn lệnh còn tối đa 1.200 ký tự.");
+    if(!QuizActions.current(token)) return status(QuizActions.stale);
+    const job={ctl:new AbortController(),draft:question};
+    actions.discard("Đã bỏ đề xuất trước.");
+    el("examples").hidden=true;el("messages").querySelector(".help-welcome")?.remove();
+    job.pending=line(question,true);
+    el("question").value="";fit();busy(job);
+    status("Đang xác định thao tác…");
+    let counted=false;
+    try {
+      const proposal=await QuizCloud.ask("chat",{question,screen:token.screen},job.ctl.signal,revision,phase=>{
+        if(active===job && phase==="waiting" && !counted) {counted=true;requests++;describeMode();}
+      });
+      if(active!==job) return;
+      status("");
+      if(!QuizActions.current(token)) return line(QuizActions.stale);
+      const action=QuizIntent.validate(proposal,token.screen);
+      if(!QuizLanguage.agrees(question,action)) return line("Chưa xác định được thao tác. Hãy nêu một việc và tên đề hoặc chọn Xem lệnh.");
+      try {actions.propose(action,token);}
+      catch(e) {line(e.message);}
+    } catch(e) {
+      if(active!==job) return;
+      job.pending.remove();el("question").value=question;fit();
+      status(e.message||"Chưa đọc được yêu cầu. Hãy thử lại.");
+    } finally {
+      if(active===job) {busy(null);if(!minimized) el("question").focus();}
+    }
+  }
+
   async function send() {
     const input=el("question"),question=input.value.trim(),ai=QuizCloud.shared;
     if(!question || active || !signedIn() || !el("chat").open || archive.visible) return;
@@ -337,6 +399,41 @@ const PdcChat = (() => {
     status("");
     if(!ai) return status("AI đang tắt.");
     const selected=el("skip").checked?[]:files;
+    const slash=question.startsWith("/"),control=actions.current()||slash;
+    const screen=QuizActions.screen();
+    if((control || actions.pending) && QuizLanguage.blocked(question)) {
+      actions.discard();
+      return status("Không thực hiện thao tác. Hãy nhập một lệnh rõ ràng nếu muốn tiếp tục.");
+    }
+    if(control && QuizLanguage.needsEditor(question,screen)) {
+      actions.discard();
+      return status("Hãy mở đề ở chế độ chỉnh sửa trước khi thay đổi từng câu.");
+    }
+    if(!slash && !selected.length) {
+      try {
+        const item=QuizActions.questionContext(question,QuizActions.snapshot());
+        if(item) return actions.requestQuestion(question,item,assistQuestion);
+      } catch(error) {return status(error.message);}
+    }
+    if(!selected.length && ["dashboard","setup","creator","edit-quiz"].includes(screen) &&
+        /^\/?(?:hãy )?(đổi tên|đặt tên) (?:bộ )?đề(?: này)?(?: giúp (?:tôi|mình))?[.!]?$/iu.test(question)) {
+      actions.discard("Đã bỏ đề xuất trước.");
+      input.value=(slash?"/":"")+"Đổi tên đề này thành ";
+      input.focus();fit();
+      return status(screen==="dashboard"?"Nhập tên mới rồi chọn đề cần đổi tên.":"Nhập tên mới để điền vào bản nháp.");
+    }
+    const direct=QuizLanguage.local(question,screen);
+    const draft=!slash && QuizLanguage.draft(question) && (!direct || selected.length>0);
+    // Conversation mode can suggest an explicit request but never clicks.
+    // A slash command never sends anything to the provider.
+    const imperative=/^(?:hãy |giúp tôi |bạn |cho tôi )?(?:mở |đổi |chuyển |xóa |lưu |đặt |tìm đề |thi thử |tạo đề thi |ôn lại |cho tôi ôn lại |phân tích kết quả |đến câu |bật |tắt |chỉnh giao diện)/iu.test(question);
+    if(!selected.length && direct && (control||imperative)) return actions.local(question,direct,control);
+    if((control || direct && imperative) && !draft) {
+      if(selected.length) return status("Bỏ chọn tệp để điều khiển. Để hỏi về tệp, tắt Thao tác hoặc yêu cầu tạo đề từ tệp.");
+      if(slash) return status("Chưa nhận ra lệnh trên màn hình này. Chọn Thao tác rồi Xem lệnh để xem gợi ý.");
+      return askForAction(question);
+    }
+    actions.discard("Đã bỏ đề xuất trước.");
     let batches;
     try {batches=PdcFiles.plan(selected);}
     catch(e) {return status(e.message);}
@@ -349,7 +446,7 @@ const PdcChat = (() => {
     }
     if(selected.some(f=>f.empty)) prompts.push("Một số trang không có lớp chữ. Chỉ phần chữ đọc được sẽ được gửi.");
     if(prompts.length && !confirm(prompts.join("\n\n")+"\n\nGửi tới "+ai.label+"?")) return;
-    const job={ctl:new AbortController()};
+    const job={ctl:new AbortController(),draftQuiz:draft,token:QuizActions.snapshot()};
     el("examples").hidden=true;
     el("messages").querySelector(".help-welcome")?.remove();
     job.pending=line([...selected.map(fileTitle),question].join("\n"),true);
@@ -365,6 +462,9 @@ const PdcChat = (() => {
       const follow=log.scrollHeight-scroll-log.clientHeight<48;
       job.preview?.remove();
       line(answer,false,true);status("");
+      if(job.draftQuiz) {
+        try {actions.offerDraft(answer,job.token,question);} catch {status("Hãy kiểm tra lại định dạng đề trong câu trả lời.");}
+      }
       if(job.saved) thread=job.saved;
       if(job.unsaved) {
         thread=null;el("temporary").checked=true;describeMode();
@@ -401,7 +501,7 @@ const PdcChat = (() => {
   }
   function init() {
     const dialog=el("chat"),question=el("question"),login=document.getElementById("sync-panel");
-    guide();archive.init();
+    guide();archive.init();actions.init();
     for(const close of document.querySelectorAll("#btn-close-analytics,#btn-close-mistake-vault,#btn-close-setup-modal,#btn-close-ai-tutor,#btn-close-ai-generator,#browse-close")) {
       const trigger=button("",()=>el("open").click());
       trigger.className="icon-control";trigger.innerHTML=glyph("stars");trigger.dataset.assistant="";
@@ -453,7 +553,16 @@ const PdcChat = (() => {
     dialog.ondrop=e=>{e.preventDefault();if(!archive.visible) attach([...e.dataTransfer.files]);};
     question.onpaste=e=>{if(e.clipboardData?.files.length){e.preventDefault();attach([...e.clipboardData.files]);}};
     question.oninput=fit;
-    window.addEventListener("resize",fit);
+    window.addEventListener("resize",()=>{
+      fit();
+      if (!dialog.open || !actions.pending) return;
+      const log=el("messages"),card=log.querySelector(".help-decision");
+      // Keep the current confirmation in view after rotating a small display.
+      if (card && card.offsetHeight <= log.clientHeight &&
+          card.offsetTop + card.offsetHeight > log.scrollTop + log.clientHeight) {
+        log.scrollTop=card.offsetTop;
+      }
+    });
     question.onkeydown=e=>{
       if(e.key==="Enter" && !e.isComposing && !e.shiftKey && !matchMedia("(pointer:coarse)").matches) {
         e.preventDefault();send();

@@ -34,12 +34,12 @@ function createQuizAccess(call, explain) {
   function confirmPublic(count) {
     return confirm("Công khai " + count + " đề? Bất kỳ ai cũng có thể đọc và sao chép đề, ảnh và đáp án. Gỡ liên kết sau này không xóa được các bản đã sao chép.");
   }
-  function choose(quiz, key, saving) {
+  function choose(quiz, key, saving,scope) {
     if (panel.open) return Promise.resolve(null);
     byId("access-title").textContent = saving ? "Lưu vào tài khoản" : "Quyền riêng tư";
     byId("access-name").textContent = quiz.title + " · Tối đa 12 đề công khai mỗi tài khoản.";
     const form = panel.querySelector("form");
-    form.elements.scope.value = key ? "public" : "private";
+    form.elements.scope.value = ["public","private"].includes(scope) ? scope : key ? "public" : "private";
     byId("access-url").hidden = !key;
     byId("access-link").value = key ? url(key) : "";
     byId("access-copy").textContent = "Sao chép liên kết";

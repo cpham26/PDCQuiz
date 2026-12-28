@@ -47,6 +47,8 @@ Chỉ xét các tệp trực tiếp trong `releases/web/`. So sánh phiên bản
 
 ## Kiểm tra lại và triển khai web
 
+Trước khi thay ZIP, có thể đo gói cũ đã xác minh bằng `node tests/web-stress.cjs --baseline=4.19.0` và `node tests/web-stress.cjs --glass --baseline=4.19.0`. Thay 4.19.0 bằng số phiên bản của gói cũ đang có trên máy. Sau khi phát hành cục bộ, chạy lại hai lệnh bỏ tham số `--baseline` để so với gói mới. Bài đo dùng hồ sơ tạm trên localhost.
+
 Trong PowerShell, dùng hai lệnh dưới đây để so sánh mã của ZIP với dòng trong tệp SHA-256. Chọn đúng bộ tệp vừa tạo nếu có gói chưa xác định.
 
 ```powershell

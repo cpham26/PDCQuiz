@@ -161,10 +161,15 @@ function createManagement(env, store, ensure, fetcher) {
       ensure(["chat","help","quiz","audit","ocr","tutor"].includes(body.kind));
       ensure(!["key","model","provider","endpoint","apiKey"].some(field=>field in body));
       const {kind} = body;
-      let parts,needed=1,save;
+      let parts,needed=1,save,plan;
       if (kind==="chat") {
         ensure(s.chat,403);
-        parts=chat.prepare(body.conversation,info.vision,ensure);
+        if (body.conversation?.screen!==undefined) {
+          plan=chat.planning(body.conversation,body.thread,ensure);
+          parts=plan.parts;
+        } else {
+          parts=chat.prepare(body.conversation,info.vision,ensure);
+        }
         const batch=body.conversation.batch;
         if(batch?.stage==="part") needed=batch.total-batch.index+2;
         else if(body.thread!==undefined) {
@@ -199,13 +204,15 @@ function createManagement(env, store, ensure, fetcher) {
       transfer.signal?.throwIfAborted();
       transfer.progress?.("waiting");
       const profile=s.profiles[info.provider];
-      const live=kind==="chat" && body.preview===true && transfer.progress && body.conversation.batch?.stage!=="part";
+      const live=!plan && kind==="chat" && body.preview===true && transfer.progress && body.conversation.batch?.stage!=="part";
       const text=await generate({...profile,provider:info.provider,parts,
         onText:live?chat.preview(profile.key,delta=>transfer.progress("preview",delta)):undefined,
         signal:transfer.signal,onResponse:()=>transfer.progress?.("receiving"),
-        system:kind==="chat"?chat.system:undefined,
-        maxTokens:kind==="help"?256:s.maxTokens,temperature:kind==="help"?0:0.2},fetcher);
+        system:plan?.system ?? (kind==="chat" ? chat.system+(body.conversation.draft===true &&
+          body.conversation.batch?.stage!=="part" ? "\n"+chat.draftSystem : "") : undefined),
+        maxTokens:plan?Math.min(512,s.maxTokens):kind==="help"?256:s.maxTokens,temperature:plan||kind==="help"?0:0.2},fetcher);
       if (kind==="chat") {
+        if(plan) return {proposal:plan.result(text,profile.key)};
         const reply=chat.answer(text,profile.key);
         const result={text:reply,refused:reply===chat.refusal};
         if(save) {

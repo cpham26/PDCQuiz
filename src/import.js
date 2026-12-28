@@ -33,11 +33,18 @@ function extractWordAnswerTable(xml) {
 // Keep continuation lines indented so even "B." inside a command stays literal.
 let wordParagraphDraft = false;
 
-function extractStyledWord(paragraphs, mediaMap) {
+function extractStyledWord(paragraphs, mediaMap, entries) {
+  // Đề do PDC Quiz xuất có mỗi phương án trong một đoạn và bảng đáp án riêng.
+  // Giữ nguyên cả những nội dung như “Mẫu B. ví dụ” hoặc “SELECT *”.
+  const exported = entries.size && paragraphs.length >= 6 &&
+    /^Chủ đề: .+•\s+Thời gian: .+•\s+Số lượng: \d+ câu$/.test(readWordText(paragraphs[1])) &&
+    readWordText(paragraphs.at(-1)) === "BẢNG ĐÁP ÁN & HƯỚNG DẪN GIẢI CHI TIẾT";
+  if (entries.size && !exported) return null;
+  if (exported) paragraphs = paragraphs.slice(2, -1);
   const styleOf = p => (p.match(/<w:pStyle\b[^>]*\bw:val=["']([^"']+)["']/i)?.[1] || "")
     .normalize("NFD").replace(/[\u0300-\u036f\s_-]/g,"").toLowerCase().replace(/đ/g,"d");
   const styles = paragraphs.map(styleOf);
-  if (!styles.includes("cauhoi") || !styles.some(s => s === "phuongan" || s === "dapandung")) return null;
+  if (!exported && (!styles.includes("cauhoi") || !styles.some(s => s === "phuongan" || s === "dapandung"))) return null;
 
   const blocks = [], images = new Map();
   const indent = value => value.replace(/\r?\n/g,"\n  ");
@@ -77,6 +84,20 @@ function extractStyledWord(paragraphs, mediaMap) {
       images.set(key,mediaMap.get(id));
       lines.push("[HINHANH:" + key + "]");
     }
+  }
+  if (exported) {
+    if (blocks.length !== entries.size) return null;
+    for (const [index, block] of blocks.entries()) {
+      const answer = entries.get(index + 1);
+      if (!block[0].startsWith("Câu " + (index + 1) + ":") || !answer || answer.length > 2 ||
+          answer[1]?.startsWith("Đáp án:")) return null;
+      const key = answer[0].slice(-1) + ". ";
+      const position = block.findIndex(line => line.startsWith(key));
+      if (position < 0) return null;
+      block[position] = "*" + block[position];
+      if (answer[1]) block.push(indent(answer[1]));
+    }
+    hasMarkedOption = true;
   }
   // A paragraph style alone is not an answer key. Keep the existing run-based
   // recognition for templates that rely on color, bold or underline.
@@ -126,6 +147,19 @@ function parseWordParagraphs(text) {
   return {questions,questionNumbers,issues,totalCount:questions.length,validCount,invalidCount:issues.length,skippedCount:0};
 }
 
+// Đổi thẻ trước khi ghi để phần soạn thủ công không ghi đè tệp vừa đọc.
+function replaceImportedDraft(text, images, structured) {
+  const textarea = document.getElementById("smart-text-input");
+  if (!textarea) return false;
+  document.querySelector('[data-tab="tab-smart-paste"]')?.click();
+  wordParagraphDraft = !!structured;
+  manualTextSnapshot = null;
+  pdfImageRegistry.clear();
+  if (images) for (const [key, image] of images) pdfImageRegistry.set(key, image);
+  textarea.value = text;
+  return true;
+}
+
 async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
   if (typeof JSZip === "undefined") {
     showToast("Thư viện JSZip chưa sẵn sàng! Vui lòng tải lại trang.", "danger");
@@ -139,11 +173,13 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     let zip;
     if (fileOrBuffer instanceof Blob || fileOrBuffer instanceof File) {
       const arrayBuffer = await fileOrBuffer.arrayBuffer();
+      if (!task.current()) return;
       zip = await JSZip.loadAsync(arrayBuffer);
     } else {
       zip = await JSZip.loadAsync(fileOrBuffer);
     }
 
+    if (!task.current()) return;
     const docXmlFile = zip.file("word/document.xml");
     if (!docXmlFile) {
       showToast("Tệp không đúng định dạng Word chuẩn (thiếu word/document.xml)!", "danger");
@@ -194,7 +230,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     const boldRegex = /<w:b\b(?![^>]*w:val="(?:false|0|off)")[^>]*>/i;
 
     const paragraphs = xmlText.match(pRegex) || [];
-    const styled = !entries.size && extractStyledWord(paragraphs,mediaMap);
+    const styled = extractStyledWord(paragraphs,mediaMap,entries);
     const lines = [];
     // Keep embedded data out of the editable text and the matching passes.
     const images = styled?.images || new Map();
@@ -371,7 +407,11 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     finishOptionGroup();
     if (heading) lines.push(heading, ...pendingImages);
     let extractedText = styled ? styled.text : lines.join("\n");
-    if (entries.size) {
+    if (!extractedText.replace(/\[HINHANH:word_img_\d+\]/g, "").trim()) {
+      showToast("Không tìm thấy văn bản trong tệp Word. Hãy chọn tệp khác.", "warning");
+      return;
+    }
+    if (!styled && entries.size) {
       const blocks = splitIntoQuestionBlocks(smartPreprocessExamText(extractedText).split("\n"));
       if (blocks.length) {
         extractedText = blocks.map((block, i) => {
@@ -393,19 +433,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     if (!styled) extractedText = aiFilterAndCleanExam(extractedText);
 
     // Đưa kết quả vào smart-text-input
-    const textarea = document.getElementById("smart-text-input");
-    if (textarea) {
-      pdfImageRegistry.clear();
-      for (const [key, image] of images) pdfImageRegistry.set(key, image);
-
-      // Chuyển sang tab Dán văn bản nhanh để người dùng xem preview
-      const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
-      if (tabBtn && typeof tabBtn.click === "function") tabBtn.click();
-
-      wordParagraphDraft = !!styled;
-      manualTextSnapshot = null;
-      textarea.value = extractedText;
-
+    if (replaceImportedDraft(extractedText, images, styled)) {
       // Gợi ý tên đề thi từ tên tệp (bỏ đuôi .docx)
       const titleInput = document.getElementById("input-quiz-title");
       if (titleInput && (!titleInput.value || titleInput.value.trim() === "")) {
@@ -486,16 +514,15 @@ function autoDetectAndLinkAnswers() {
     showToast("Hãy kiểm tra các câu hỏi và phương án trước khi ghép đáp án.", "warning");
     return;
   }
-  const conflicts = result.questions.some(q => q.hasConflictingAnswers);
-  // Giữ lại các đánh dấu mâu thuẫn để người dùng đối chiếu.
-  if (!conflicts) {
+  // Không đánh lại nhãn hoặc bỏ dấu đáp án khi còn câu cần đối chiếu.
+  if (!result.invalidCount) {
     textarea.value = convertQuestionsToSmartText(result.questions);
     updateSmartParsePreview();
   }
   processAndShowAiAuditDiff(beforeText, textarea.value);
   playSound("click");
   const summary = `Đã nhận diện ${result.validCount}/${result.totalCount} đáp án.`;
-  showToast(result.invalidCount ? summary + " Kiểm tra các câu thiếu hoặc có nhiều đáp án." : summary,
+  showToast(result.invalidCount ? summary + " Kiểm tra nhãn phương án và đáp án của các câu còn lại." : summary,
     result.invalidCount ? "warning" : "success");
 }
 
@@ -876,6 +903,10 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
 
     // Chèn các thẻ token [HINHANH:pdf_img_...] vào đúng vị trí câu hỏi (siêu nhẹ, không làm nặng DOM)
     if (eduLines) fullText = formatEduQuiz(eduLines);
+    if (!fullText.trim()) {
+      showToast("Không tìm thấy văn bản trong PDF. Hãy chọn tệp có thể bôi đen văn bản.", "warning");
+      return;
+    }
     for (const [qNum, tokens] of questionImageMap.entries()) {
       const qRegex = new RegExp(`((?:Câu|Bài)\\s*${qNum}[:\\.\\s][^\\n]*\\??)`, "i");
       if (qRegex.test(fullText)) {
@@ -898,16 +929,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     if (!eduLines) extractedText = aiFilterAndCleanExam(extractedText);
 
     // 3. Đưa vào textarea và cập nhật giao diện
-    const textarea = document.getElementById("smart-text-input");
-    if (textarea) {
-      wordParagraphDraft = !!eduLines;
-      pdfImageRegistry.clear();
-      for (const [token, data] of images) pdfImageRegistry.set(token, data);
-      textarea.value = extractedText;
-
-      const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
-      if (tabBtn && typeof tabBtn.click === "function") tabBtn.click();
-
+    if (replaceImportedDraft(extractedText, images, eduLines)) {
       const titleInput = document.getElementById("input-quiz-title");
       if (titleInput && (!titleInput.value || titleInput.value.trim() === "")) {
         const cleanName = fileName.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ');
@@ -940,6 +962,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
 function handleFileUpload(file) {
   if (!file) return;
 
+  cancelDraftTask();
   const fileName = file.name.toLowerCase();
 
   if (fileName.endsWith(".doc")) {
@@ -954,6 +977,10 @@ function handleFileUpload(file) {
   // Kiểm tra nếu là file PDF (.pdf)
   if (fileName.endsWith(".pdf")) {
     parsePdfFile(file, file.name);
+    return;
+  }
+  if (!/\.(?:txt|csv|json)$/.test(fileName)) {
+    showToast("Hãy chọn tệp .docx, .pdf, .txt, .csv hoặc .json.", "warning");
     return;
   }
 
@@ -990,14 +1017,11 @@ function handleFileUpload(file) {
       }
     } else {
       // .txt or .csv text parsing
-      const textarea = document.getElementById("smart-text-input");
-      if (textarea) {
-        wordParagraphDraft = false;
-        pdfImageRegistry.clear();
-        textarea.value = content;
-        // switch tab to smart paste
-        const tabBtn = document.querySelector('[data-tab="tab-smart-paste"]');
-        if (tabBtn) tabBtn.click();
+      if (!content.trim() || content.includes("\0")) {
+        showToast("Tệp trống hoặc không phải văn bản UTF-8. Hãy chọn tệp khác.", "warning");
+        return;
+      }
+      if (replaceImportedDraft(content)) {
         updateSmartParsePreview();
         showToast("Đã nhập nội dung tệp.", "success");
       }

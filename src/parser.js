@@ -498,6 +498,16 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
   const processedLines = [];
 
   let currentOptionsCount = 0;
+  const shiftedOptions = [];
+  function normalizeShiftedOptions() {
+    // Chỉ đổi nhóm E, F, G, H liền nhau. Tự sửa từng chữ sẽ che mất nhãn thiếu hoặc lặp.
+    if (shiftedOptions.length >= 2) {
+      shiftedOptions.forEach((index, i) => {
+        processedLines[index] = processedLines[index].replace(/^(\*?)[E-H]\./, "$1" + String.fromCharCode(65 + i) + ".");
+      });
+    }
+    shiftedOptions.length = 0;
+  }
 
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
@@ -594,24 +604,20 @@ function smartPreprocessExamText(rawText, applyTitle = true) {
         processedLines.push(`\nCâu:`);
       }
 
-      let adjustedLetter = letter;
-      if (currentOptionsCount === 0 && letter !== 'A') {
-        adjustedLetter = String.fromCharCode(65 + currentOptionsCount);
-      } else if (currentOptionsCount > 0) {
-        const expectedLetter = String.fromCharCode(65 + currentOptionsCount);
-        if (letter > expectedLetter && (letter.charCodeAt(0) - 65) >= 4) {
-          adjustedLetter = expectedLetter;
-        }
-      }
+      if (currentOptionsCount === 0) normalizeShiftedOptions();
+      if (shiftedOptions.length === currentOptionsCount && letter === "EFGH"[currentOptionsCount]) {
+        shiftedOptions.push(processedLines.length);
+      } else shiftedOptions.length = 0;
 
       currentOptionsCount++;
-      processedLines.push(`${isStar ? '*' : ''}${adjustedLetter}. ${content}`);
+      processedLines.push(`${isStar ? '*' : ''}${letter}. ${content}`);
       continue;
     }
 
     processedLines.push(line);
   }
 
+  normalizeShiftedOptions();
   // Giữ nguyên số thứ tự câu hỏi gốc nếu đã có, chỉ đánh số lại nếu thiếu số
   let result = processedLines.join("\n");
   let qNum = 1;
@@ -792,6 +798,7 @@ function parseRawQuestions(rawText, applyTitle = true) {
 
     let questionText = "";
     const options = [];
+    let invalidOptionOrder = false;
     const marked = new Set();
     const answerTexts = [];
     let explanation = "";
@@ -853,6 +860,8 @@ function parseRawQuestions(rawText, applyTitle = true) {
         const isStar = !!optMatch[1];
         let text = optMatch[3].trim();
         const optionIdx = options.length;
+        // Đáp án theo chữ cái chỉ khớp vị trí khi nhãn liên tục, không bị lặp.
+        if (optMatch[2].toUpperCase() !== String.fromCharCode(65 + optionIdx)) invalidOptionOrder = true;
 
         // Tách Lời giải / Giải thích nếu nó bị dính cùng dòng với phương án lựa chọn
         const inlineExplMatch = text.match(/(?:[\.\;\-\–\—\s]+|\s*[\(\[\{]\s*)(?:Lời\s*giải|Giải\s*thích|Hướng\s*dẫn|Explanation)[\s\:\-\.]+([^\)\]\}]+)[\)\]\}]?$/i);
@@ -928,7 +937,7 @@ function parseRawQuestions(rawText, applyTitle = true) {
 
     if (questionText && options.length >= 2) {
       const correctIndex = marked.size === 1 ? [...marked][0] : -1;
-      const isValid = correctIndex >= 0 && correctIndex < options.length;
+      const isValid = !invalidOptionOrder && correctIndex >= 0 && correctIndex < options.length;
       const empty = options.findIndex(option => !option.trim());
       if (isValid && empty === -1) {
         validCount++;
@@ -936,6 +945,8 @@ function parseRawQuestions(rawText, applyTitle = true) {
         invalidCount++;
         if (empty !== -1) {
           report("Phương án " + String.fromCharCode(65 + empty) + " đang để trống.", questionText);
+        } else if (invalidOptionOrder) {
+          report("Kiểm tra thứ tự các phương án A, B, C…", questionText);
         } else if (marked.size > 1) {
           report("Đáp án mâu thuẫn. Chỉ giữ một đáp án đúng.", questionText);
         } else if (marked.size) {

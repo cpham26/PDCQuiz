@@ -22,6 +22,8 @@ const PdcGuide = (() => {
       "Đăng nhập rồi chọn Tạo bằng AI trong Thư viện. Nhập chủ đề, chọn số câu và độ khó. Bấm Tạo đề. Đọc lại câu hỏi, đáp án và lời giải trước khi lưu."],
     ["ai","Cấu hình AI và hạn mức","api|ai chung|mô hình|model|hạn mức|nhà cung cấp|khóa ai|key|lượt ai|trợ lý|chatbot",
       "Đăng nhập để dùng AI khi quản trị viên đã bật dịch vụ. Các tính năng AI dùng chung hạn mức, tính lại lúc 7 giờ sáng giờ Việt Nam. Chỉ quản trị viên có thể cấu hình AI trong trang Quản trị. Đừng gửi khóa vào khung chat."],
+    ["controls","Điều khiển PDC Quiz","điều khiển|thao tác|lệnh|trợ lý thao tác|điều khiển trang",
+      "Đăng nhập rồi chọn Trợ lý AI, bật Thao tác và bấm Xem lệnh. Thử nhập “Thi thử đề Toán 45 phút” hoặc “Đổi giao diện sang màu xanh”. Lệnh bắt đầu bằng dấu / chỉ xử lý trên máy. Lệnh khác có thể dùng một lượt AI để gợi ý. Kiểm tra đề, dữ liệu gửi đi và các bước xác nhận trước khi đồng ý."],
     ["chats","Trò chuyện và lịch sử","lịch sử chat|trò chuyện mới|xóa trò chuyện|chat tạm|hỏi ai|lịch sử trò chuyện",
       "Đăng nhập và mở Trợ lý AI trên thanh trên cùng. Chọn Lịch sử để mở lại hoặc xóa một cuộc trò chuyện. Chọn Trò chuyện mới để bắt đầu riêng. Bật Chat tạm trước khi gửi để không lưu cuộc trò chuyện đó vào tài khoản."],
     ["attach","Gửi tệp cho trợ lý","đính kèm|gửi tệp|gửi file|gửi ảnh|gửi tài liệu",

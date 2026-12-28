@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { root, read } = require("../tools/paths.cjs");
 const { version, site } = require("../tools/site.cjs");
-const { folder, filename, unpack } = require("../tools/package.cjs");
+const { folder, filename, unpack, olderPackages, checksum } = require("../tools/package.cjs");
 const { serve } = require("../tools/serve.cjs");
 
 function fixture(n, len) {
@@ -24,11 +24,26 @@ function fixture(n, len) {
   }));
 }
 
+// Before publishing, measure the previous verified release with the same workload.
+// Read its static files in memory without extracting any ZIP paths to disk.
+async function loadRelease(target) {
+  if (target === version) return unpack(read(root, folder + "/" + filename(version)), site(true));
+  const previous = (await olderPackages(root)).find(p => p.name === filename(target));
+  assert.ok(previous, "Expected a verified previous web package");
+  const bytes = read(root, previous.relative);
+  assert.ok(previous.signature.equals(checksum(bytes, previous.name)));
+  const zip = await require("../vendor/jszip.min.js").loadAsync(bytes, {checkCRC32:true});
+  const files = new Map();
+  for (const entry of Object.values(zip.files)) files.set(entry.name, await entry.async("nodebuffer"));
+  return files;
+}
+
 async function run() {
   const { chromium } = require(require.resolve("playwright-core", {
     paths: [__dirname, path.dirname(process.execPath)]
   }));
-  const files = await unpack(read(root, folder + "/" + filename(version)), site(true));
+  const target = process.argv.find(arg=>arg.startsWith("--baseline="))?.slice(11) ?? version;
+  const files = await loadRelease(target);
   const browser = await chromium.launch({
     channel: process.env.PDC_BROWSER || "chrome", headless: true,
     args: ["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]
@@ -75,7 +90,7 @@ async function run() {
       await page.waitForTimeout(400);
     }
 
-    console.log("Release", version, browser.version());
+    console.log("Release", target, browser.version());
     if (process.argv.includes("--glass")) {
       await require("./glass-metrics.cjs").measureGlass(page, server.url, fixture(12, 15), metrics);
       assert.deepEqual(errors, []);

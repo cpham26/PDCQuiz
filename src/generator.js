@@ -47,10 +47,14 @@ function applyGeneratedQuizToCreator(topic, rawOutput, count, isAi = true) {
   }
 
   // Kiểm tra đầu ra trước khi thay thế nội dung người dùng đang soạn.
-  const parsed = parseRawQuestions(cleanedText);
+  const parsed = parseRawQuestions(cleanedText, false);
   if (!parsed.totalCount) {
     throw new Error("Không đọc được câu hỏi nào từ kết quả sinh đề. Vui lòng thử lại.");
   }
+
+  const hasDraft = document.getElementById("smart-text-input")?.value.trim() ||
+    manualQuestionsList.length || pdfImageRegistry.size;
+  if (hasDraft && !confirm("Thay các câu và ảnh đang soạn bằng đề vừa tạo? Hủy để giữ nguyên bản nháp.")) return;
 
   // 2. Chuyển sang View Creator và kích hoạt Tab Dán Thông Minh
   switchView("view-creator");
@@ -68,7 +72,12 @@ function applyGeneratedQuizToCreator(topic, rawOutput, count, isAi = true) {
   // 3. Đưa văn bản đề thi vào khung soạn thảo
   const textarea = document.getElementById("smart-text-input");
   if (textarea) {
+    wordParagraphDraft = false;
+    manualTextSnapshot = null;
+    manualQuestionsList = [];
+    pdfImageRegistry.clear();
     textarea.value = cleanedText;
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
   // 4. Tự động thiết lập Tiêu đề đề thi
