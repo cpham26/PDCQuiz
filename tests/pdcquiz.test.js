@@ -432,6 +432,101 @@ test("Failed migration preserves source bytes and retries without resurrecting d
   assert.equal(state.quizzes.length, 0);
 });
 
+test("Local imports and sync check both image fields while legacy data remains recoverable", async () => {
+  const remote = "https://outside.invalid/quiz.png";
+  const make = fields => [{id:"local", title:"Mẫu", questions:[{
+    text:"Chọn?", options:["A","B"], correctIndex:0, ...fields
+  }]}];
+  const {ctx, state, run, element} = boot(make({image:remote}));
+  await ctx.loadQuizzes();
+  assert.equal(state.quizzes[0].questions[0].image, remote);
+  assert.equal(ctx.getQuestionImages(state.quizzes[0].questions[0]).length, 0);
+  ctx.openEditQuiz("local");
+  assert.doesNotMatch(element("edit-questions-container").innerHTML, /outside\.invalid/);
+  ctx.removeEditQuestionImage(0,0);
+  assert.equal(run("editQuizQuestionsList[0].image"), null);
+  assert.equal(state.quizzes[0].questions[0].image, remote);
+
+  const png = "data:image/png;base64,AQID";
+  for (const fields of [{image:remote}, {image:"data:image/svg+xml;base64,AQID"}, {images:[png, "blob:test"]},
+    {image:remote, images:[png]}, {images:[null]}, {images:png}, {images:Array(65).fill(png)},
+    {image:"data:image/png;base64,broken!"}, {image:"data:image/png;base64,AA==="}]) {
+    assert.throws(() => ctx.normalizeQuizLibrary(make(fields)), /ảnh/);
+    assert.throws(() => ctx.syncQuizzes(make(fields)));
+  }
+  const images = ["png","jpg","jpeg","gif","webp","bmp","avif"].map(type => "data:image/"+type+";base64,AQID");
+  const [accepted] = ctx.normalizeQuizLibrary(make({images}));
+  assert.deepEqual(Array.from(ctx.getQuestionImages(accepted.questions[0])), images);
+  assert.deepEqual(Array.from(ctx.syncQuizzes([accepted])[0].questions[0].images), images);
+});
+
+test("Manual and smart previews preserve ordered images and remove only the selected picture", () => {
+  const {ctx, element, run} = boot();
+  const images = ["AA==","AQ==","Ag=="].map(data => "data:image/png;base64,"+data);
+  const question = {text:"Hình nào?", options:["Có","Không"], correctIndex:0, images};
+  const parsed = ctx.parseRawQuestions(ctx.convertQuestionsToSmartText([question]));
+  ctx.renderParsedQuestionsList(parsed);
+  ctx.questions = parsed.questions;
+  run("manualQuestionsList = questions; renderManualQuestions()");
+  for (const id of ["parsed-preview-container","manual-questions-container"]) {
+    const html = element(id).innerHTML;
+    assert.deepEqual([...html.matchAll(/<img [^>]*src="([^"]+)"/g)].map(m => m[1]), images);
+  }
+  const q = parsed.questions[0];
+  ctx.removeManualQuestionImage(0,1);
+  assert.deepEqual(Array.from(q.images),[images[0],images[2]]);
+  assert.equal(q.image, images[0]);
+  ctx.removeManualQuestionImage(0,0);
+  assert.equal(q.image, images[2]);
+  ctx.removeManualQuestionImage(0,0);
+  assert.equal(q.image,null);
+  assert.equal(q.images.length,0);
+  const unsafe = ctx.parseRawQuestions("Câu 1: Chọn?\n[HINHANH:https://outside.invalid/x]\n*A. Có\nB. Không");
+  ctx.renderParsedQuestionsList(unsafe);
+  assert.doesNotMatch(element("parsed-preview-container").innerHTML,/outside\.invalid/);
+  assert.match(ctx.validateQuizQuestions(unsafe.questions),/ảnh/);
+});
+
+test("DOCX keeps supported media and warns before importing without unsupported pictures", async () => {
+  const {ctx, element, run} = boot();
+  const zip = new JSZip();
+  const media = ["png","svg","BMP","tif","tiff","emf","wmf","avif","jpg"];
+  const tags = media.map((ext,i) => {
+    zip.file("word/media/draw"+i+"."+ext, Buffer.from("sample-"+i));
+    return '<Relationship Id="r'+i+'" Target="media/draw'+i+'.'+ext+'"/>';
+  });
+  zip.file("word/_rels/document.xml.rels","<Relationships>"+tags.join("")+"</Relationships>");
+  const p = (style,text,extra="") => '<w:p><w:pPr><w:pStyle w:val="'+style+'"/></w:pPr><w:r><w:t>'+text+'</w:t>'+extra+'</w:r></w:p>';
+  zip.file("word/document.xml","<w:document><w:body>"+p("Cauhoi","Câu 1: Chọn?",
+    '<a:blip r:embed="r0"><asvg:svgBlip r:embed="r1"/></a:blip>'+
+    media.slice(2).map((_,i)=>'<a:blip r:embed="r'+(i+2)+'"/>').join(""))+
+    p("Dapandung","*A. Có")+p("Phuongan","B. Không")+"</w:body></w:document>");
+  const bytes = await zip.generateAsync({type:"nodebuffer"});
+  const field = element("smart-text-input");
+  field.value = "Bản nháp cũ";
+  const messages = [];
+  ctx.confirm = message => { messages.push(message); return false; };
+  await ctx.parseDocxFile(bytes);
+  assert.equal(field.value, "Bản nháp cũ");
+  assert.match(messages[0],/4 ảnh/); // SVG nằm trong hình PNG dự phòng không bị đếm thêm.
+  assert.equal(run("draftTask"), null);
+  ctx.confirm = () => true;
+  await ctx.parseDocxFile(bytes);
+  const {questions} = ctx.parseRawQuestions(field.value);
+  assert.equal(questions.length,1);
+  assert.deepEqual(Array.from(questions[0].images, src => src.split(";")[0]),
+    ["data:image/png","data:image/bmp","data:image/avif","data:image/jpeg"]);
+  assert.doesNotThrow(() => ctx.syncQuizzes([{id:"word", title:"Mẫu", questions}]));
+
+  const xml = await zip.file("word/document.xml").async("text");
+  zip.file("word/document.xml", xml.replace(/<a:blip r:embed="r[3-6]"\/>/g, ""));
+  ctx.confirm = message => { messages.push(message); return false; };
+  field.value = "";
+  await ctx.parseDocxFile(await zip.generateAsync({type:"nodebuffer"}));
+  assert.equal(messages.length,1);
+  assert.equal(ctx.parseRawQuestions(field.value).questions[0].images.length,4);
+});
+
 test("Styled Word paragraphs keep the original runs, labels, notes and pictures",async()=>{
   const {ctx,element} = boot();
   const {styledFixture} = require("./word-layout.cjs");

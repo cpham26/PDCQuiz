@@ -1,5 +1,13 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.0.0 · Bộ PDC, kế tiếp 4.20.0
+
+- Tiếp tục bài làm và đề soạn dở trong cùng thẻ với thư viện máy. Giữ thứ tự câu và đáp án đã đảo, cờ đánh dấu và thời hạn nộp bài.
+- Kiểm tra ảnh JSON sớm, đọc đúng ảnh BMP và ảnh dự phòng trong Word, cảnh báo trước khi bỏ ảnh không hỗ trợ. Trình soạn và xem trước hiển thị nhiều ảnh.
+- Hạn chế việc trình duyệt phải tính lại bố cục khi mở menu hoặc đổi cách xem thư viện lớn.
+- Khi hai người dùng AI cùng lúc, máy chủ đọc lại hạn mức nếu gặp xung đột khi ghi. Mỗi lượt chỉ gọi nhà cung cấp một lần sau khi giữ được lượt.
+- Đồng bộ phiên bản, bộ nhớ đệm ngoại tuyến và gói web theo mốc chung của bộ PDC. Giữ dữ liệu cũ trên cùng địa chỉ.
+
 ## 4.20.0
 
 - Điều khiển Quiz bằng tiếng Việt trong Trợ lý AI. Lệnh quen thuộc chạy trên máy. Đề xuất từ mô hình cần được duyệt và chỉ có hiệu lực trên màn hình hiện tại.

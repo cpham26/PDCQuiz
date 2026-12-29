@@ -66,26 +66,35 @@ function createManagement(env, store, ensure, fetcher) {
     const bucket = Math.floor(Date.now()/day);
     const path = "management/usage/"+bucket;
     // Only overlap the independent reads. Never reserve before authorization.
-    const [previous]=await Promise.all([store.read(path),guard?.()]);
-    signal?.throwIfAborted();
-    const counts = previous ? JSON.parse(previous.bytes) : fresh();
-    if (!kind) return counts;
-    // One conditional write reserves both limits, including concurrent requests.
-    // The per-day identifier, counts and action names are the only usage data.
-    const id = sha(bucket+":"+session.owner);
-    const used = counts.accounts[id] || 0;
-    if(needed>1 && ((settings.perUser && used+needed>settings.perUser) ||
-        (settings.total && counts.used+needed>settings.total))) {
-      throw Object.assign(new Error("insufficient"),{code:"insufficient"});
+    let [previous]=await Promise.all([store.read(path),guard?.()]);
+    for(let attempt=0;;attempt++){
+      signal?.throwIfAborted();
+      const counts = previous ? JSON.parse(previous.bytes) : fresh();
+      if (!kind) return counts;
+      // One conditional write reserves both limits, including concurrent requests.
+      // The per-day identifier, counts and action names are the only usage data.
+      const id = sha(bucket+":"+session.owner);
+      const used = counts.accounts[id] || 0;
+      if(needed>1 && ((settings.perUser && used+needed>settings.perUser) ||
+          (settings.total && counts.used+needed>settings.total))) {
+        throw Object.assign(new Error("insufficient"),{code:"insufficient"});
+      }
+      ensure((settings.perUser===0 || used < settings.perUser) && (settings.total===0 || counts.used < settings.total),429);
+      counts.accounts[id] = used + 1;
+      counts.used++;
+      counts.kinds[kind] = (counts.kinds[kind]||0)+1;
+      ensure(!previous || previous.etag,503);
+      try {
+        await store.write(path,Buffer.from(JSON.stringify(counts)),
+          {ttlDays:2,allowOverwrite:!!previous,...(previous?{ifMatch:previous.etag}:{})});
+        return counts;
+      } catch(error) {
+        // Only a rejected conditional write is safe to retry. Do not replay AI or the guard.
+        if(error.status!==409 || attempt>=3) throw error;
+        signal?.throwIfAborted();
+        previous=await store.read(path);
+      }
     }
-    ensure((settings.perUser===0 || used < settings.perUser) && (settings.total===0 || counts.used < settings.total),429);
-    counts.accounts[id] = used + 1;
-    counts.used++;
-    counts.kinds[kind] = (counts.kinds[kind]||0)+1;
-    ensure(!previous || previous.etag,503);
-    await store.write(path,Buffer.from(JSON.stringify(counts)),
-      {ttlDays:2,allowOverwrite:!!previous,...(previous?{ifMatch:previous.etag}:{})});
-    return counts;
   }
 
   async function run(body, session, guard, transfer={}) {

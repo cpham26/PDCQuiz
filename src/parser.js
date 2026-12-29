@@ -451,6 +451,8 @@ function validateQuizQuestions(questions) {
     }
     if (q.hasConflictingAnswers) return label + " có nhiều đáp án khác nhau. Hãy chọn lại một đáp án.";
     if (!hasValidQuizAnswer(q)) return label + " chưa có đáp án hợp lệ. Hãy chọn đáp án trước khi tiếp tục.";
+    const imageError = quizImageError(q);
+    if (imageError) return label + " " + imageError;
   }
   return "";
 }
@@ -1162,7 +1164,7 @@ function renderParsedQuestionsList({ questions, questionNumbers }) {
             ? `<span class="badge badge-success">Đã có đáp án</span>`
             : `<span class="badge badge-danger">${q.hasConflictingAnswers ? "Đáp án mâu thuẫn" : "Chưa có đáp án"}</span>`}
         </div>
-        ${q.image ? `<div style="margin: 0.5rem 0;"><img src="${escapeHtml(q.image)}" alt="Hình ảnh câu hỏi" style="max-height: 140px; max-width: 100%; border-radius: 8px; border: 1px solid var(--border-subtle); display: block;" /></div>` : ''}
+        ${renderPreviewImages(q, questionNumbers[idx])}
         <div class="preview-options-list">
           ${q.options.map((opt, optIdx) => {
             const isCorrect = optIdx === q.correctIndex;
@@ -1180,4 +1182,12 @@ function renderParsedQuestionsList({ questions, questionNumbers }) {
       </div>
     `;
   }).join("");
+}
+
+function renderPreviewImages(question, number) {
+  const warning = quizImageError(question);
+  const images = getQuestionImages(question).map((src, i) =>
+    `<div style="margin: 0.5rem 0;"><img src="${escapeHtml(src)}" alt="Hình ${i + 1} của câu ${number}" loading="lazy" style="max-height: 140px; max-width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); display: block;"></div>`
+  ).join("");
+  return warning ? images + `<p>Câu ${number} ${warning}</p>` : images;
 }

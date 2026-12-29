@@ -152,6 +152,10 @@ async function smoke(files, { direct = false } = {}) {
     assert.equal(await page.locator("#palette-progress-badge").innerText(), "1 / 1");
     await page.reload();
     await page.evaluate(() => libraryReady);
+    assert.equal(await page.locator("#view-runner.active .option-btn.selected").count(), 1);
+    assert.equal(await page.locator("#palette-progress-badge").innerText(), "1 / 1");
+    page.once("dialog", d => d.accept());
+    await page.click("#btn-quit-quiz");
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.locator('.quiz-card [data-mode="FLASHCARD"]').click();
     await page.locator("#btn-start-quiz-now").click();
@@ -159,6 +163,9 @@ async function smoke(files, { direct = false } = {}) {
     await page.locator("#flashcard-element.flipped").waitFor();
     await page.reload();
     await page.evaluate(() => libraryReady);
+    await page.locator("#view-runner.active #flashcard-element.flipped").waitFor();
+    page.once("dialog", d => d.accept());
+    await page.click("#btn-quit-quiz");
     const result = await page.evaluate(async bytes => {
       await parsePdfFile(Uint8Array.from(bytes).buffer, "PDC Quiz.pdf");
       const text = document.getElementById("smart-text-input").value;

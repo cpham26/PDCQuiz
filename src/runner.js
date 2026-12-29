@@ -121,40 +121,32 @@ function extractQuestionTags(text) {
  * Chuẩn bị câu hỏi với tùy chọn XÁO TRỘN CÂU HỎI & XÁO TRỘN ĐÁP ÁN:
  * Khi đảo đáp án, chúng ta bảo đảm ánh xạ chính xác vị trí đáp án đúng mới!
  */
+// Giữ thứ tự theo vị trí gốc, kể cả khi hai phương án trùng chữ.
+// Nháp chỉ cần các chỉ số này để đọc lại đề và ảnh từ thư viện.
+const sessionOrder = new WeakMap();
+function prepareSessionQuestion(q, index, order) {
+  const images = getQuestionImages(q);
+  const question = {
+    id: q.id || `q_${index}`,
+    text: q.text || "",
+    image: images[0] || null,
+    images,
+    options: order.map(i => q.options[i]),
+    correctIndex: order.indexOf(q.correctIndex),
+    explanation: q.explanation || "",
+    difficulty: getQuestionDifficulty(q),
+    tags: extractQuestionTags(q.text)
+  };
+  sessionOrder.set(question, [index, order]);
+  return question;
+}
+
 function prepareSessionQuestions(rawQuestions, shuffleQuestions, shuffleOptions, limitCount) {
   if (!Array.isArray(rawQuestions)) return [];
 
   const processed = rawQuestions.map((q, index) => {
-    let options = Array.isArray(q.options) ? [...q.options] : [];
-    let correctIndex = q.correctIndex;
-    const diff = getQuestionDifficulty(q);
-
-    if (shuffleOptions && options.length > 1) {
-      // Tạo danh sách cặp { text, isCorrect }
-      let pairs = options.map((opt, idx) => ({
-        text: opt,
-        isCorrect: idx === correctIndex
-      }));
-
-      // Đảo ngẫu nhiên các phương án
-      pairs = shuffleArray(pairs);
-
-      options = pairs.map(p => p.text);
-      correctIndex = pairs.findIndex(p => p.isCorrect);
-    }
-
-    const images = getQuestionImages(q);
-    return {
-      id: q.id || `q_${index}`,
-      text: q.text || "",
-      image: images[0] || null,
-      images,
-      options: options,
-      correctIndex: correctIndex,
-      explanation: q.explanation || "",
-      difficulty: diff,
-      tags: extractQuestionTags(q.text)
-    };
+    const order = Array.isArray(q.options) ? q.options.map((_, i) => i) : [];
+    return prepareSessionQuestion(q, index, shuffleOptions ? shuffleArray(order) : order);
   });
 
   // Chọn ngẫu nhiên cả khi người học muốn giữ thứ tự gốc của các câu đã chọn.
@@ -243,7 +235,7 @@ function stopRunnerTimers() {
   cancelAutoAdvance();
 }
 
-function initRunnerSession(config) {
+function initRunnerSession(config, resume = null) {
   stopRunnerTimers();
 
   const isFlashcard = config.mode === "FLASHCARD";
@@ -275,6 +267,7 @@ function initRunnerSession(config) {
     survivalQuestionTimer: 15,
     survivalTimerInterval: null
   };
+  if (resume) Object.assign(AppState.session, resume);
 
   // Setup UI elements
   const modeBadge = document.getElementById("runner-mode-badge");
@@ -368,11 +361,11 @@ function initRunnerSession(config) {
   // Render question palette sidebar
   renderPalette();
 
-  // Load first question
-  loadQuestion(0);
-
-  // Start global timer
+  const session = AppState.session;
+  loadQuestion(session.currentIndex);
+  if (resume?.survivalAdvanceAt != null) scheduleSurvivalAdvance(session, resume.survivalAdvanceAt);
   startTimer();
+  if (!session.isSubmitted) QuizRecovery.startRunner(session);
 }
 
 // Các callback nền có thể bị trì hoãn. Đồng hồ luôn tính lại từ mốc của phiên.
@@ -430,7 +423,7 @@ function scheduleRunnerClock(session) {
 
 function startTimer() {
   const session = AppState.session;
-  session.startedAt = performance.now();
+  session.startedAt ??= performance.now();
   scheduleRunnerClock(session);
 }
 
@@ -534,6 +527,7 @@ function loadQuestion(index, advanceSurvival = false) {
   }
   updatePaletteCellStatus(previous, notes);
   if (isSurvival && !hasAnswered && AppState.session.survivalDeadline == null) startSurvivalQuestionTimer();
+  if (AppState.session.startedAt != null) QuizRecovery.runnerChanged();
   if (typeof PdcUI !== "undefined") PdcUI.question(index, previous);
 }
 
@@ -787,6 +781,7 @@ function toggleFlagCurrentQuestion() {
   }
   updateFlagButton(idx);
   updatePaletteCellStatus();
+  QuizRecovery.runnerChanged();
 }
 
 // Palette Sidebar
@@ -861,6 +856,7 @@ function recordAnswer(index, choice) {
   const session = AppState.session;
   if (session.userAnswers[index] === undefined) session.answeredCount++;
   session.userAnswers[index] = choice;
+  if (typeof QuizRecovery !== "undefined") QuizRecovery.runnerChanged();
 }
 
 // =============================================================================
@@ -923,12 +919,19 @@ function handleSurvivalAnswer(qIndex, isCorrect, timedOut = false) {
   }
 
   const session = AppState.session;
+  scheduleSurvivalAdvance(session, performance.now() + (isCorrect ? 600 : 800));
+}
+
+function scheduleSurvivalAdvance(session, at) {
+  const qIndex = session.currentIndex;
+  session.survivalAdvanceAt = at;
   session.survivalAdvanceTimer = setTimeout(() => {
     if (session !== AppState.session || session.isSubmitted || session.currentIndex !== qIndex) return;
+    session.survivalAdvanceAt = null;
     if (session.survivalLives <= 0) return endSurvivalGame(false);
     if (qIndex + 1 >= session.questions.length) return endSurvivalGame(true);
     loadQuestion(qIndex + 1, true);
-  }, isCorrect ? 600 : 800);
+  }, Math.max(0, at - performance.now()));
 }
 
 function updateSurvivalHUD(timerOnly = false) {
@@ -967,6 +970,7 @@ function endSurvivalGame(completedAll = false) {
   if (AppState.session.isSubmitted) return;
   stopRunnerTimers();
   AppState.session.isSubmitted = true;
+  if (typeof QuizRecovery !== "undefined") QuizRecovery.clear();
   document.getElementById("modal-confirm-submit")?.classList.remove("open");
 
   const finalScore = AppState.session.survivalScore || 0;
@@ -1156,6 +1160,7 @@ function flipFlashcard() {
   if (cardEl) {
     cardEl.classList.remove("reset-face");
     cardEl.setAttribute("aria-pressed", String(cardEl.classList.toggle("flipped")));
+    QuizRecovery.runnerChanged();
     playSound("flip");
   }
 }

@@ -57,7 +57,7 @@ function readLegacyCollection(collection) {
   const raw = localStorage.getItem(key);
   const { entries, damaged } = decodeRecords(raw, library ? q => Array.isArray(q?.questions) : validMistake);
   const first = library && !localStorage.getItem(STORAGE_KEYS.SAMPLES_REMOVED);
-  const items = library ? normalizeQuizLibrary(first ? entries.filter(q => !isLegacySample(q)) : entries)
+  const items = library ? normalizeQuizLibrary(first ? entries.filter(q => !isLegacySample(q)) : entries, [], { fromStorage: true })
     : entries.map((item, i) => ({...item, id: String(item.id || "legacy_" + i)}));
   if (!library) {
     const ids = new Set();

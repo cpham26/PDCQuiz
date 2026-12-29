@@ -8,6 +8,14 @@
 4. Chọn **Ôn tập**, **Thi thử**, **Flashcard** hoặc **Sinh tồn** trên thẻ đề. Nhấn `?` để xem phím tắt.
 5. Chọn **… → Sao lưu thư viện** để giữ đề và hình ảnh trong JSON. Để nhập lại, chọn **… → Khôi phục từ JSON**.
 
+## Tiếp tục sau khi tải lại
+
+Với **thư viện máy**, nếu bạn lỡ nhấn F5, hãy ở lại cùng thẻ. Quiz tự khôi phục bài ôn tập, thi thử, Flashcard, Sinh tồn hoặc đề đang soạn. Thời gian vẫn trôi trong lúc tải lại. Bài thi hết giờ sẽ được nộp. Nếu đề đã thay đổi ở thẻ khác, Quiz tránh ghép đáp án cũ vào đề mới. Bản sửa đề bị xung đột được mở thành đề mới để bạn kiểm tra.
+
+Bản tạm nằm trong bộ nhớ phiên của thẻ. Nộp bài, thoát, lưu hoặc hủy sẽ kết thúc phiên tương ứng. Hãy lưu trước khi đóng thẻ, nhất là khi có nhiều ảnh hoặc trình duyệt báo không thể lưu tạm. Tệp gốc và tiến độ nhận dạng chữ không được giữ lại.
+
+Với **đề tài khoản hoặc đề công khai**, Quiz chỉ yêu cầu trình duyệt cảnh báo khi rời trang. Hãy chọn ở lại để nộp bài hoặc lưu đề. Trình duyệt có thể bỏ qua cảnh báo, nhất là khi chưa có tương tác hoặc ứng dụng bị đóng đột ngột.
+
 ## Trợ lý PDC Quiz
 
 Chọn **Trợ lý AI** trên thanh trên cùng, hoặc biểu tượng ngôi sao trên màn hình nhỏ. Nếu chưa đăng nhập, nút sẽ mở phần tài khoản. Sau khi đăng nhập, bạn có thể dùng trợ lý khi quản trị viên bật AI và trò chuyện. Mục **Hướng dẫn** dưới Thư viện vẫn dùng được khi chưa đăng nhập hoặc ngoại tuyến.
@@ -78,6 +86,12 @@ Khi thi thử, xem số câu đã trả lời bên trên danh sách câu hỏi. 
 ## Nhập Word và lưu đề nhiều ảnh
 
 Trình đọc Word nhận tiêu đề đứng riêng như **Câu 1** hoặc **Câu 84 (1.2đ) :**. Dấu **X** đứng riêng trước nhãn phương án, ví dụ **X B. Lựa chọn 2**, đánh dấu đáp án đúng. Nếu thiếu dấu, chọn **Cần kiểm tra**, kiểm tra lại đề rồi thêm dấu sao trước phương án đúng.
+
+**Xem trước câu hỏi** và **Soạn thủ công** hiển thị các ảnh theo thứ tự trong câu. Chọn **Gỡ ảnh** bên cạnh hình cần bỏ để giữ nguyên các hình còn lại.
+
+Mỗi câu nhận tối đa 64 ảnh nhúng PNG, JPEG, GIF, WebP, BMP hoặc AVIF. Nếu Word có bản PNG đi kèm SVG, ứng dụng dùng bản PNG. Khi gặp ảnh không đọc được như SVG riêng lẻ, TIFF, EMF, WMF hoặc ảnh liên kết bên ngoài, ứng dụng hỏi trước khi nhập thiếu ảnh. Chọn **Hủy** để giữ bản nháp, đổi ảnh trong Word sang PNG hoặc JPEG rồi nhập lại.
+
+Khi khôi phục JSON, ứng dụng kiểm tra định dạng và dữ liệu Base64 trong cả hai trường `image` và `images`. Nếu có đường dẫn ngoài hoặc ảnh sai định dạng, thư viện giữ nguyên. Hãy sửa tệp rồi nhập lại. Với đề cũ đã lưu trên máy, bạn có thể sao lưu trước khi gỡ ảnh lỗi ở màn hình chỉnh sửa.
 
 Khi nâng cấp, hãy đóng các thẻ cũ và mở lại cùng địa chỉ. Ứng dụng chuyển đề và sổ câu sai sang IndexedDB. Chờ thông báo lưu thành công trước khi đóng trang. Nếu gặp lỗi, chọn **Tải bản JSON** ngay để giữ bản soạn cùng ảnh. Kiểm tra tệp đã tải trước khi tải lại trang. Cho phép trang lưu dữ liệu hoặc giải phóng dung lượng trên thiết bị rồi chọn **Khôi phục từ JSON**. Nếu đã sửa ở thẻ khác, tải bản soạn về trước, mở lại thư viện và so sánh hai bản. Nhập JSON có thể tạo thêm một bản sao. Tránh xóa dữ liệu trang khi chưa sao lưu.
 

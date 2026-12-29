@@ -267,11 +267,20 @@ function isLegacySample(quiz) {
 }
 
 // Nhập từng bộ đề với ID riêng để các nút sửa/xóa luôn trỏ đúng bản ghi.
-function normalizeQuizLibrary(quizzes, existing = []) {
+class QuizImageError extends Error {}
+
+function normalizeQuizLibrary(quizzes, existing = [], { fromStorage = false } = {}) {
   if (!Array.isArray(quizzes)) throw new Error("Thư viện đề không hợp lệ.");
   const ids = new Set(existing.map(q => String(q.id)));
   return quizzes.map(quiz => {
     if (!Array.isArray(quiz?.questions)) throw new Error("Đề thiếu danh sách câu hỏi.");
+    // Giữ nguyên dữ liệu đã lưu để người dùng có thể sao lưu hoặc sửa ảnh cũ.
+    if (!fromStorage) {
+      for (const [index, question] of quiz.questions.entries()) {
+        const reason = quizImageError(question);
+        if (reason) throw new QuizImageError("Câu " + (index + 1) + " " + reason);
+      }
+    }
     let id = String(quiz.id ?? "");
     if (!/^[\w-]+$/.test(id) || ids.has(id)) {
       id = `quiz_${Date.now()}_${ids.size}_${Math.random().toString(36).slice(2, 9)}`;
@@ -315,7 +324,10 @@ function initFullscreen() {
 
 function switchView(viewId) {
   const previousView = document.querySelector(".view.active");
-  if (previousView && previousView.id !== viewId) cancelDraftTask();
+  if (previousView && previousView.id !== viewId) {
+    cancelDraftTask();
+    QuizRecovery.clear();
+  }
   const previousY = window.scrollY;
   if (viewId !== "view-runner" && document.getElementById("view-runner")?.classList.contains("active")) {
     stopRunnerTimers();
@@ -487,7 +499,7 @@ function initLibraryControls() {
     const before = PdcUI.snapshot(list);
     list.classList.toggle("as-list", layout === "list");
     layouts.forEach(button => button.setAttribute("aria-pressed", button.dataset.layout === layout));
-    PdcUI.rearrange(list, before);
+    PdcUI.rearrange(list, before, list.classList.contains("large-library"));
   }
   try { setLayout(localStorage.getItem("pdcquiz_layout") === "list" ? "list" : "grid"); }
   catch { setLayout("grid"); }
@@ -524,13 +536,18 @@ function initLibraryControls() {
     trigger.setAttribute("aria-expanded", "true");
     const rect = trigger.getBoundingClientRect();
     placement = { x: scrollX, y: scrollY, width: innerWidth, height: innerHeight };
-    const height = menu.offsetHeight;
-    menu.style.left = Math.max(10, Math.min(innerWidth - menu.offsetWidth - 10, rect.right - menu.offsetWidth)) + "px";
+    // Batch all geometry reads before positioning the menu. Do not read the
+    // transformed rectangle again when immediately reversing an animation.
+    const height = menu.offsetHeight, width = menu.offsetWidth;
+    const radius = getComputedStyle(menu).borderRadius;
+    const first = [...menu.querySelectorAll("button:enabled")].find(item => item.offsetHeight);
+    const left = Math.max(10, Math.min(innerWidth - width - 10, rect.right - width));
     const below = rect.bottom + 8;
     const top = below + height < innerHeight - 10 ? below : rect.top - height - 8;
-    menu.style.top = Math.max(10, Math.min(top, innerHeight - height - 10)) + "px";
-    PdcUI.reveal(menu, trigger);
-    [...menu.querySelectorAll("button")].find(item => item.offsetHeight)?.focus({preventScroll: true});
+    const y = Math.max(10, Math.min(top, innerHeight - height - 10));
+    menu.style.translate = left + "px " + y + "px";
+    PdcUI.reveal(menu, trigger, undefined, {rect:{left,top:y,width,height},origin:rect,radius});
+    first?.focus({preventScroll: true});
   });
   document.getElementById("quiz-menu").addEventListener("click", event => {
     const action = event.target.closest("button")?.dataset.action;
@@ -668,6 +685,7 @@ function clearSmartTextInput() {
   // Chỉ xóa nội dung câu hỏi, giữ tên đề, môn và thời gian đã nhập.
   wordParagraphDraft = false;
   if (textarea) textarea.value = "";
+  pdfImageRegistry.clear();
   manualQuestionsList = [];
   manualTextSnapshot = null;
   currentAiAuditChanges = [];

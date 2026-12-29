@@ -4,7 +4,7 @@ const PdcUI = (() => {
   const frames = new WeakMap();
   const moving = new Set();
   const cardMotion = new Map();
-  let pageAnimation, questionAnimation, questionOffset = 0;
+  let pageAnimation, questionAnimation, questionOffset = 0, pendingCards;
   const stack = [];
   const segments = new Map();
   const focusable = 'button:enabled, a[href], input:enabled, select:enabled, textarea:enabled, [tabindex="0"]';
@@ -25,7 +25,7 @@ const PdcUI = (() => {
     }
   }
 
-  function reveal(panel, source, close) {
+  function reveal(panel, source, close, geometry) {
     const previous = frames.get(panel);
     if (previous?.animation && previous.source === source && canMove()) {
       const animation = previous.animation;
@@ -48,8 +48,8 @@ const PdcUI = (() => {
       return close?.();
     }
 
-    const rect = panel.getBoundingClientRect();
-    const origin = source?.getBoundingClientRect?.();
+    const rect = geometry?.rect ?? panel.getBoundingClientRect();
+    const origin = geometry?.origin ?? source?.getBoundingClientRect?.();
     const anchored = origin?.width && origin.bottom > 0 && origin.top < innerHeight;
     const w = Math.min(rect.width, anchored ? origin.width : rect.width * .92);
     const h = Math.min(rect.height, anchored ? origin.height : rect.height * .92);
@@ -64,7 +64,7 @@ const PdcUI = (() => {
       opacity: 0
     };
     // Leave room for the contact shadow before clearing the final clip.
-    const to = { clipPath: "inset(-32px -32px -48px -32px round " + getComputedStyle(panel).borderRadius + ")",
+    const to = { clipPath: "inset(-32px -32px -48px -32px round " + (geometry?.radius ?? getComputedStyle(panel).borderRadius) + ")",
       transform: "translate3d(0,0,0)", opacity: 1 };
     const animation = panel.animate([from, to], {
       duration: menu ? timing.menu : timing.dialog, easing: timing.ease, fill: "both"
@@ -362,11 +362,31 @@ const PdcUI = (() => {
     }
     return positions;
   }
-  function rearrange(container, before) {
-    // Sample the old visual position first, then read all final positions without transforms.
+  function stopCards() {
+    pendingCards?.disconnect();
+    pendingCards = undefined;
     for (const animation of cardMotion.values()) animation.cancel();
     cardMotion.clear();
+  }
+  function rearrange(container, before, defer = false) {
+    // Sample the old visual position first, then read all final positions without transforms.
+    stopCards();
     if (!before?.size || !canMove()) return;
+    if (defer && window.ResizeObserver) {
+      // A new observer's first delivery runs after layout but before paint.
+      // Do not synchronously reflow hundreds of cards inside a layout click.
+      pendingCards = new ResizeObserver((entries, observer) => {
+        observer.disconnect();
+        if (pendingCards !== observer) return;
+        pendingCards = undefined;
+        if (canMove() && container.isConnected) animateCards(container, before);
+      });
+      pendingCards.observe(container);
+      return;
+    }
+    animateCards(container, before);
+  }
+  function animateCards(container, before) {
     for (const [id, {box, card}] of snapshot(container)) {
       const old = before.get(id)?.box;
       if (!old) continue;
@@ -484,8 +504,7 @@ const PdcUI = (() => {
       for (const panel of moving) settle(panel, frames.get(panel));
       pageAnimation?.cancel();
       questionAnimation?.cancel();
-      for (const animation of cardMotion.values()) animation.cancel();
-      cardMotion.clear();
+      stopCards();
     }
     new MutationObserver(() => {
       if (!canMove()) finishMotion();

@@ -27,7 +27,7 @@ function draft() {
     }
   });
   const run = code => vm.runInContext(code, ctx);
-  for (const name of ["creator", "import", "parser", "ai", "export"]) {
+  for (const name of ["sync-schema", "creator", "import", "parser", "ai", "export"]) {
     run(readFileSync(path.resolve(__dirname, "../src", name + ".js"), "utf8"));
   }
   run("wordParagraphDraft = true; manualTextSnapshot = 'manual'");

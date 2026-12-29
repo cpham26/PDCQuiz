@@ -147,6 +147,14 @@ test("Build, tests, package, browser and post-deployment failures leave the last
   await assert.rejects(unpack(Buffer.from("not a ZIP"), site()));
 });
 
+test("The version reset never retires a different build named 4.20.0", async t => {
+  if (version !== "1.0.0") return;
+  const options = sandbox(t);
+  const data = await seed(options.base, "4.20.0");
+  await assert.rejects(release(options), /Newer release/);
+  assert.ok(read(options.base,folder+"/"+filename("4.20.0")).equals(data));
+});
+
 test("Never overwrite an unknown or newer release, or another release lock", async t => {
   const options = sandbox(t);
   const { base } = options;

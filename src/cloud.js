@@ -36,6 +36,7 @@ const QuizCloud = (() => {
     access?.avatar(null);
     document.documentElement.style.visibility = "hidden";
     if (active) { AppState.quizzes = []; records.clear(); }
+    QuizRecovery.accountReload();
     location.reload();
   }
   function invalidate() {
@@ -417,6 +418,7 @@ const QuizCloud = (() => {
       try { await call("logout"); }
       catch (error) { tell("Chưa đăng xuất được. Hãy kết nối mạng và thử lại trước khi rời máy.", true); return; }
       try { window.google?.accounts.id.disableAutoSelect?.(); } catch { /* The server session has ended. */ }
+      QuizRecovery.clear();
       invalidate();
     });
     if (!supported) return renderDashboard();

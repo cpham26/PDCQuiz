@@ -333,6 +333,8 @@ body:not(:has(#view-dashboard.active)) .site-nav,
 body:has(:is(#view-runner,#view-creator,#view-edit-quiz).active) #btn-open-create { display: none; }
 .action-sheet {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 200;
   display: grid;
   width: min(238px, 100vw - 20px);

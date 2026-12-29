@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
-const script = new vm.Script(["core","parser","ai"].map(name=>
+const script = new vm.Script(["core","sync-schema","parser","ai"].map(name=>
   fs.readFileSync(path.join(__dirname,"../src",name+".js"),"utf8")).join("\n"));
 const config = {provider:"openai",revision:"one",label:"OpenAI",model:"test-model",vision:true,perUser:4};
 const longQuiz = Array.from({length:18},(_,i)=>`Câu ${i+1}: Ví dụ?\n*A. Một\nB. Hai`).join("\n\n");

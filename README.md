@@ -1,8 +1,10 @@
-# PDC Quiz v4.20.0
+# PDC Quiz v1.0.0
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
 [Mở PDC Quiz trên web](https://pdcquiz.vercel.app/)
+
+**Bản 1.0.0 của bộ PDC** kế tiếp 4.20.0. Tải lại trong cùng thẻ để tiếp tục bài đang làm hoặc đề đang soạn của thư viện máy. Xem [giới hạn khôi phục](docs/usage.md#tiếp-tục-sau-khi-tải-lại) và [kết quả kiểm thử](docs/quality-1.0.0.md).
 
 PDC Quiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PDF, luyện tập và theo dõi kết quả ngay trong trình duyệt. Ứng dụng dùng HTML, CSS và JavaScript thuần. Thư viện đề và lịch sử làm bài được lưu trên thiết bị.
 

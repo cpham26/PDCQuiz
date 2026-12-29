@@ -391,13 +391,13 @@ async function runAiImageOcr() {
   }
 
   const btnRun = document.getElementById("btn-run-ai-ocr");
+  const origBtnHtml = btnRun ? btnRun.innerHTML : "";
   const task = beginDraftTask(() => {
     if (btnRun) {
       btnRun.disabled = false;
       btnRun.innerHTML = origBtnHtml;
     }
   });
-  const origBtnHtml = btnRun ? btnRun.innerHTML : "";
   if (btnRun) {
     btnRun.disabled = true;
     btnRun.innerHTML = `<span class="spinner" style="display:inline-block; width:18px; height:18px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; margin-right:8px; vertical-align:middle;"></span> AI đang đọc & xử lý ${AppState.ocrImages.length} ảnh đề thi...`;
@@ -758,7 +758,7 @@ function detectAiAuditChanges(oldText, newText) {
         questionIndex: idx,
         displayNumber: idx + 1,
         questionText: newQ.text,
-        image: newQ.image || (oldQ ? oldQ.image : null),
+        images: questionImageSources(newQ.image || newQ.images?.length ? newQ : oldQ || {}),
         oldLetter,
         oldHasConflict: !!oldQ?.hasConflictingAnswers,
         oldAnswerText,
@@ -835,7 +835,7 @@ function renderAiAuditDiffPanel(changes) {
           <span class="badge ${badgeClass}" style="font-weight: 700; flex-shrink: 0;">${badgeText}</span>
         </div>
 
-        ${item.image ? `<div style="margin: 0.25rem 0;"><img src="${escapeHtml(item.image)}" alt="Hình ảnh câu hỏi" style="max-height: 120px; max-width: 100%; border-radius: 6px; border: 1px solid var(--border-subtle);" /></div>` : ''}
+        ${renderPreviewImages(item, qNum)}
 
         <div class="ai-audit-diff-comparison-grid">
           <!-- Cột Đáp Án Ban Đầu -->

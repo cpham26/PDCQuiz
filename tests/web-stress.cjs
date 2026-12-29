@@ -43,7 +43,9 @@ async function run() {
     paths: [__dirname, path.dirname(process.execPath)]
   }));
   const target = process.argv.find(arg=>arg.startsWith("--baseline="))?.slice(11) ?? version;
-  const files = await loadRelease(target);
+  const candidate = process.argv.includes("--candidate");
+  if (candidate && target !== version) throw Error("Choose either --candidate or --baseline");
+  const files = candidate ? site(true) : await loadRelease(target);
   const browser = await chromium.launch({
     channel: process.env.PDC_BROWSER || "chrome", headless: true,
     args: ["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]
@@ -90,7 +92,7 @@ async function run() {
       await page.waitForTimeout(400);
     }
 
-    console.log("Release", target, browser.version());
+    console.log(candidate ? "Candidate" : "Release", target, browser.version());
     if (process.argv.includes("--glass")) {
       await require("./glass-metrics.cjs").measureGlass(page, server.url, fixture(12, 15), metrics);
       assert.deepEqual(errors, []);
@@ -162,6 +164,10 @@ async function run() {
     assert.equal(await page.locator("#palette-progress-badge").textContent(), "40 / 300");
     assert.equal(await page.evaluate(() => Object.keys(AppState.session.userAnswers).length), 40);
 
+    // Explicitly discard the exercise before measuring a fresh library.
+    page.once("dialog", dialog => dialog.accept());
+    await page.click("#btn-quit-quiz");
+    await page.waitForSelector("#view-dashboard.active");
     await page.reload();
     await page.evaluate(() => libraryReady);
     const before = await metrics();

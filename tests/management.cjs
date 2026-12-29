@@ -5,7 +5,7 @@ const http=require("node:http");
 const {randomBytes,randomUUID,createHash}=require("node:crypto");
 const {site}=require("../tools/site.cjs");
 const {serve}=require("../tools/serve.cjs");
-const {createHandler}=require("../server/sync.cjs");
+const {createHandler,privateStore}=require("../server/sync.cjs");
 const guide=require("../src/guide.js");
 const {preview,answer,refusal}=require("../server/chat.cjs");
 const {chromium}=require("playwright-core");
@@ -13,15 +13,30 @@ async function check() {
   const {generateKeyPair,SignJWT}=await import("jose");
   const {publicKey,privateKey}=await generateKeyPair("RS256");
   const records=new Map();
+  let collisions=0;
   class Conflict extends Error {}
-  const blob={
-    list:async()=>({blobs:[],hasMore:false}),
-    read:async path=>records.get(path),
-    write:async (path,bytes,options)=>{
+  // Exercise the same conditional-write error translation as the deployed handler.
+  const writes=privateStore({
+    BlobPreconditionFailedError:Conflict,
+    put:async (path,bytes,options)=>{
+      if(collisions && path.startsWith("management/usage/")){
+        collisions--;
+        // A second member commits a reservation between the read and the conditional write.
+        const other=JSON.parse(records.get(path).bytes);
+        other.used++;
+        other.accounts.other=(other.accounts.other||0)+1;
+        other.kinds.quiz=(other.kinds.quiz||0)+1;
+        records.set(path,{etag:randomUUID(),bytes:Buffer.from(JSON.stringify(other)),ttl:2});
+      }
       const old=records.get(path);
       if((options.ifMatch && old?.etag!==options.ifMatch)||(!options.allowOverwrite && old))throw new Conflict();
       records.set(path,{etag:randomUUID(),bytes,ttl:options.ttlDays});
-    },
+    }
+  });
+  const blob={
+    list:async()=>({blobs:[],hasMore:false}),
+    read:async path=>records.get(path),
+    write:writes.write,
     remove:async paths=>paths.forEach(path=>records.delete(path))
   };
   const key="test-"+randomUUID();
@@ -304,9 +319,25 @@ async function check() {
       limits.revision=update.data.shared.revision;
       assert.equal((await member.call("aiRun",{...request,revision:limits.revision})).status,429);
     }
-    const unlimited=(await admin.call("adminSave",limits)).data.shared;
+    const lastSlot=(await admin.call("adminSave",{...limits,total:5})).data.shared;
+    collisions=1;
+    const priorCalls=events.length;
+    assert.equal((await member.call("aiRun",{...request,revision:lastSlot.revision})).status,429);
+    assert.equal(collisions,0);
+    assert.equal(events.length,priorCalls);
+    assert.equal((await admin.call("adminRead")).data.stats.used,5);
+    const unlimited=(await admin.call("adminSave",{...limits,revision:lastSlot.revision})).data.shared;
     assert.equal(unlimited.perUser,0);
+    collisions=5;
+    assert.equal((await member.call("aiRun",{...request,revision:unlimited.revision})).status,409);
+    assert.equal(collisions,1);
+    assert.equal(events.length,priorCalls);
+    const beforeRace=(await admin.call("adminRead")).data.stats.used;
+    collisions=1;
     assert.equal((await member.call("aiRun",{...request,revision:unlimited.revision})).status,200);
+    assert.equal(collisions,0);
+    assert.equal(events.length,priorCalls+1);
+    assert.equal((await admin.call("adminRead")).data.stats.used,beforeRace+2);
     const picture={question:"Đọc câu 2",files:[{inlineData:{mimeType:"image/jpeg",data:"/9j/2Q=="}}]};
     const imageRequest={...chat,revision:unlimited.revision,conversation:picture};
     assert.equal((await member.call("aiRun",imageRequest)).status,200);

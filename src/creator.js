@@ -39,6 +39,7 @@ function beginDraftTask(cleanup, dialog) {
 
 // Đặt lại toàn bộ dữ liệu Creator về trạng thái ban đầu sạch sẽ như lúc vừa tải trang
 function resetCreatorForm() {
+  if (typeof QuizRecovery !== "undefined" && QuizRecovery.edited) QuizRecovery.clear();
   cancelDraftTask();
   wordParagraphDraft = false;
   pdfImageRegistry.clear();
@@ -66,7 +67,6 @@ function resetCreatorForm() {
   const ocrPreviewArea = document.getElementById("ocr-selected-images-container");
   if (ocrPreviewArea) ocrPreviewArea.style.display = "none";
   if (AppState) AppState.ocrImages = [];
-  if (window.uploadedOcrImages) window.uploadedOcrImages = [];
 
   // Reset toàn bộ thông báo và panel "AI vừa sửa đáp án"
   currentAiAuditChanges = [];
@@ -141,7 +141,7 @@ function convertQuestionsToSmartText(questions) {
     lines.push(`Câu ${idx + 1}: ${cleanText}`);
 
     // Đính kèm các hình ảnh của câu hỏi (nếu có)
-    const images = getQuestionImages(q);
+    const images = questionImageSources(q);
     images.forEach(img => {
       if (img && typeof img === "string") {
         lines.push(`[HINHANH:${img.trim()}]`);
@@ -322,11 +322,50 @@ function switchEditQuizTab(tabId) {
   return true;
 }
 
-function getQuestionImages(question) {
-  const sources = Array.isArray(question.images) && question.images.length
+function questionImageSources(question) {
+  return Array.isArray(question.images) && question.images.length
     ? question.images
     : (question.image ? [question.image] : []);
-  return sources.filter(src => typeof src === "string" && src.trim());
+}
+
+function getQuestionImages(question) {
+  return questionImageSources(question).filter(isQuizImageUri);
+}
+
+function renderCreatorImages(question, idx, mode) {
+  return questionImageSources(question).map((src, imageIdx) => {
+    const label = `ảnh ${imageIdx + 1} của câu ${idx + 1}`;
+    const image = isQuizImageUri(src)
+      ? `<img src="${escapeHtml(src)}" alt="Hình ${imageIdx + 1} của câu ${idx + 1}" loading="lazy" style="max-height: 90px; max-width: min(160px, 100%); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); object-fit: contain;">`
+      : `<span>Không thể hiển thị ${label}.</span>`;
+    return `
+      <div style="margin: 0.65rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+        ${image}
+        <button type="button" class="btn btn-outline-danger btn-sm" data-remove-image="${mode}" data-question="${idx}" data-picture="${imageIdx}" aria-label="Gỡ ${label}">Gỡ ảnh</button>
+      </div>
+    `;
+  }).join("");
+}
+
+function removeQuestionImage(question, index) {
+  if (!question) return false;
+  const images = questionImageSources(question);
+  if (!Number.isInteger(index) || index < 0 || index >= images.length) return false;
+  question.images = images.filter((_, i) => i !== index);
+  question.image = question.images[0] || null;
+  return true;
+}
+
+function bindImageRemoval(container, remove) {
+  container.querySelectorAll?.("button[data-remove-image]").forEach(button => {
+    button.addEventListener("click", () => {
+      const q = Number(button.dataset.question), i = Number(button.dataset.picture);
+      remove(q, i);
+      const remaining = container.querySelectorAll(`button[data-remove-image][data-question="${q}"]`);
+      const card = container.children[q];
+      (remaining[i] || remaining[i - 1] || card?.querySelector("textarea, input[type=text]"))?.focus();
+    });
+  });
 }
 
 function renderEditQuestionsList() {
@@ -367,13 +406,6 @@ function renderEditQuestionsList() {
       `;
     }).join("");
 
-    const imageHtml = getQuestionImages(q).map((src, imageIdx) => `
-      <div style="margin: 0.65rem 0; display: flex; align-items: center; gap: 0.75rem;">
-        <img src="${escapeHtml(src)}" alt="Hình ${imageIdx + 1} của câu ${idx + 1}" style="max-height: 80px; max-width: 140px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); object-fit: contain;">
-        <button type="button" class="btn btn-outline-danger btn-xs" onclick="removeEditQuestionImage(${idx}, ${imageIdx})">Gỡ ảnh</button>
-      </div>
-    `).join("");
-
     return `
       <div class="edit-question-card" id="edit-q-card-${idx}">
         <div class="edit-q-header">
@@ -392,7 +424,7 @@ function renderEditQuestionsList() {
           <textarea class="form-textarea edit-q-text" rows="2" placeholder="Nhập câu hỏi tại đây..." oninput="updateEditQuestionText(${idx}, this.value)" style="font-weight: 600; font-size: 0.925rem;">${escapeHtml(q.text || '')}</textarea>
         </div>
 
-        ${imageHtml}
+        ${renderCreatorImages(q, idx, "edit")}
 
         ${!hasValidQuizAnswer(q) ? `
           <p id="edit-answer-warning-${idx}" style="color: var(--danger); font-size: 0.875rem;">
@@ -408,6 +440,7 @@ function renderEditQuestionsList() {
       </div>
     `;
   }).join("");
+  bindImageRemoval(container, removeEditQuestionImage);
 }
 
 function addNewEditQuestion() {
@@ -488,10 +521,7 @@ function updateEditExplanation(qIdx, val) {
 }
 
 function removeEditQuestionImage(qIdx, imageIdx = 0) {
-  const question = editQuizQuestionsList[qIdx];
-  if (!question) return;
-  question.images = getQuestionImages(question).filter((_, idx) => idx !== imageIdx);
-  question.image = question.images[0] || null;
+  if (!removeQuestionImage(editQuizQuestionsList[qIdx], imageIdx)) return;
   renderEditQuestionsList();
 }
 
@@ -631,15 +661,7 @@ function renderManualQuestions() {
           </div>
         </div>
 
-        ${q.image ? `
-          <div style="margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.75rem; background: var(--bg-app); padding: 0.5rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
-            <img src="${escapeHtml(q.image)}" style="max-height: 90px; max-width: 160px; object-fit: contain; border-radius: 4px;" alt="Hình ảnh câu hỏi">
-            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
-              <span style="font-size: 0.8rem; color: var(--text-muted);">Hình ảnh đính kèm câu hỏi</span>
-              <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeManualQuestionImage(${idx})" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">Xóa ảnh</button>
-            </div>
-          </div>
-        ` : ''}
+        ${renderCreatorImages(q, idx, "manual")}
 
         <div class="form-group" style="margin-bottom: 1rem;">
           <label class="form-label">Nội dung câu hỏi:</label>
@@ -680,6 +702,7 @@ function renderManualQuestions() {
       </div>
     `;
   }).join("");
+  bindImageRemoval(container, removeManualQuestionImage);
 }
 
 function addManualQuestion() {
@@ -715,13 +738,10 @@ function removeManualOption(qIdx, optIdx) {
   }
 }
 
-function removeManualQuestionImage(qIdx) {
-  if (manualQuestionsList[qIdx]) {
-    manualQuestionsList[qIdx].image = null;
-    manualQuestionsList[qIdx].images = [];
-    renderManualQuestions();
-    showToast(`Đã xóa hình ảnh của Câu hỏi ${qIdx + 1}`, "info");
-  }
+function removeManualQuestionImage(qIdx, imageIdx = 0) {
+  if (!removeQuestionImage(manualQuestionsList[qIdx], imageIdx)) return;
+  renderManualQuestions();
+  showToast(`Đã gỡ ảnh ${imageIdx + 1} của câu ${qIdx + 1}.`, "info");
 }
 
 function updateManualQuestionText(idx, val) {

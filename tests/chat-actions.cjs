@@ -367,6 +367,9 @@ async function browserTest() {
     assert.equal((await state()).length,4);
     // A publication request may preselect the scope. It cannot bypass the
     // dedicated access panel or the final public sharing warning.
+    page.once("dialog",d=>d.accept());
+    await click("#btn-back-from-creator");
+    await page.waitForSelector("#view-dashboard.active");
     await page.reload();
     await page.waitForFunction(()=>QuizCloud.signedIn);
     await click("#sync-avatar");

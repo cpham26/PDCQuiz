@@ -81,6 +81,14 @@ async function identify(base, name) {
   }
 }
 
+function precedesCurrent(pkg) {
+  // PDCApp's coordinated version reset applies only to the verified 4.20.0
+  // release, including its checksum. A different higher version still blocks.
+  return compare(pkg.version, version) < 0 ||
+    (version === "1.0.0" && pkg.name === filename("4.20.0") &&
+      pkg.signature.equals(Buffer.from("70a0f40cd2b98d9b2644d11f6e19cf4e162d06cf4f3d73cabe58abf47e58e8e2  "+pkg.name+"\n")));
+}
+
 async function olderPackages(base) {
   const dir = inside(base, folder);
   if (!fs.existsSync(dir)) return [];
@@ -93,7 +101,7 @@ async function olderPackages(base) {
       }
       continue;
     }
-    if (compare(pkg.version, version) > 0) throw Error("Newer release present: " + name);
+    if (!precedesCurrent(pkg)) throw Error("Newer release present: " + name);
     older.push(pkg);
   }
   return older;
@@ -102,7 +110,7 @@ async function olderPackages(base) {
 async function retire(base, packages) {
   for (const previous of packages) {
     const pkg = await identify(base, previous.name);
-    if (!pkg || !pkg.signature.equals(previous.signature) || compare(pkg.version, version) >= 0) {
+    if (!pkg || !pkg.signature.equals(previous.signature) || !precedesCurrent(pkg)) {
       throw Error("Old package changed or locked. Kept " + previous.name);
     }
     fs.unlinkSync(inside(base, pkg.relative));

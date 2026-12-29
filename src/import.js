@@ -157,6 +157,7 @@ function replaceImportedDraft(text, images, structured) {
   pdfImageRegistry.clear();
   if (images) for (const [key, image] of images) pdfImageRegistry.set(key, image);
   textarea.value = text;
+  if (typeof QuizRecovery !== "undefined") QuizRecovery.editorChanged();
   return true;
 }
 
@@ -187,7 +188,11 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     }
 
     // 1. Trích xuất bản đồ hình ảnh đính kèm từ word/_rels/document.xml.rels
-    const mediaMap = new Map();
+    const mediaMap = new Map(), unavailable = new Set();
+    const mimeTypes = new Map([
+      ["png", "png"], ["jpg", "jpeg"], ["jpeg", "jpeg"], ["gif", "gif"],
+      ["webp", "webp"], ["bmp", "bmp"], ["avif", "avif"]
+    ]);
     const relsFile = zip.file("word/_rels/document.xml.rels");
     if (relsFile) {
       const relsXml = await relsFile.async("text");
@@ -197,24 +202,32 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
         const path = tag.match(/\bTarget="([^"]+)"/i)?.[1];
         if (!id || !path) continue;
         const target = path.replace(/^\/?(?:word\/|\.\.\/)?/, "word/");
-        if (!/\.(png|jpe?g|gif|svg|webp|bmp|tiff?|emf|wmf)$/i.test(target)) continue;
+        const ext = target.split(".").pop().toLowerCase();
+        const mime = mimeTypes.get(ext);
+        if (!mime && !/^(svg|tiff?|emf|wmf)$/.test(ext) && !/\bType="[^"]*\/image"/i.test(tag)) continue;
         const mediaFile = zip.file(target);
-        if (mediaFile) {
-          const ext = target.split('.').pop().toLowerCase();
-          let mime = "image/png";
-          if (ext === "jpg" || ext === "jpeg") mime = "image/jpeg";
-          else if (ext === "gif") mime = "image/gif";
-          else if (ext === "svg") mime = "image/svg+xml";
-          else if (ext === "webp") mime = "image/webp";
-          const b64 = await mediaFile.async("base64");
-          if (!task.current()) return;
-          mediaMap.set(id, `data:${mime};base64,${b64}`);
+        if (!mime || !mediaFile || /\bTargetMode="External"/i.test(tag)) {
+          unavailable.add(id);
+          continue;
         }
+        const b64 = await mediaFile.async("base64");
+        if (!task.current()) return;
+        if (b64) mediaMap.set(id, `data:image/${mime};base64,${b64}`);
+        else unavailable.add(id);
       }
     }
 
     const { body: xmlText, entries } = extractWordAnswerTable(await docXmlFile.async("text"));
     if (!task.current()) return;
+    if (unavailable.size) {
+      // Word thường kèm SVG bên trong cùng một hình đã có PNG dự phòng.
+      const unchecked = xmlText.replace(/<a:blip\b[^>]*?(?:\/>|>[\s\S]*?<\/a:blip>)/gi, block =>
+        mediaMap.has(block.match(/^<a:blip\b[^>]*\br:embed="([^"]+)"/i)?.[1]) ? "" : block);
+      const missing = Array.from(unchecked.matchAll(/(?:r:embed|r:id|r:link)="([^"]+)"/gi))
+        .filter(([,id]) => unavailable.has(id)).length;
+      if (missing && !confirm(`Không thể đọc ${missing} ảnh trong tệp Word. Để giữ đủ ảnh, hãy hủy và chuyển các ảnh đó sang PNG hoặc JPEG trong Word. Bạn muốn tiếp tục nhập đề thiếu ảnh?`)) return;
+      if (!task.current()) return;
+    }
 
     // Lấy tùy chọn nhận diện định dạng từ giao diện
     const useColor = document.getElementById("docx-opt-color") ? document.getElementById("docx-opt-color").checked : true;
@@ -1013,7 +1026,7 @@ function handleFileUpload(file) {
         renderDashboard();
         switchView("view-dashboard");
       } catch (err) {
-        showToast("Tệp JSON không đúng cấu trúc!", "danger");
+        showToast(err instanceof QuizImageError ? "Chưa nhập tệp JSON. " + err.message : "Tệp JSON không đúng cấu trúc!", "danger");
       }
     } else {
       // .txt or .csv text parsing

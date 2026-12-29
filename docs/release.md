@@ -8,15 +8,11 @@ Phiên bản chính thức nằm trong `package.json` theo dạng MAJOR.MINOR.PA
 
 Nếu đổi logo, chỉnh `assets/branding/PDC Quiz.svg` và chạy `npm run icons` trước khi đồng bộ. Kiểm tra đường dẫn trong manifest, HTML và bộ nhớ đệm bằng `npm run sync`. Giữ dấu cách trong tên tệp và dùng `%20` khi viết URL. Từ thư mục cha có thể dùng `Set-Location -LiteralPath ".\PDC Quiz"` trong PowerShell.
 
-## Đổi tên thư mục dự án đang mở
+## Chuyển một lần từ 4.20.0 sang 1.0.0
 
-Nếu thư mục đã mang tên `PDC Quiz`, bỏ qua bước này. Khi thư mục còn tên cũ và bị khóa, lưu công việc rồi đóng các cửa sổ dự án và máy chủ cục bộ đang dùng thư mục đó. Mở PowerShell tại **thư mục cha PDCApp** và chạy lệnh sau.
+Theo mốc chung của bộ PDC, 1.0.0 kế tiếp 4.20.0. Ngoại lệ dọn gói chỉ áp dụng khi phát hành 1.0.0 với đúng SHA-256 của bản 4.20.0 đã xác minh. Các lần sau tiếp tục tăng SemVer từ 1.0.0.
 
-```powershell
-node ".\PDCQuiz\tools\rename-project.cjs"
-```
-
-Công cụ kiểm tra đường dẫn thật, tên gói, manifest và thư mục gốc Git. Nó dừng nếu đích đã tồn tại. Thao tác đổi tên tại chỗ giữ cả thay đổi chưa commit và đối chiếu trạng thái Git sau khi đổi. Nếu hệ điều hành vẫn báo khóa, giữ nguyên thư mục và thử lại sau khi đã đóng phiên làm việc. Mở lại `PDCApp\PDC Quiz` rồi chạy `node tools/site.cjs`.
+Trước khi thay ZIP 4.20.0, chạy `node tests/pwa-upgrade.cjs`, `node tests/library-perf.cjs --baseline` và `node tests/web-stress.cjs --baseline=4.20.0`. Các phép so sánh này cần có gói gốc và biên nhận. Để đo bản mới, chạy `node tests/library-perf.cjs` và `node tests/web-stress.cjs --candidate`. Sau khi thay gói, bỏ `--candidate` để kiểm tra chính ZIP đã phát hành.
 
 ## Một lệnh phát hành
 

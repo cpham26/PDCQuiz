@@ -170,7 +170,7 @@ function createChatControls({el,line,button,status,fit,isBusy,onChange}) {
     const expected=question.match(/(\d+)\s*câu/i);
     const note=expected && +expected[1]!==parsed.totalCount?" (yêu cầu "+expected[1]+" câu)":"";
     const empty=()=>!by("smart-text-input").value.trim() && !manualQuestionsList.length &&
-      !AppState.ocrImages?.length && !window.uploadedOcrImages?.length && !draftTask;
+      !AppState.ocrImages?.length && !draftTask;
     function by(id){return document.getElementById(id);}
     if(token.screen!=="dashboard" && !empty()) return line("Đang có bản soạn. Hãy lưu hoặc xử lý bản đó trước khi chuyển đề mới.");
     confirmCard("Đã đọc "+parsed.totalCount+" câu có đáp án"+note+". Kiểm tra nội dung trong bản nháp trước khi lưu.",

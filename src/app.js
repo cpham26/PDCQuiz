@@ -8,24 +8,22 @@ document.addEventListener("DOMContentLoaded", () => {
   PdcUI.init();
   document.body.inert = true;
   libraryReady = loadQuizzes().finally(() => { document.body.inert = false; });
+  libraryReady.then(QuizRecovery.restore);
   libraryReady.then(QuizCloud.init);
   setupAiImageOcr();
 
   // 2. Navigation & Theme
-  const edited = new Set();
   for (const editor of document.querySelectorAll("#view-creator, #view-edit-quiz")) {
-    const markEdited = () => edited.add(editor);
+    const markEdited = QuizRecovery.editorChanged;
     editor.addEventListener("input", markEdited);
     editor.addEventListener("change", markEdited);
     editor.addEventListener("click", event => {
       const button = event.target.closest("button");
       if (!button) return;
-      if (/^(move|duplicate|delete|addNew|remove|set)EditQuestion/.test(button.getAttribute("onclick") || "") ||
-          button.matches('[id*="add-edit"], [id*="edit-add"]')) markEdited();
+      if (/^(move|duplicate|delete|addNew|add|remove|set|fixSpelling)(EditQuestion|Manual)/.test(button.getAttribute("onclick") || "") ||
+          button.matches('[id*="add-edit"], [id*="edit-add"], [data-remove-image], #btn-add-manual-q, #btn-fix-spelling-manual-all') ||
+          (QuizRecovery.edited && button.matches(".creator-tab"))) markEdited();
     }, true);
-    new MutationObserver(() => {
-      if (!editor.classList.contains("active")) edited.delete(editor);
-    }).observe(editor, {attributes:true, attributeFilter:["class"]});
   }
   function returnHome() {
     if (document.querySelector("#view-runner.active")) {
@@ -33,7 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     const creating = document.querySelector("#view-creator.active");
-    if (edited.has(document.querySelector(".view.active")) || (creating && (document.getElementById("smart-text-input").value.trim() || manualQuestionsList.length))) {
+    if (QuizRecovery.edited || (creating && (document.getElementById("smart-text-input").value.trim() || manualQuestionsList.length))) {
       if (!confirm("Bạn chưa lưu thay đổi. Bỏ thay đổi và về thư viện?")) return;
     }
     if (creating) resetCreatorForm();

@@ -61,7 +61,7 @@ function checkQuizForOutput(quiz) {
 
 // Word cần dữ liệu ảnh trong gói DOCX và kích thước hiển thị theo EMU.
 async function prepareDocxImage(src) {
-  const match = typeof src === "string" && src.match(/^data:image\/(png|jpe?g|gif|webp|bmp);base64,([a-z0-9+/]+={0,2})$/i);
+  const match = isQuizImageUri(src) && src.match(/^data:image\/(\w+);base64,(.+)$/i);
   if (!match) return null;
   let extension = match[1].toLowerCase().replace("jpeg", "jpg");
   let base64 = match[2].replace(/=+$/, "");
@@ -69,7 +69,7 @@ async function prepareDocxImage(src) {
   base64 = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
   // Môi trường không có DOM vẫn có thể đóng gói trực tiếp PNG, JPEG và GIF.
   let width = 320, height = 180;
-  const convertToPng = extension === "webp" || extension === "bmp";
+  const convertToPng = extension === "webp" || extension === "bmp" || extension === "avif";
   if (typeof Image !== "undefined") {
     const img = new Image();
     const loaded = await new Promise(resolve => {
