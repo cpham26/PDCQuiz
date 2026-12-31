@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.1.1 · Chuyển mục trên thanh điều hướng
+
+- Giữ kích thước gốc của thấu kính khi đổi liên tiếp giữa Thư viện, Câu sai và Thống kê. Thanh điều hướng vẫn khớp với nút khi đổi ngôn ngữ hoặc kích thước cửa sổ.
+- [Kết quả kiểm tra điều hướng](docs/navigation-1.1.1.md).
+
 ## 1.1.0 · Tiếng Việt và English
 
 - Chọn **English** hoặc **Tiếng Việt** cạnh ngày trong thư viện. Đổi trực tiếp trên trang, lưu lựa chọn trong trình duyệt và dùng được ngoại tuyến.

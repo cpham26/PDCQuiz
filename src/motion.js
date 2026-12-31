@@ -156,7 +156,11 @@ const PdcUI = (() => {
       goal = next;
       row = top;
       targetWidth = newWidth;
-      if (basis !== targetWidth || height !== h) {
+      // Keep the nav lens and its SVG displacement field at a stable size while
+      // switching tabs. paint() already scales to the animated width around
+      // the center, including after a resize or a change of language.
+      const refitWidth = shape !== "pill" || basis == null;
+      if ((refitWidth && basis !== targetWidth) || height !== h) {
         basis = targetWidth;
         height = h;
         marker.style.width = basis + "px";
