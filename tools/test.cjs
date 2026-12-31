@@ -5,7 +5,7 @@ const { root } = require("./paths.cjs");
 
 function tests() {
   for (const args of [
-    ["--test", "tests/pdcquiz.test.js", "tests/release.test.js", "tests/runner-regression.cjs", "tests/import-draft.cjs"],
+    ["--test", "tests/pdcquiz.test.js", "tests/release.test.js", "tests/runner-regression.cjs", "tests/import-draft.cjs", "tests/locale-keys.cjs"],
     ["tests/recovery.cjs"],
     ["tests/cloud.cjs"],
     ["tests/providers.cjs"],
@@ -14,7 +14,9 @@ function tests() {
     ["tests/shared-client.cjs"],
     ["tests/management.cjs"],
     ["tests/chat.cjs"],
-    ["tests/chat-actions.cjs"]
+    ["tests/chat-actions.cjs"],
+    ["tests/language.cjs"],
+    ["tests/privacy-language.cjs"]
   ]) {
     const result = spawnSync(process.execPath, args, { cwd: root, stdio: "inherit" });
     if (result.error) throw result.error;

@@ -15,9 +15,7 @@ function openAiGeneratorModal() {
   if (btnSubmit) {
     btnSubmit.disabled = false;
     btnSubmit.innerHTML = `
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-      Tạo đề
-    `;
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>${quizText("Tạo đề")}    `;
   }
 
 }
@@ -31,7 +29,7 @@ function closeAiGeneratorModal() {
 // Hàm hậu xử lý và đưa bộ đề đã tạo vào giao diện Creator
 function applyGeneratedQuizToCreator(topic, rawOutput, count, isAi = true) {
   if (!rawOutput || !rawOutput.trim()) {
-    throw new Error("Dữ liệu đề thi tạo ra rỗng hoặc không hợp lệ!");
+    throw new Error(quizText("Đề vừa tạo trống hoặc không hợp lệ. Hãy thử lại."));
   }
 
   // 1. Làm sạch các thẻ markdown code fences như ```markdown ... ```
@@ -49,12 +47,12 @@ function applyGeneratedQuizToCreator(topic, rawOutput, count, isAi = true) {
   // Kiểm tra đầu ra trước khi thay thế nội dung người dùng đang soạn.
   const parsed = parseRawQuestions(cleanedText, false);
   if (!parsed.totalCount) {
-    throw new Error("Không đọc được câu hỏi nào từ kết quả sinh đề. Vui lòng thử lại.");
+    throw new Error(quizText("Không đọc được câu hỏi nào từ kết quả sinh đề. Vui lòng thử lại."));
   }
 
   const hasDraft = document.getElementById("smart-text-input")?.value.trim() ||
     manualQuestionsList.length || pdfImageRegistry.size;
-  if (hasDraft && !confirm("Thay các câu và ảnh đang soạn bằng đề vừa tạo? Hủy để giữ nguyên bản nháp.")) return;
+  if (hasDraft && !confirm(quizText("Thay các câu và ảnh đang soạn bằng đề vừa tạo? Hủy để giữ nguyên bản nháp."))) return;
 
   // 2. Chuyển sang View Creator và kích hoạt Tab Dán Thông Minh
   switchView("view-creator");
@@ -82,25 +80,25 @@ function applyGeneratedQuizToCreator(topic, rawOutput, count, isAi = true) {
 
   // 4. Tự động thiết lập Tiêu đề đề thi
   const titleInput = document.getElementById("input-quiz-title");
-  if (titleInput && (!titleInput.value.trim() || titleInput.value.startsWith("Đề thi"))) {
+  if (titleInput && !titleInput.value.trim()) {
     let neatTitle = topic.length > 50 ? topic.substring(0, 50) + "..." : topic;
-    titleInput.value = isAi ? `Đề thi AI: ${neatTitle}` : `Đề ôn tập: ${neatTitle}`;
+    titleInput.value = isAi ? quizFormat("Đề thi AI: {0}",neatTitle) : quizFormat("Đề ôn tập: {0}",neatTitle);
   }
 
   // 5. Tự động nhận diện môn học / danh mục
   const catInput = document.getElementById("input-quiz-category");
-  if (catInput && (!catInput.value.trim() || catInput.value === "Chung")) {
+  if (catInput && (!catInput.value.trim() || (!QuizLocale.en && catInput.value === "Chung"))) {
     const lowerT = topic.toLowerCase();
-    if (lowerT.includes("sử") || lowerT.includes("lịch sử")) catInput.value = "Lịch sử";
-    else if (lowerT.includes("địa") || lowerT.includes("địa lý")) catInput.value = "Địa lý";
-    else if (lowerT.includes("anh") || lowerT.includes("english")) catInput.value = "Tiếng Anh";
-    else if (lowerT.includes("toán") || lowerT.includes("math")) catInput.value = "Toán học";
-    else if (lowerT.includes("tin") || lowerT.includes("it") || lowerT.includes("code") || lowerT.includes("lập trình") || lowerT.includes("office") || lowerT.includes("excel")) catInput.value = "Tin học";
-    else if (lowerT.includes("sinh")) catInput.value = "Sinh học";
-    else if (lowerT.includes("hóa")) catInput.value = "Hóa học";
-    else if (lowerT.includes("lý") || lowerT.includes("vật lý")) catInput.value = "Vật lý";
-    else if (lowerT.includes("luật") || lowerT.includes("pháp luật") || lowerT.includes("hiến pháp") || lowerT.includes("gdcd") || lowerT.includes("công dân")) catInput.value = "Pháp luật";
-    else catInput.value = "Tổng hợp";
+    if (lowerT.includes("sử") || lowerT.includes("lịch sử")) catInput.value = quizText("Lịch sử");
+    else if (lowerT.includes("địa") || lowerT.includes("địa lý")) catInput.value = quizText("Địa lý");
+    else if (lowerT.includes("anh") || lowerT.includes("english")) catInput.value = quizText("Tiếng Anh");
+    else if (lowerT.includes("toán") || lowerT.includes("math")) catInput.value = quizText("Toán học");
+    else if (lowerT.includes("tin") || lowerT.includes("it") || lowerT.includes("code") || lowerT.includes("lập trình") || lowerT.includes("office") || lowerT.includes("excel")) catInput.value = quizText("Tin học");
+    else if (lowerT.includes("sinh")) catInput.value = quizText("Sinh học");
+    else if (lowerT.includes("hóa")) catInput.value = quizText("Hóa học");
+    else if (lowerT.includes("lý") || lowerT.includes("vật lý")) catInput.value = quizText("Vật lý");
+    else if (lowerT.includes("luật") || lowerT.includes("pháp luật") || lowerT.includes("hiến pháp") || lowerT.includes("gdcd") || lowerT.includes("công dân")) catInput.value = quizText("Pháp luật");
+    else catInput.value = quizText("Tổng hợp");
   }
 
   // 6. Cập nhật thời gian làm bài khuyến nghị (1.5 phút/câu)
@@ -117,7 +115,7 @@ function applyGeneratedQuizToCreator(topic, rawOutput, count, isAi = true) {
   const togglePreviewBtn = document.getElementById("btn-toggle-parsed-preview");
   if (previewContainer) {
     previewContainer.style.display = "block";
-    if (togglePreviewBtn) togglePreviewBtn.textContent = "Ẩn danh sách câu phân tích";
+    if (togglePreviewBtn) togglePreviewBtn.textContent = quizText("Ẩn danh sách câu phân tích");
     renderParsedQuestionsList(parsed);
   }
 
@@ -126,15 +124,15 @@ function applyGeneratedQuizToCreator(topic, rawOutput, count, isAi = true) {
   const error = validateQuizQuestions(parsed.questions);
   if (parsed.totalCount !== count || parsed.skippedCount || error) {
     const reason = error || (parsed.skippedCount
-      ? `Có ${parsed.skippedCount} câu chưa đọc được đầy đủ.`
-      : isAi ? `Số câu yêu cầu là ${count}.` : "Đây là toàn bộ câu hỏi phù hợp trong thư viện.");
-    showToast(`Đã nhận diện ${parsed.totalCount} câu. ${reason}`, "warning");
+      ? quizFormat("Chưa đọc được đầy đủ {0} câu.",parsed.skippedCount)
+      : isAi ? quizFormat("Bạn đã yêu cầu {0} câu.",count) : quizText("Đây là toàn bộ câu hỏi phù hợp trong thư viện."));
+    showToast(quizFormat("Đã nhận diện {0} câu. {1}",parsed.totalCount,reason), "warning");
     return;
   }
 
   showCompletionEffect();
-  const prefix = isAi ? "AI" : "Hệ thống";
-  showToast(`${prefix} đã tạo thành công bộ đề thi với ${count} câu hỏi về "${topic}"!`, "success");
+  const prefix = isAi ? "AI" : quizText("Hệ thống");
+  showToast(quizFormat("{0} đã tạo đề gồm {1} câu về “{2}”.",prefix,count,topic), "success");
 }
 
 // Khi không dùng AI, chỉ lấy câu hợp lệ từ thư viện của người dùng.
@@ -165,13 +163,13 @@ function handleGenerateExamOffline() {
     const text = generateOfflineQuestions(topic, count, level, hasExpl);
     if (!text) {
       showToast(AppState.quizzes.length
-        ? "Không có câu phù hợp. Thử đổi chủ đề hoặc mức độ."
-        : "Thư viện đang trống. Hãy tạo hoặc tải đề lên trước khi trộn câu hỏi.", "info");
+        ? quizText("Không có câu phù hợp. Thử đổi chủ đề hoặc mức độ.")
+        : quizText("Thư viện đang trống. Hãy tạo hoặc tải đề lên trước khi trộn câu hỏi."), "info");
       return;
     }
     applyGeneratedQuizToCreator(topic || "Tổng hợp", text, count, false);
   } catch (err) {
-    showToast("Chưa trộn được đề. Hãy kiểm tra thư viện và thử lại.", "danger");
+    showToast(quizText("Chưa trộn được đề. Hãy kiểm tra thư viện và thử lại."), "danger");
   }
 }
 
@@ -187,14 +185,14 @@ async function handleGenerateExamWithAi() {
 
   const topic = (topicInput ? topicInput.value : "").trim();
   if (!topic) {
-    showToast("Vui lòng nhập chủ đề hoặc yêu cầu đề thi cần tạo!", "warning");
+    showToast(quizText("Nhập chủ đề hoặc yêu cầu cho đề cần tạo."), "warning");
     if (topicInput) topicInput.focus();
     return;
   }
 
   const route = aiRoute("quiz");
   if (!route.config.revision) {
-    showToast(aiUnavailableMessage() + " Bạn vẫn có thể trộn câu từ thư viện.", "warning");
+    showToast(aiUnavailableMessage() + quizText(" Bạn vẫn có thể trộn câu từ thư viện."), "warning");
     return;
   }
 
@@ -213,9 +211,9 @@ async function handleGenerateExamWithAi() {
   if (progressBox) progressBox.style.display = "block";
   if (btnSubmit) {
     btnSubmit.disabled = true;
-    btnSubmit.innerHTML = `<span>Đang tạo đề…</span>`;
+    btnSubmit.innerHTML = `<span>${quizText("Đang tạo đề…")}</span>`;
   }
-  if (statusText) statusText.textContent = `Đang soạn ${count} câu hỏi…`;
+  if (statusText) statusText.textContent = quizFormat("Đang soạn {0} câu hỏi…",count);
 
   const promptText = `Bạn là một chuyên gia sư phạm và chuyên gia biên soạn đề thi trắc nghiệm học đường & kỳ thi chuẩn hóa.
 Nhiệm vụ của bạn là: TẠO BỘ ĐỀ THI TRẮC NGHIỆM GỒM ĐÚNG ${count} CÂU HỎI CHẤT LƯỢNG CAO về chủ đề: "${topic}".
@@ -246,14 +244,14 @@ Giải thích: Hà Nội là thủ đô của nước Cộng hòa Xã hội Ch�
     });
     if (!task.current()) return;
     if (!rawAiOutput || !rawAiOutput.trim()) {
-      throw new Error("Không nhận được phản hồi hợp lệ từ AI.");
+      throw new Error(quizText("Không nhận được phản hồi hợp lệ từ AI."));
     }
 
     applyGeneratedQuizToCreator(topic, rawAiOutput, count, true);
   } catch (err) {
     if (!task.current()) return;
     if (err.cancelled) return;
-    showToast(aiFeedback(err, "Không tạo được đề bằng AI chung."), "danger");
+    showToast(aiFeedback(err, quizText("Không tạo được đề bằng AI chung.")), "danger");
   } finally {
     task.finish();
   }

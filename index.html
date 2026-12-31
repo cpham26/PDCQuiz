@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="1.0.0">
+  <meta name="application-version" content="1.1.0">
   <meta name="application-name" content="PDC Quiz">
   <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
@@ -14,22 +14,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
-  <script src="src/appearance.js?v=1.0.0"></script>
+  <script src="src/appearance.js?v=1.1.0"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=1.0.0">
-  <link rel="stylesheet" href="src/styles/glass.css?v=1.0.0">
-  <link rel="stylesheet" href="src/styles/creator.css?v=1.0.0">
-  <link rel="stylesheet" href="src/styles/runner.css?v=1.0.0">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=1.0.0">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=1.0.0">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=1.0.0">
-  <link rel="stylesheet" href="src/styles/material.css?v=1.0.0">
-  <link rel="stylesheet" href="src/styles/office.css?v=1.0.0">
+  <link rel="stylesheet" href="src/styles/base.css?v=1.1.0">
+  <link rel="stylesheet" href="src/styles/glass.css?v=1.1.0">
+  <link rel="stylesheet" href="src/styles/creator.css?v=1.1.0">
+  <link rel="stylesheet" href="src/styles/runner.css?v=1.1.0">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=1.1.0">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=1.1.0">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=1.1.0">
+  <link rel="stylesheet" href="src/styles/material.css?v=1.1.0">
+  <link rel="stylesheet" href="src/styles/office.css?v=1.1.0">
 </head>
 <body>
 
@@ -257,7 +257,7 @@
       <p id="connection-hint" role="status" hidden>Đang ngoại tuyến. Bạn vẫn có thể ôn tập và nhập đề từ tệp. Tạo đề bằng AI cần kết nối mạng.</p>
       <div class="welcome">
         <div class="welcome-content">
-          <div class="welcome-date"><svg class="glyph" aria-hidden="true"><use href="#i-calendar"/></svg><time id="local-date"></time></div>
+          <div class="welcome-date"><svg class="glyph" aria-hidden="true"><use href="#i-calendar"/></svg><time id="local-date"></time><button id="language-switch" type="button" lang="en">English</button></div>
           <h1>Hôm nay bạn ôn gì?</h1>
           <p>Ôn theo từng câu, học với thẻ ghi nhớ hoặc thi thử.</p>
           <div class="welcome-actions">
@@ -345,11 +345,11 @@
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="input-quiz-title">Tên đề <span style="color: var(--danger);">*</span></label>
-              <input type="text" class="form-input" id="input-quiz-title" placeholder="VD: Ôn tập Trắc nghiệm Lịch sử 12...">
+              <input type="text" class="form-input" id="input-quiz-title" placeholder="Ví dụ: Ôn tập Lịch sử 12">
             </div>
             <div class="form-group">
               <label class="form-label" for="input-quiz-category">Môn học</label>
-              <input type="text" class="form-input" id="input-quiz-category" placeholder="VD: Lịch sử, Tin học, Tiếng Anh...">
+              <input type="text" class="form-input" id="input-quiz-category" placeholder="Ví dụ: Lịch sử, Tin học, Tiếng Anh">
             </div>
             <div class="form-group">
               <label class="form-label" for="input-quiz-time">Thời gian (phút)</label>
@@ -394,7 +394,7 @@ B. [Đáp án đúng]
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2 2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"></path><rect x="4" y="8" width="16" height="12" rx="4"></rect><path d="M9 13v2"></path><path d="M15 13v2"></path></svg>
                     Tạo đề
                   </button>
-                  <button type="button" class="btn btn-ai btn-sm" id="btn-open-gemini-modal" title="Trung tâm Trợ Lý AI: Soát lỗi đề thi, Sửa chính tả chuyên sâu với AI, Giải đề & Viết lời giải chi tiết">
+                  <button type="button" class="btn btn-ai btn-sm" id="btn-open-gemini-modal" title="Kiểm tra đề, sửa chính tả và giải thích đáp án bằng AI">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                     Trợ lý AI
                   </button>
@@ -411,7 +411,7 @@ B. [Đáp án đúng]
                     </button>
                   </div>
                 </div>
-                <textarea class="form-textarea smart-textarea" id="smart-text-input" placeholder="Dán danh sách câu hỏi tại đây..."></textarea>
+                <textarea class="form-textarea smart-textarea" id="smart-text-input" placeholder="Dán câu hỏi và các phương án vào đây…"></textarea>
               </div>
             </div>
 
@@ -746,11 +746,11 @@ B. [Đáp án đúng]
           <div class="form-grid">
             <div class="form-group">
               <label class="form-label" for="edit-quiz-title">Tên đề <span style="color: var(--danger);">*</span></label>
-              <input type="text" class="form-input" id="edit-quiz-title" placeholder="VD: Đề thi Trắc nghiệm Lịch sử 12...">
+              <input type="text" class="form-input" id="edit-quiz-title" placeholder="Ví dụ: Ôn tập Lịch sử 12">
             </div>
             <div class="form-group">
               <label class="form-label" for="edit-quiz-category">Môn học</label>
-              <input type="text" class="form-input" id="edit-quiz-category" placeholder="VD: Lịch sử, Tin học...">
+              <input type="text" class="form-input" id="edit-quiz-category" placeholder="Ví dụ: Lịch sử, Tin học">
             </div>
             <div class="form-group">
               <label class="form-label" for="edit-quiz-time">Thời gian (phút)</label>
@@ -760,7 +760,7 @@ B. [Đáp án đúng]
 
           <div class="form-group" style="margin-bottom: 1.5rem;">
             <label class="form-label" for="edit-quiz-desc">Mô tả (tùy chọn)</label>
-            <input type="text" class="form-input" id="edit-quiz-desc" placeholder="VD: 30 câu hỏi trọng tâm ôn tập học kỳ...">
+            <input type="text" class="form-input" id="edit-quiz-desc" placeholder="Ví dụ: 30 câu ôn tập học kỳ">
           </div>
 
           <!-- TAB 1: SỬA TỪNG CÂU HỎI TRỰC QUAN (Cards) -->
@@ -792,7 +792,7 @@ B. [Đáp án đúng]
             <div style="margin-bottom: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); background: var(--bg-muted); border: 1px solid var(--border-subtle); font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
               <em>Đặt dấu * trước đáp án đúng hoặc ghi “Đáp án: A” ở cuối câu. Giữ nguyên các dòng [HINHANH:...] để giữ ảnh.</em>
             </div>
-            <textarea class="form-textarea smart-textarea" id="edit-quiz-raw-text" rows="18" placeholder="Nội dung đề thi trắc nghiệm..." style="font-family: inherit; font-size: 0.9rem; line-height: 1.6;"></textarea>
+            <textarea class="form-textarea smart-textarea" id="edit-quiz-raw-text" rows="18" placeholder="Nhập nội dung đề…" style="font-family: inherit; font-size: 0.9rem; line-height: 1.6;"></textarea>
             <section class="parse-issues" id="edit-parse-issues" aria-label="Các câu cần sửa" hidden></section>
             <div style="display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 0.75rem;">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-edit-sync-from-text">
@@ -937,7 +937,7 @@ B. [Đáp án đúng]
             <div class="auto-advance-top-content">
               <div class="auto-advance-top-left">
                 <span class="pulse-dot"></span>
-                <span id="auto-advance-toast-text">Tự động chuyển câu sau 1.5s...</span>
+                <span id="auto-advance-toast-text">Tự chuyển sau 1,5 giây…</span>
               </div>
               <button type="button" class="btn-cancel-advance" id="btn-cancel-auto-advance" title="Hủy chuyển câu này">Dừng</button>
             </div>
@@ -1105,7 +1105,7 @@ B. [Đáp án đúng]
               <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('Đọc lại tài liệu:')">+ Đọc tài liệu</button>
               <button type="button" class="sticky-tag-chip" onclick="appendQuickTagToNote('★ Câu trọng tâm!')">+ Trọng tâm</button>
             </div>
-            <textarea class="sticky-note-textarea" id="sticky-note-input" placeholder="Viết ghi chú cá nhân, mẹo giải hoặc công thức... Tự động lưu vào thiết bị."></textarea>
+            <textarea class="sticky-note-textarea" id="sticky-note-input" placeholder="Ghi lại cách giải, công thức hoặc điều cần nhớ…"></textarea>
           </div>
           <div class="runner-footer-nav">
             <button class="btn btn-secondary" id="btn-prev-question">
@@ -1221,7 +1221,7 @@ B. [Đáp án đúng]
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
             Xuất Word
           </button>
-          <button class="btn btn-secondary" id="btn-edit-current-quiz-result" title="Chỉnh sửa nội dung bộ đề thi này (sửa câu hỏi, đáp án, thời gian...)">
+          <button class="btn btn-secondary" id="btn-edit-current-quiz-result" title="Sửa câu hỏi, đáp án và thời gian làm bài">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             Chỉnh sửa đề
           </button>
@@ -1376,7 +1376,7 @@ B. [Đáp án đúng]
 
       <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-          <button type="button" class="btn btn-secondary" id="btn-setup-edit-quiz" title="Chỉnh sửa nội dung bộ đề thi này (sửa câu hỏi, đáp án, thời gian...)">
+          <button type="button" class="btn btn-secondary" id="btn-setup-edit-quiz" title="Sửa câu hỏi, đáp án và thời gian làm bài">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px;"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             Chỉnh sửa
           </button>
@@ -1981,7 +1981,7 @@ B. [Đáp án đúng]
         <!-- Quiz Info Card -->
         <div style="background: var(--bg-surface); padding: 1rem 1.15rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 0.4rem;">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
-            <h4 id="share-modal-quiz-title" style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">Đề thi...</h4>
+            <h4 id="share-modal-quiz-title" style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">Đề thi…</h4>
             <span id="share-modal-badge" class="badge badge-primary">Chung</span>
           </div>
           <div id="share-modal-quiz-stats" style="font-size: 0.825rem; color: var(--text-muted); display: flex; gap: 1rem;">
@@ -2234,37 +2234,38 @@ B. [Đáp án đúng]
     </div>
   </dialog>
   <!-- scripts:start -->
-  <script src="src/core.js?v=1.0.0"></script>
-  <script src="src/sync-schema.js?v=1.0.0"></script>
-  <script src="src/catalog.js?v=1.0.0"></script>
-  <script src="src/access.js?v=1.0.0"></script>
-  <script src="src/cloud.js?v=1.0.0"></script>
-  <script src="src/storage.js?v=1.0.0"></script>
-  <script src="src/parser.js?v=1.0.0"></script>
-  <script src="src/creator.js?v=1.0.0"></script>
-  <script src="src/ai.js?v=1.0.0"></script>
-  <script src="src/import.js?v=1.0.0"></script>
-  <script src="src/runner.js?v=1.0.0"></script>
-  <script src="src/recovery.js?v=1.0.0"></script>
-  <script src="src/results.js?v=1.0.0"></script>
-  <script src="src/export.js?v=1.0.0"></script>
-  <script src="src/platform.js?v=1.0.0"></script>
-  <script src="src/optics.js?v=1.0.0"></script>
-  <script src="src/motion.js?v=1.0.0"></script>
-  <script src="src/app.js?v=1.0.0"></script>
-  <script src="src/review.js?v=1.0.0"></script>
-  <script src="src/generator.js?v=1.0.0"></script>
-  <script src="src/interactions.js?v=1.0.0"></script>
-  <script src="src/share.js?v=1.0.0"></script>
-  <script src="src/guide.js?v=1.0.0"></script>
-  <script src="src/chat-files.js?v=1.0.0"></script>
-  <script src="src/chat-history.js?v=1.0.0"></script>
-  <script src="src/chat-intents.js?v=1.0.0"></script>
-  <script src="src/chat-language.js?v=1.0.0"></script>
-  <script src="src/chat-actions.js?v=1.0.0"></script>
-  <script src="src/chat-controls.js?v=1.0.0"></script>
-  <script src="src/chat.js?v=1.0.0"></script>
-  <script src="src/office.js?v=1.0.0"></script>
+  <script src="src/locale.js?v=1.1.0"></script>
+  <script src="src/core.js?v=1.1.0"></script>
+  <script src="src/sync-schema.js?v=1.1.0"></script>
+  <script src="src/catalog.js?v=1.1.0"></script>
+  <script src="src/access.js?v=1.1.0"></script>
+  <script src="src/cloud.js?v=1.1.0"></script>
+  <script src="src/storage.js?v=1.1.0"></script>
+  <script src="src/parser.js?v=1.1.0"></script>
+  <script src="src/creator.js?v=1.1.0"></script>
+  <script src="src/ai.js?v=1.1.0"></script>
+  <script src="src/import.js?v=1.1.0"></script>
+  <script src="src/runner.js?v=1.1.0"></script>
+  <script src="src/recovery.js?v=1.1.0"></script>
+  <script src="src/results.js?v=1.1.0"></script>
+  <script src="src/export.js?v=1.1.0"></script>
+  <script src="src/platform.js?v=1.1.0"></script>
+  <script src="src/optics.js?v=1.1.0"></script>
+  <script src="src/motion.js?v=1.1.0"></script>
+  <script src="src/app.js?v=1.1.0"></script>
+  <script src="src/review.js?v=1.1.0"></script>
+  <script src="src/generator.js?v=1.1.0"></script>
+  <script src="src/interactions.js?v=1.1.0"></script>
+  <script src="src/share.js?v=1.1.0"></script>
+  <script src="src/guide.js?v=1.1.0"></script>
+  <script src="src/chat-files.js?v=1.1.0"></script>
+  <script src="src/chat-history.js?v=1.1.0"></script>
+  <script src="src/chat-intents.js?v=1.1.0"></script>
+  <script src="src/chat-language.js?v=1.1.0"></script>
+  <script src="src/chat-actions.js?v=1.1.0"></script>
+  <script src="src/chat-controls.js?v=1.1.0"></script>
+  <script src="src/chat.js?v=1.1.0"></script>
+  <script src="src/office.js?v=1.1.0"></script>
   <!-- scripts:end -->
 </body>
 </html>

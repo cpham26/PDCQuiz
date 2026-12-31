@@ -31,7 +31,7 @@ const QuizOffice = (() => {
     unsupported:"Cấu hình AI hiện tại không hỗ trợ thao tác này.",
     upstream:"Không đọc được phản hồi của nhà cung cấp. Hãy kiểm tra dịch vụ và mô hình."
   };
-  const message = code => messages[code] || "Dịch vụ tạm thời không khả dụng. Hãy thử lại sau.";
+  const message = code => quizText(messages[code]) || quizText("Dịch vụ tạm thời không khả dụng. Hãy thử lại sau.");
   let settings, pending=false, generation=0, linked=false;
   const tabs = () => document.querySelectorAll("[data-office]");
   function tab(name) {
@@ -54,9 +54,9 @@ const QuizOffice = (() => {
   function describeModel() {
     const p=selected(),id=office("model").value.trim();
     const note=listed
-      ?p.label+" trả về "+listed.size+" mô hình."+(id && !listed.has(id)?" Mã đã chọn không có trong danh sách này.":"")
-      :"Bấm Tìm mô hình để lấy danh sách từ "+p.label+".";
-    office("model-info").textContent=note+" Thử mô hình dùng 1 lượt và không thay đổi cấu hình chung.";
+      ?p.label+quizText(" trả về ")+listed.size+quizText(" mô hình.")+(id && !listed.has(id)?quizText(" Mã đã chọn không có trong danh sách này."):"")
+      :quizText("Bấm Tìm mô hình để lấy danh sách từ ")+p.label+".";
+    office("model-info").textContent=note+quizText(" Thử mô hình dùng 1 lượt và không thay đổi cấu hình chung.");
   }
   function picker(models) {
     const p=selected(),menu=office("models"),input=office("model");
@@ -72,9 +72,9 @@ const QuizOffice = (() => {
       }
       if(group.childElementCount) menu.append(group);
     };
-    add("Đã lưu",[p.model]);
-    if(listed) add("Danh sách từ "+p.label,listed);
-    menu.append(new Option("Nhập mã khác…",""));
+    add(quizText("Đã lưu"),[p.model]);
+    if(listed) add(quizText("Danh sách từ ")+p.label,listed);
+    menu.append(new Option(quizText("Nhập mã khác…"),""));
     menu.value=seen.has(input.value)?input.value:"";
     office("manual").hidden=!!menu.value;
     describeModel();
@@ -85,12 +85,12 @@ const QuizOffice = (() => {
     const key=office("key");
     key.value="";
     key.required=!p.saved;
-    office("key-state").textContent=p.saved?"✓ Đã lưu khóa":"Chưa lưu khóa";
+    office("key-state").textContent=p.saved?quizText("✓ Đã lưu khóa"):quizText("Chưa lưu khóa");
     office("key-state").classList.toggle("office-saved",p.saved);
-    key.placeholder=p.saved?"••••••••  Giữ khóa đã lưu":"Nhập khóa của "+p.label;
-    office("key-info").textContent=p.saved?"Máy chủ đã lưu khóa "+p.label+". Để trống nếu chỉ đổi mô hình. Chỉ nhập khi muốn thay khóa.":"Chỉ nhập khóa do "+p.label+" cấp. Khóa được mã hóa trên máy chủ.";
+    key.placeholder=p.saved?quizText("••••••••  Giữ khóa đã lưu"):quizText("Nhập khóa của ")+p.label;
+    office("key-info").textContent=p.saved?quizText("Máy chủ đã lưu khóa ")+p.label+quizText(". Để trống nếu chỉ đổi mô hình. Chỉ nhập khi muốn thay khóa."):quizText("Chỉ nhập khóa do ")+p.label+quizText(" cấp. Khóa được mã hóa trên máy chủ.");
     office("model").value=p.model;
-    office("model").placeholder="Ví dụ "+p.example;
+    office("model").placeholder=quizText("Ví dụ ")+p.example;
     picker();testResult();
     office("active").checked=!settings.active || settings.active===p.id;
     office("active").disabled=settings.active===p.id;
@@ -99,26 +99,26 @@ const QuizOffice = (() => {
   function draw(data,preferred) {
     settings=data;
     const live=data.providers.find(p=>p.id===data.active);
-    office("live").textContent=data.enabled?"Đang bật · "+live.label:"Đang tắt";
-    office("detail").textContent=live?live.label+" · "+live.model+" · "+(data.perUser?data.perUser+" lượt/người/ngày":"Không giới hạn mỗi người"):"Lưu khóa và chọn mô hình trước khi bật AI cho người dùng.";
+    office("live").textContent=data.enabled?quizText("Đang bật · ")+live.label:quizText("Đang tắt");
+    office("detail").textContent=live?live.label+" · "+live.model+" · "+(data.perUser?data.perUser+quizText(" lượt/người/ngày"):quizText("Không giới hạn mỗi người")):quizText("Lưu khóa và chọn mô hình trước khi bật AI cho người dùng.");
     office("count").textContent=data.stats.used+" / "+(data.total||"∞");
     office("users").textContent=data.stats.users;
-    office("left").textContent=data.total?Math.max(0,data.total-data.stats.used):"Không giới hạn";
+    office("left").textContent=data.total?Math.max(0,data.total-data.stats.used):quizText("Không giới hạn");
     const breakdown=office("breakdown");
     breakdown.replaceChildren();
-    for(const [id,name] of Object.entries({quiz:"Tạo đề",audit:"Rà soát",tutor:"Gia sư",ocr:"Đọc ảnh",help:"Trợ lý",modelTest:"Thử mô hình"})) {
+    for(const [id,name] of Object.entries({quiz:quizText("Tạo đề"),audit:quizText("Rà soát"),tutor:quizText("Gia sư"),ocr:quizText("Đọc ảnh"),help:quizText("Trợ lý"),modelTest:quizText("Thử mô hình")})) {
       const group=document.createElement("div");
       const label=document.createElement("span"), count=document.createElement("strong");
       label.textContent=name;
       count.textContent=data.stats.kinds[id]||0;
       group.append(label,count);breakdown.append(group);
     }
-    office("route").replaceChildren(...data.providers.map(p=>new Option(p.label+(p.id===data.active?" · Đã chọn":p.saved?" · Đã lưu":""),p.id)));
+    office("route").replaceChildren(...data.providers.map(p=>new Option(p.label+(p.id===data.active?quizText(" · Đã chọn"):p.saved?quizText(" · Đã lưu"):""),p.id)));
     office("route").value=preferred || data.active || data.providers[0].id;
     profile();
     office("enabled").checked=data.enabled;
     office("enabled").disabled=!live;
-    office("enable-note").textContent=live?"Các yêu cầu sẽ dùng "+live.label+" · "+live.model+". Phí API tính theo tài khoản của bạn.":"Hãy chọn một cấu hình ở mục Nhà cung cấp trước.";
+    office("enable-note").textContent=live?quizText("Các yêu cầu sẽ dùng ")+live.label+" · "+live.model+quizText(". Phí API tính theo tài khoản của bạn."):quizText("Hãy chọn một cấu hình ở mục Nhà cung cấp trước.");
     office("chat").checked=data.chat;
     for(const [id,value,fallback] of [["personal",data.perUser,5],["total",data.total,50]]) {
       const field=office(id), free=office(id+"-free");
@@ -137,14 +137,14 @@ const QuizOffice = (() => {
     office("retry").hidden=true;
     office("content").inert=true;
     const testing=action==="adminTest";
-    if(testing) testResult("Đang thử "+payload.model+"…");
-    status(testing?"":action==="adminRead"?"Đang tải…":action==="adminModels"?"Đang lấy danh sách…":"Đang lưu…");
+    if(testing) testResult(quizText("Đang thử ")+payload.model+"…");
+    status(testing?"":action==="adminRead"?quizText("Đang tải…"):action==="adminModels"?quizText("Đang lấy danh sách…"):quizText("Đang lưu…"));
     try {
       const result=await QuizCloud.adminAction(action,{revision:settings?.revision,...payload});
       if (n!==generation) return;
       if(testing) {
         if(!result.ok) throw new Error(message("upstream"));
-        testResult("Đã nhận phản hồi từ "+payload.model+". Cấu hình chung vẫn giữ nguyên.");
+        testResult(quizText("Đã nhận phản hồi từ ")+payload.model+quizText(". Cấu hình chung vẫn giữ nguyên."));
       } else if (action==="adminModels") {
         picker(result.models);
         status("");
@@ -153,15 +153,15 @@ const QuizOffice = (() => {
       } else {
         draw(result.overview || result,preferred);
         if(action==="adminRead") status("");
-        else if(payload.change==="remove") status("Đã xóa khóa và cấu hình.");
+        else if(payload.change==="remove") status(quizText("Đã xóa khóa và cấu hình."));
         else if(payload.change==="profile") {
-          const saved=payload.key?"Đã lưu khóa "+selected().label+".":"Đã lưu cấu hình và giữ nguyên khóa.";
-          status(saved+(settings.active!==preferred?" Cấu hình này chưa được chọn.":settings.enabled?" AI chung đang dùng cấu hình này.":" Vào Cài đặt để bật AI chung."));
-        } else status("Đã lưu thay đổi.");
+          const saved=payload.key?quizText("Đã lưu khóa ")+selected().label+".":quizText("Đã lưu cấu hình và giữ nguyên khóa.");
+          status(saved+(settings.active!==preferred?quizText(" Cấu hình này chưa được chọn."):settings.enabled?quizText(" AI chung đang dùng cấu hình này."):quizText(" Vào Cài đặt để bật AI chung.")));
+        } else status(quizText("Đã lưu thay đổi."));
       }
     } catch(error) {
       if (n!==generation) return;
-      const reason=error.status?message(error.status):Object.values(messages).includes(error.message)?error.message:message();
+      const reason=error.status?message(error.status):Object.values(messages).some(value=>quizText(value)===error.message)?error.message:message();
       if(testing) testResult(reason,true);
       else status(reason,true);
       office("retry").hidden=action!=="adminRead" && error.status!==409;
@@ -229,7 +229,7 @@ const QuizOffice = (() => {
       if(!office("provider").reportValidity()) return false;
       const id=office("model").value.trim();
       if(!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id) || /^(?:sk-|AIza)/i.test(id)) {
-        testResult("Hãy nhập mã mô hình, không nhập khóa API hay đường dẫn.",true);
+        testResult(quizText("Hãy nhập mã mô hình, không nhập khóa API hay đường dẫn."),true);
         return false;
       }
       return true;
@@ -237,36 +237,36 @@ const QuizOffice = (() => {
     office("test").onclick=()=>{
       if(pending || !validSelection()) return;
       const p=selected(),model=office("model").value.trim();
-      const caution=listed && !listed.has(model)?"Mã này không có trong danh sách vừa tải. ":"";
-      if(confirm(caution+"Gửi một câu toán mẫu đến "+p.label+" với "+model+"? Tính 1 lượt, có thể phát sinh phí. Không lưu thay đổi."))
+      const caution=listed && !listed.has(model)?quizText("Mã này không có trong danh sách vừa tải. "):"";
+      if(confirm(caution+quizText("Gửi một câu toán mẫu đến ")+p.label+quizText(" với ")+model+quizText("? Tính 1 lượt, có thể phát sinh phí. Không lưu thay đổi.")))
         work("adminTest",{...credentials(),model});
     };
     office("list").onclick=()=>{
       const p=selected();
       if(!office("key").reportValidity())return;
-      if(confirm("Dùng khóa của "+p.label+" để lấy danh sách mô hình từ "+p.base+"?"))work("adminModels",credentials());
+      if(confirm(quizText("Dùng khóa của ")+p.label+quizText(" để lấy danh sách mô hình từ ")+p.base+"?"))work("adminModels",credentials());
     };
     office("provider").onsubmit=e=>{
       e.preventDefault();
       if(!validSelection())return;
       const p=selected(),activate=office("active").checked;
       if ((activate&&settings.enabled || p.saved&&office("key").value) &&
-        !confirm("Lưu "+office("model").value.trim()+" cho "+p.label+"? Thay đổi áp dụng ngay nếu cấu hình đang được dùng."))return;
+        !confirm(quizText("Lưu ")+office("model").value.trim()+quizText(" cho ")+p.label+quizText("? Thay đổi áp dụng ngay nếu cấu hình đang được dùng.")))return;
       work("adminSave",{change:"profile",...credentials(),model:office("model").value.trim(),activate},p.id);
     };
     office("delete").onclick=()=>{
       const p=selected();
-      if(confirm("Xóa khóa của "+p.label+"?"+(settings.active===p.id?" AI dùng chung sẽ tắt.":"")))work("adminSave",{change:"remove",provider:p.id},p.id);
+      if(confirm(quizText("Xóa khóa của ")+p.label+"?"+(settings.active===p.id?quizText(" AI dùng chung sẽ tắt."):"")))work("adminSave",{change:"remove",provider:p.id},p.id);
     };
     office("settings").onsubmit=e=>{
       e.preventDefault();
       const enabled=office("enabled").checked;
       const limit=id=>office(id+"-free").checked?0:office(id).valueAsNumber;
       const perUser=limit("personal"),total=limit("total");
-      if(total && perUser>total)return status("Số lượt mỗi người phải nhỏ hơn hoặc bằng tổng lượt toàn web.",true);
+      if(total && perUser>total)return status(quizText("Số lượt mỗi người phải nhỏ hơn hoặc bằng tổng lượt toàn web."),true);
       if(enabled && (!settings.enabled || total!==settings.total || perUser!==settings.perUser || office("tokens").valueAsNumber>settings.maxTokens)) {
-        const show=n=>n?n+" lượt/ngày":"không giới hạn";
-        if(!confirm("Mỗi người "+show(perUser)+". Toàn web "+show(total)+". Nhà cung cấp có thể tính phí. Lưu thay đổi?"))return;
+        const show=n=>n?n+quizText(" lượt/ngày"):quizText("không giới hạn");
+        if(!confirm(quizText("Mỗi người ")+show(perUser)+quizText(". Toàn web ")+show(total)+quizText(". Nhà cung cấp có thể tính phí. Lưu thay đổi?")))return;
       }
       work("adminSave",{change:"settings",enabled,perUser,total,chat:office("chat").checked,
         maxTokens:office("tokens").valueAsNumber,notice:office("announcement").value.trim()});

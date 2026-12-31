@@ -393,6 +393,13 @@ async function run() {
     await desktop.click("#sync-send");
     await desktop.waitForSelector("html[data-cloud]",{state:"attached"});
     await desktop.click("#sync-close");
+    await desktop.click("#language-switch");
+    assert.match(await desktop.innerText("#sync-banner"),/Account library/);
+    assert.equal(await desktop.textContent("#sync-open"),"Account and sync");
+    assert.match(await desktop.textContent('#quiz-menu [data-action="share"]'),/Privacy and link/);
+    assert.deepEqual(await digest(desktop),originalHash);
+    await desktop.click("#language-switch");
+    assert.match(await desktop.innerText("#sync-banner"),/Thư viện tài khoản/);
     const size=Math.max(...Array.from(records,([k,v])=>k.endsWith("/library")?v.bytes.length:0));
     assert.ok(size>4500000);
     await enter(phone,"Alice");

@@ -71,7 +71,7 @@ const Appearance = (() => {
     try {
       localStorage.setItem(key, value);
     } catch {
-      showToast("Không thể lưu giao diện trên trình duyệt này.", "warning");
+      showToast(quizText("Không thể lưu giao diện trên trình duyệt này."), "warning");
     }
   }
 
@@ -245,8 +245,12 @@ const Appearance = (() => {
     for (const [name, hex] of swatches) {
       const button = document.createElement("button");
       button.type = "button";
-      button.title = name;
-      button.setAttribute("aria-label", name);
+      const label=()=>{
+        button.title = quizText(name);
+        button.setAttribute("aria-label", button.title);
+      };
+      label();
+      document.addEventListener("quiz-language",label);
       button.value = hex;
       button.style.setProperty("--swatch", hex);
       button.addEventListener("click", () => change({ accent: hex }));

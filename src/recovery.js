@@ -40,7 +40,7 @@ const QuizRecovery = (() => {
     } catch {
       // Không khôi phục đáp án cũ khi bản mới vượt hạn mức.
       remove();
-      if (!warned) showToast("Không thể lưu tạm trong thẻ này. Hãy lưu đề hoặc nộp bài trước khi tải lại trang.", "warning");
+      if (!warned) showToast(quizText("Không thể lưu tạm trong thẻ này. Hãy lưu đề hoặc nộp bài trước khi tải lại trang."), "warning");
       warned = true;
     }
   }
@@ -152,7 +152,7 @@ const QuizRecovery = (() => {
       runnerChanged();
     }
     if (AppState.session.isSubmitted) remove();
-    else showToast("Đã khôi phục bài làm trong thẻ này.", "info");
+    else showToast(quizText("Đã khôi phục bài làm trong thẻ này."), "info");
   }
 
   function editorChanged() {
@@ -177,7 +177,7 @@ const QuizRecovery = (() => {
     const raw = byId("smart-text-input").value;
     const manual = document.querySelector('[data-tab="tab-manual-builder"]').classList.contains("active");
     const keepCards = manual || manualTextSnapshot === raw;
-    if (!raw && !manualQuestionsList.length && !values[0] && values[1] === "Chung" && values[2] === "15" && !values[3]) return;
+    if (!raw && !manualQuestionsList.length && !values[0] && (!values[1] || values[1] === "Chung") && values[2] === "15" && !values[3]) return;
     return { type: "create", values, manual, raw: keepCards ? null : raw,
       questions: keepCards ? mapPictures({ questions: manualQuestionsList }, false).questions : [],
       pictures: keepCards ? [] : [...pdfImageRegistry], structured: wordParagraphDraft };
@@ -221,8 +221,8 @@ const QuizRecovery = (() => {
     const prefix = current ? "edit-quiz-" : "input-quiz-";
     fields.forEach((name, i) => { byId(prefix + name).value = values[i]; });
     editorChanged();
-    if (editing && !current) showToast("Thư viện đã thay đổi. Bản nháp được mở thành đề mới để giữ nguyên đề gốc.", "warning");
-    else showToast("Đã khôi phục bản nháp trong thẻ này.", "info");
+    if (editing && !current) showToast(quizText("Thư viện đã thay đổi. Bản nháp được mở thành đề mới để giữ nguyên đề gốc."), "warning");
+    else showToast(quizText("Đã khôi phục bản nháp trong thẻ này."), "info");
   }
 
   function restore() {
@@ -238,7 +238,7 @@ const QuizRecovery = (() => {
       else check(false);
     } catch {
       remove();
-      showToast("Không thể khôi phục phiên trước. Hãy kiểm tra lại đề trong thư viện.", "warning");
+      showToast(quizText("Không thể khôi phục phiên trước. Hãy kiểm tra lại đề trong thư viện."), "warning");
     }
   }
 

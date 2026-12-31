@@ -7,7 +7,7 @@ function downloadQuizJson(data, name) {
 }
 
 function exportAllQuizzes() {
-  if (!QuizCloud.active && !quizCollection.items) return showToast("Chưa đọc được thư viện để sao lưu.", "warning");
+  if (!QuizCloud.active && !quizCollection.items) return showToast(quizText("Chưa đọc được thư viện để sao lưu."), "warning");
   downloadQuizJson(AppState.quizzes, "PDC Quiz Backup " + new Date().toISOString().slice(0, 10) + ".json");
 }
 
@@ -199,12 +199,12 @@ async function createQuizDocx(questions) {
 async function exportQuizToDocx(quiz) {
   if (!checkQuizForOutput(quiz)) return;
   if (typeof JSZip === "undefined") {
-    showToast("Thư viện JSZip chưa sẵn sàng!", "danger");
+    showToast(quizText("Chưa thể tạo tệp Word. Hãy tải lại trang."), "danger");
     return;
   }
 
   try {
-    showToast("Đang tạo tệp Word (.docx)...", "info");
+    showToast(quizText("Đang tạo tệp Word…"), "info");
     const docx = await createQuizDocx(quiz.questions);
 
     let bodyXml = '';
@@ -287,18 +287,18 @@ async function exportQuizToDocx(quiz) {
 
     const filename = `${(quiz.title || "De_Thi").replace(/[^\w\s-]/gi, '_')}.docx`;
     downloadBlob(blob, filename);
-    if (docx.skipped) showToast(`Đã xuất Word. Có ${docx.skipped} ảnh không thể nhúng.`, "warning");
-    else showToast("Đã xuất tệp Word.", "success");
+    if (docx.skipped) showToast(quizFormat("Đã xuất Word nhưng không nhúng được {0} ảnh.",docx.skipped), "warning");
+    else showToast(quizText("Đã xuất tệp Word."), "success");
   } catch (err) {
     console.error("Lỗi xuất Word:", err);
-    showToast("Không tạo được tệp Word. Hãy tải lại trang rồi thử xuất đề lần nữa.", "danger");
+    showToast(quizText("Không tạo được tệp Word. Hãy tải lại trang rồi thử xuất đề lần nữa."), "danger");
   }
 }
 
 function exportQuizDocxById(quizId) {
   const quiz = AppState.quizzes.find(q => q.id === quizId);
   if (!quiz) {
-    showToast("Không tìm thấy đề thi!", "danger");
+    showToast(quizText("Không tìm thấy đề."), "danger");
     return;
   }
   exportQuizToDocx(quiz);
@@ -306,12 +306,12 @@ function exportQuizDocxById(quizId) {
 
 function exportCurrentResultDocx() {
   if (!AppState.session || !AppState.session.questions || AppState.session.questions.length === 0) {
-    showToast("Không có kết quả bài thi hiện tại để xuất!", "warning");
+    showToast(quizText("Chưa có kết quả để xuất."), "warning");
     return;
   }
   const currentQuiz = {
     id: AppState.session.quizId || "KQ",
-    title: AppState.session.quizTitle || "Bảng Điểm & Đề Thi",
+    title: AppState.session.quizTitle || "Kết quả và đề thi",
     category: AppState.session.category || "Tổng hợp",
     timeLimit: Math.ceil(AppState.session.timeSpent / 60) || 15,
     questions: AppState.session.questions
@@ -324,14 +324,14 @@ function exportCurrentResultDocx() {
 function openMultiCodeModal(quizId) {
   const quiz = AppState.quizzes.find(q => q.id === quizId);
   if (!quiz) {
-    showToast("Không tìm thấy đề thi!", "danger");
+    showToast(quizText("Không tìm thấy đề."), "danger");
     return;
   }
   if (!checkQuizForOutput(quiz)) return;
   AppState.activeMultiCodeQuiz = quiz;
   const titleEl = document.getElementById("multi-code-modal-title");
   if (titleEl) {
-    titleEl.textContent = `Trộn Đề Thi: ${quiz.title}`;
+    titleEl.textContent = quizFormat("Trộn đề: {0}",quiz.title);
   }
   updateMultiCodePreviewBadges();
   const modal = document.getElementById("modal-multi-code");
@@ -359,7 +359,7 @@ function updateMultiCodePreviewBadges() {
   if (!badgeContainer) return;
   const settings = readMultiCodeSettings();
   if (!settings) {
-    badgeContainer.textContent = "Mã đề bắt đầu phải là số nguyên từ 1 đến 999.";
+    badgeContainer.textContent = quizText("Mã đề bắt đầu phải là số nguyên từ 1 đến 999.");
     return;
   }
   const { count, startCode } = settings;
@@ -367,7 +367,7 @@ function updateMultiCodePreviewBadges() {
   let html = "";
   for (let i = 0; i < count; i++) {
     const code = startCode + i;
-    html += `<span class="multicode-variant-tag">Mã ${code}</span>`;
+    html += `<span class="multicode-variant-tag">${quizText("Mã ")}${code}</span>`;
   }
   badgeContainer.innerHTML = html;
 }
@@ -417,7 +417,7 @@ function generateMultiCodeVariants(quiz, count, startCode, shuffleQ, shuffleOpts
 async function saveMultiCodeToLibrary() {
   const quiz = AppState.activeMultiCodeQuiz;
   if (!quiz || !quiz.questions || quiz.questions.length === 0) {
-    showToast("Không có câu hỏi để tạo mã đề!", "warning");
+    showToast(quizText("Thêm câu hỏi trước khi tạo mã đề."), "warning");
     return;
   }
 
@@ -440,17 +440,17 @@ async function saveMultiCodeToLibrary() {
   if (!await saveQuizzes([...newQuizzes, ...AppState.quizzes], newQuizzes)) return;
   renderDashboard();
   closeMultiCodeModal();
-  showToast(`Đã tạo và lưu thành công ${count} mã đề thi vào Thư viện!`, "success");
+  showToast(quizFormat("Đã lưu {0} mã đề vào thư viện.",count), "success");
 }
 
 async function exportMultiCodeDocx() {
   if (typeof JSZip === "undefined") {
-    showToast("Thư viện JSZip chưa sẵn sàng!", "danger");
+    showToast(quizText("Chưa thể tạo tệp Word. Hãy tải lại trang."), "danger");
     return;
   }
   const quiz = AppState.activeMultiCodeQuiz;
   if (!quiz || !quiz.questions || quiz.questions.length === 0) {
-    showToast("Không có câu hỏi để tạo mã đề!", "warning");
+    showToast(quizText("Thêm câu hỏi trước khi tạo mã đề."), "warning");
     return;
   }
 
@@ -459,7 +459,7 @@ async function exportMultiCodeDocx() {
   const { count, startCode, shuffleQ, shuffleOpts } = settings;
 
   try {
-    showToast(`Đang tạo tệp Word gồm ${count} mã đề & ma trận đáp án...`, "info");
+    showToast(quizFormat("Đang tạo tệp Word gồm {0} mã đề và bảng đáp án…",count), "info");
     const variants = generateMultiCodeVariants(quiz, count, startCode, shuffleQ, shuffleOpts);
 
     const docx = await createQuizDocx(quiz.questions);
@@ -576,11 +576,11 @@ async function exportMultiCodeDocx() {
     const safeTitle = (quiz.title || "Bo_Ma_De").replace(/[^\w\s-]/gi, '_');
     const filename = `${safeTitle}_Cac_Ma_De_${startCode}_den_${startCode + count - 1}.docx`;
     downloadBlob(blob, filename);
-    if (docx.skipped) showToast(`Đã xuất ${count} mã đề. Có ${docx.skipped} ảnh không thể nhúng.`, "warning");
-    else showToast(`Đã xuất bộ ${count} mã đề kèm ma trận đáp án Word thành công!`, "success");
+    if (docx.skipped) showToast(quizFormat("Đã xuất {0} mã đề nhưng không nhúng được {1} ảnh.",count,docx.skipped), "warning");
+    else showToast(quizFormat("Đã xuất {0} mã đề và bảng đáp án ra Word.",count), "success");
     closeMultiCodeModal();
   } catch (err) {
     console.error("Lỗi xuất Word nhiều mã đề:", err);
-    showToast("Không tạo được tệp Word. Hãy tải lại trang rồi thử xuất đề lần nữa.", "danger");
+    showToast(quizText("Không tạo được tệp Word. Hãy tải lại trang rồi thử xuất đề lần nữa."), "danger");
   }
 }

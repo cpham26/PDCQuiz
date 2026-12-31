@@ -58,7 +58,7 @@ async function compressQuizForShare(quiz) {
 }
 
 async function decompressQuizFromShare(payload) {
-  if (!payload) throw new Error("Mã đề thi chia sẻ không hợp lệ hoặc đã bị cắt ngắn.");
+  if (!payload) throw new Error(quizText("Mã đề thi chia sẻ không hợp lệ hoặc đã bị cắt ngắn."));
 
   let jsonStr = "";
   if (payload.startsWith("z.")) {
@@ -102,7 +102,7 @@ async function openShareQuizModal(quizId, event) {
   }
   const quiz = AppState.quizzes.find(q => String(q.id) === String(quizId));
   if (!quiz) {
-    showToast("Không tìm thấy bộ đề thi!", "warning");
+    showToast(quizText("Không tìm thấy đề."), "warning");
     return;
   }
   if (!checkQuizForOutput(quiz)) return;
@@ -126,7 +126,7 @@ async function openShareQuizModal(quizId, event) {
   if (countEl) countEl.textContent = (quiz.questions || []).length;
   if (durEl) durEl.textContent = quiz.timeLimit || 15;
   if (statusText) statusText.style.display = "none";
-  if (urlInput) urlInput.value = "Đang tạo liên kết chia sẻ...";
+  if (urlInput) urlInput.value = quizText("Đang tạo liên kết…");
 
   modal.classList.add("open");
 
@@ -150,12 +150,12 @@ async function openShareQuizModal(quizId, event) {
 
     if (sizeBadge) {
       const kb = (currentShareUrl.length / 1024).toFixed(1);
-      sizeBadge.textContent = `Độ dài URL: ${currentShareUrl.length} ký tự (~${kb} KB)`;
+      sizeBadge.textContent = quizFormat("Liên kết dài {0} ký tự (khoảng {1} KB)",currentShareUrl.length,kb);
     }
   } catch (err) {
     console.error("Lỗi tạo link chia sẻ:", err);
-    showToast("Không thể tạo liên kết chia sẻ cho bộ đề này.", "danger");
-    if (urlInput) urlInput.value = "Lỗi khi tạo liên kết.";
+    showToast(quizText("Không thể tạo liên kết chia sẻ cho bộ đề này."), "danger");
+    if (urlInput) urlInput.value = quizText("Lỗi khi tạo liên kết.");
   }
 }
 
@@ -170,7 +170,7 @@ async function copyShareUrlToClipboard() {
   if (!currentShareUrl) return;
   try {
     await navigator.clipboard.writeText(currentShareUrl);
-    showToast("Đã sao chép liên kết chia sẻ vào bộ nhớ đệm!", "success");
+    showToast(quizText("Đã sao chép liên kết."), "success");
     const statusText = document.getElementById("share-copy-status-text");
     if (statusText) {
       statusText.style.display = "inline";
@@ -182,9 +182,9 @@ async function copyShareUrlToClipboard() {
       input.focus();
       input.select();
       if (document.execCommand("copy")) {
-        showToast("Đã sao chép liên kết vào bộ nhớ tạm!", "success");
+        showToast(quizText("Đã sao chép liên kết."), "success");
       } else {
-        showToast("Hãy sao chép đường dẫn đang được chọn.", "warning");
+        showToast(quizText("Hãy sao chép đường dẫn đang được chọn."), "warning");
       }
     }
   }
@@ -196,7 +196,7 @@ async function triggerNativeShare() {
     try {
       await navigator.share({
         title: currentShareQuiz.title + " - PDC Quiz",
-        text: `Mời bạn làm thử đề thi "${currentShareQuiz.title}" (${(currentShareQuiz.questions || []).length} câu - ${currentShareQuiz.timeLimit || 15} phút):`,
+        text: quizFormat("Mời bạn làm thử đề “{0}” ({1} câu, {2} phút).",currentShareQuiz.title,(currentShareQuiz.questions || []).length,currentShareQuiz.timeLimit || 15),
         url: currentShareUrl
       });
     } catch (err) {
@@ -232,27 +232,27 @@ async function checkSharedQuizFromUrl() {
     const previewList = document.getElementById("received-modal-preview-list");
 
     if (titleEl) titleEl.textContent = quiz.title;
-    if (descEl) descEl.textContent = quiz.description || "Bộ đề được chia sẻ qua liên kết trực tiếp.";
+    if (descEl) descEl.textContent = quiz.description || quizText("Bộ đề được chia sẻ qua liên kết trực tiếp.");
     if (catEl) catEl.textContent = quiz.category || "Chung";
-    if (countEl) countEl.textContent = `${(quiz.questions || []).length} câu`;
-    if (timeEl) timeEl.textContent = `${quiz.timeLimit || 15} phút`;
+    if (countEl) countEl.textContent = quizCount((quiz.questions || []).length);
+    if (timeEl) timeEl.textContent = (quiz.timeLimit || 15)+quizText(" phút");
 
     if (previewList) {
       const sample = (quiz.questions || []).slice(0, 3);
       previewList.innerHTML = sample.map((q, idx) => `
         <div style="background: var(--bg-card); padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); font-size: 0.825rem; line-height: 1.4;">
-          <strong style="color: var(--primary);">Câu ${idx + 1}:</strong> ${escapeHtml(q.text ? q.text.substring(0, 110) : "")}${q.text && q.text.length > 110 ? "..." : ""}
+          <strong style="color: var(--primary);">${quizText("Câu ")}${idx + 1}:</strong> ${escapeHtml(q.text ? q.text.substring(0, 110) : "")}${q.text && q.text.length > 110 ? "..." : ""}
         </div>
       `).join("");
       if ((quiz.questions || []).length > 3) {
-        previewList.innerHTML += `<div style="text-align: center; font-size: 0.78rem; color: var(--text-muted); font-style: italic; margin-top: 2px;">... và còn ${(quiz.questions || []).length - 3} câu hỏi khác</div>`;
+        previewList.innerHTML += `<div style="text-align: center; font-size: 0.78rem; color: var(--text-muted); font-style: italic; margin-top: 2px;">${quizFormat("… và {0} câu khác",(quiz.questions || []).length - 3)}</div>`;
       }
     }
 
     modal.classList.add("open");
   } catch (err) {
     console.error("Lỗi đọc đề thi từ liên kết:", err);
-    showToast("Không thể tải đề thi từ liên kết chia sẻ. Đường dẫn có thể đã bị thiếu ký tự!", "danger");
+    showToast(quizText("Không mở được đề. Hãy kiểm tra xem liên kết có đầy đủ không."), "danger");
   }
 }
 
@@ -272,9 +272,9 @@ async function saveReceivedQuizToLibrary() {
   if (!existing) {
     if (!await saveQuizzes([quiz, ...AppState.quizzes], quiz)) return;
     renderDashboard();
-    showToast(`Đã thêm bộ đề "${quiz.title}" vào thư viện.`, "success");
+    showToast(quizFormat("Đã thêm “{0}” vào thư viện.",quiz.title), "success");
   } else {
-    showToast(`Bộ đề "${quiz.title}" đã có sẵn trong thư viện.`, "info");
+    showToast(quizFormat("“{0}” đã có trong thư viện.",quiz.title), "info");
   }
   receivedSharedQuiz = null;
   history.replaceState(null, "", window.location.pathname + window.location.search);

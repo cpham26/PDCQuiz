@@ -7,7 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 // Only the application scripts run here. All storage, quizzes and clocks are synthetic.
-const scripts = ["core", "platform", "runner", "results"].map(name => {
+const scripts = ["locale", "core", "platform", "runner", "results"].map(name => {
   const filename = path.join(__dirname, "..", "src", name + ".js");
   return new vm.Script(fs.readFileSync(filename, "utf8"), { filename });
 });

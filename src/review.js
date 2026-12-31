@@ -22,7 +22,7 @@ async function openAiTutorForWrongQuestions() {
     .filter(item => item.userPick !== undefined && item.userPick !== item.q.correctIndex);
 
   if (wrongItems.length === 0) {
-    showToast("Không có câu trả lời sai để phân tích.", "info");
+    showToast(quizText("Không có câu trả lời sai để phân tích."), "info");
     return;
   }
 
@@ -31,13 +31,13 @@ async function openAiTutorForWrongQuestions() {
   modal.classList.add("open");
   const route = aiRoute("tutor");
   if (modelBadge) modelBadge.textContent = route.config.revision
-    ? route.config.label + " · " + route.config.model : "Lời giải có sẵn";
+    ? route.config.label + " · " + route.config.model : quizText("Lời giải có sẵn");
 
   modalBody.innerHTML = `
     <div style="text-align: center; padding: 2.5rem 1rem;">
       <div style="font-size: 2.2rem; margin-bottom: 0.75rem; animation: pulse 1s infinite;">✦</div>
-      <div style="font-weight: 700; color: var(--primary); font-size: 1.1rem;">Gia Sư AI đang phân tích chi tiết ${wrongItems.length} câu bạn làm sai...</div>
-      <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">Đang tìm nguyên nhân bạn chọn nhầm, phân tích bẫy nhận thức và mẹo ghi nhớ.</div>
+      <div style="font-weight: 700; color: var(--primary); font-size: 1.1rem;">${quizFormat("AI đang phân tích câu sai ({0})…",wrongItems.length)}</div>
+      <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">${quizText("AI sẽ giải thích đáp án và gợi ý cách ôn tập.")}</div>
     </div>
   `;
 
@@ -48,8 +48,8 @@ async function openAiTutorForWrongQuestions() {
     try {
       const questionsPrompt = wrongItems.map((item, i) => {
         const q = item.q;
-        const userChoiceLetter = item.userPick !== undefined ? String.fromCharCode(65 + item.userPick) : "Chưa chọn";
-        const userChoiceText = item.userPick !== undefined ? q.options[item.userPick] : "Bỏ qua";
+        const userChoiceLetter = item.userPick !== undefined ? String.fromCharCode(65 + item.userPick) : quizText("Chưa chọn");
+        const userChoiceText = item.userPick !== undefined ? q.options[item.userPick] : quizText("Bỏ qua");
         const correctLetter = String.fromCharCode(65 + q.correctIndex);
         const correctText = q.options[q.correctIndex];
         return `[CÂU ${i + 1}] (Gốc Câu ${item.idx + 1}): ${q.text}
@@ -76,8 +76,8 @@ ${questionsPrompt}`;
     } catch (err) {
       if (!current()) return;
       if (err.cancelled) return closeTutor();
-      if (modelBadge) modelBadge.textContent = "Lời giải có sẵn";
-      showToast(aiFeedback(err, "Không kết nối được với AI. Đang dùng lời giải có sẵn."), "info");
+      if (modelBadge) modelBadge.textContent = quizText("Lời giải có sẵn");
+      showToast(aiFeedback(err, quizText("Không kết nối được với AI. Đang dùng lời giải có sẵn.")), "info");
     } finally {
       if (tutorRequest === controller) tutorRequest = null;
     }
@@ -94,32 +94,32 @@ function renderAiTutorAnalysis(wrongItems, aiText) {
 
   modalBody.innerHTML = wrongItems.map((item, i) => {
     const q = item.q;
-    const userLetter = item.userPick !== undefined ? String.fromCharCode(65 + item.userPick) : "Chưa chọn";
-    const userPickText = item.userPick !== undefined ? q.options[item.userPick] : "Bỏ qua";
+    const userLetter = item.userPick !== undefined ? String.fromCharCode(65 + item.userPick) : quizText("Chưa chọn");
+    const userPickText = item.userPick !== undefined ? q.options[item.userPick] : quizText("Bỏ qua");
     const correctLetter = String.fromCharCode(65 + q.correctIndex);
     const correctPickText = q.options[q.correctIndex];
-    const explanationText = sections[i] ? sections[i].trim() : (q.explanation || "Hãy xem lại lý thuyết nền tảng của câu hỏi này.");
+    const explanationText = sections[i] ? sections[i].trim() : (q.explanation || quizText("Hãy xem lại lý thuyết nền tảng của câu hỏi này."));
 
     return `
       <div class="review-item review-wrong" style="border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 1.25rem; background: var(--bg-surface); box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-          <strong style="color: var(--danger); font-size: 1rem;">Câu hỏi ${item.idx + 1}</strong>
-          <span class="badge badge-danger">Làm sai</span>
+          <strong style="color: var(--danger); font-size: 1rem;">${quizText("Câu hỏi ")}${item.idx + 1}</strong>
+          <span class="badge badge-danger">${quizText("Làm sai")}</span>
         </div>
         <h4 style="font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 0.85rem;">
           ${escapeHtml(q.text)}
         </h4>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.6rem; margin-bottom: 0.85rem;">
           <div style="background: var(--danger-light); border: 1px solid var(--danger); padding: 0.5rem 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem; color: var(--danger);">
-            <strong>Lựa chọn của bạn:</strong> ${userLetter}. ${escapeHtml(userPickText)} ✖
+            <strong>${quizText("Lựa chọn của bạn:")}</strong> ${userLetter}. ${escapeHtml(userPickText)} ✖
           </div>
           <div style="background: var(--success-light); border: 1px solid var(--success); padding: 0.5rem 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem; color: var(--success);">
-            <strong>Đáp án chuẩn:</strong> ${correctLetter}. ${escapeHtml(correctPickText)} ✔
+            <strong>${quizText("Đáp án đúng:")}</strong> ${correctLetter}. ${escapeHtml(correctPickText)} ✔
           </div>
         </div>
         <div style="background: var(--primary-light); border-left: 3px solid var(--primary); padding: 0.85rem 1rem; border-radius: var(--radius-md); font-size: 0.875rem; line-height: 1.5;">
           <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.4rem;">
-            Phân tích chuyên sâu của AI
+            ${quizText("AI giải thích")}
           </div>
           <div style="white-space: pre-line; color: var(--text-main);">${escapeHtml(explanationText)}</div>
         </div>
@@ -134,39 +134,39 @@ function renderAiTutorLocalAnalysis(wrongItems) {
 
   modalBody.innerHTML = `
     <div style="background: var(--primary-light); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
-      <span>Đang hiển thị lời giải có sẵn. ${sharedAiConfig() ? "" : aiUnavailableMessage()}</span>
+      <span>${quizText("Đang hiển thị lời giải có sẵn.")} ${sharedAiConfig() ? "" : aiUnavailableMessage()}</span>
     </div>
   ` + wrongItems.map(item => {
     const q = item.q;
-    const userLetter = item.userPick !== undefined ? String.fromCharCode(65 + item.userPick) : "Chưa chọn";
-    const userPickText = item.userPick !== undefined ? q.options[item.userPick] : "Bỏ qua";
+    const userLetter = item.userPick !== undefined ? String.fromCharCode(65 + item.userPick) : quizText("Chưa chọn");
+    const userPickText = item.userPick !== undefined ? q.options[item.userPick] : quizText("Bỏ qua");
     const correctLetter = String.fromCharCode(65 + q.correctIndex);
     const correctPickText = q.options[q.correctIndex];
 
     return `
       <div class="review-item review-wrong" style="border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 1.25rem; background: var(--bg-surface); box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-          <strong style="color: var(--danger); font-size: 1rem;">Câu hỏi ${item.idx + 1}</strong>
-          <span class="badge badge-danger">Làm sai</span>
+          <strong style="color: var(--danger); font-size: 1rem;">${quizText("Câu hỏi ")}${item.idx + 1}</strong>
+          <span class="badge badge-danger">${quizText("Làm sai")}</span>
         </div>
         <h4 style="font-size: 1rem; font-weight: 600; line-height: 1.5; margin-bottom: 0.85rem;">
           ${escapeHtml(q.text)}
         </h4>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.6rem; margin-bottom: 0.85rem;">
           <div style="background: var(--danger-light); border: 1px solid var(--danger); padding: 0.5rem 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem; color: var(--danger);">
-            <strong>Lựa chọn của bạn:</strong> ${userLetter}. ${escapeHtml(userPickText)} ✖
+            <strong>${quizText("Lựa chọn của bạn:")}</strong> ${userLetter}. ${escapeHtml(userPickText)} ✖
           </div>
           <div style="background: var(--success-light); border: 1px solid var(--success); padding: 0.5rem 0.75rem; border-radius: var(--radius-md); font-size: 0.85rem; color: var(--success);">
-            <strong>Đáp án đúng:</strong> ${correctLetter}. ${escapeHtml(correctPickText)} ✔
+            <strong>${quizText("Đáp án đúng:")}</strong> ${correctLetter}. ${escapeHtml(correctPickText)} ✔
           </div>
         </div>
         ${q.explanation ? `
           <div style="background: var(--bg-muted); border-left: 3px solid var(--primary); padding: 0.85rem 1rem; border-radius: var(--radius-md); font-size: 0.875rem; line-height: 1.5;">
-            <strong style="color: var(--primary);">Giải thích chi tiết:</strong> ${escapeHtml(q.explanation)}
+            <strong style="color: var(--primary);">${quizText("Giải thích chi tiết:")}</strong> ${escapeHtml(q.explanation)}
           </div>
         ` : `
           <div style="background: var(--bg-muted); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.85rem; color: var(--text-muted);">
-<em>Đề chưa có lời giải cho câu này.</em>
+<em>${quizText("Đề chưa có lời giải cho câu này.")}</em>
           </div>
         `}
       </div>
@@ -229,7 +229,7 @@ function changeMistakes(change) {
       if (document.querySelector("#modal-mistake-vault.open")) renderMistakeVaultModal();
       return true;
     } catch (error) {
-      showToast("Chưa lưu được sổ câu sai. " + storageReason(error), "warning");
+      showToast(quizText("Chưa lưu được sổ câu sai. ") + storageReason(error), "warning");
       return false;
     }
   });
@@ -289,15 +289,15 @@ function addMistakesToVault(wrongQuestions, sourceTitle = "") {
 
 async function removeMistakeFromVault(itemId) {
   if (!await changeMistakes(list => list.filter(item => item.id !== itemId))) return;
-  showToast("Đã gỡ câu hỏi khỏi sổ tay.", "info");
+  showToast(quizText("Đã gỡ câu hỏi khỏi sổ tay."), "info");
 }
 
 async function clearMistakeVault() {
   const current = getMistakeVault();
   if (current.length === 0) return;
-  if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ câu hỏi trong Sổ tay câu sai không?")) return;
+  if (!confirm(quizText("Bạn có chắc chắn muốn xóa toàn bộ câu hỏi trong Sổ tay câu sai không?"))) return;
   if (!await changeMistakes(() => [])) return;
-  showToast("Đã xóa các câu trong sổ tay.", "info");
+  showToast(quizText("Đã xóa các câu trong sổ tay."), "info");
 }
 
 function renderMistakeVaultModal() {
@@ -325,18 +325,18 @@ function renderMistakeVaultModal() {
       <div class="mistake-item-card">
         <div style="flex: 1;">
           <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 0.35rem; color: var(--text-main);">
-            Câu ${idx + 1}: ${escapeHtml(item.text)}
+            ${quizText("Câu")} ${idx + 1}: ${escapeHtml(item.text)}
           </div>
           <div style="font-size: 0.825rem; color: var(--success); font-weight: 600; margin-bottom: 0.25rem;">
-            ✓ Đáp án đúng: ${String.fromCharCode(65 + item.correctIndex)}. ${escapeHtml(item.options[item.correctIndex] || "")}
+            ✓ ${quizText("Đáp án đúng:")} ${String.fromCharCode(65 + item.correctIndex)}. ${escapeHtml(item.options[item.correctIndex] || "")}
           </div>
           ${item.explanation ? `<div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic; margin-top: 0.2rem;">${escapeHtml(item.explanation)}</div>` : ''}
           <div style="font-size: 0.725rem; color: var(--text-muted); margin-top: 0.4rem; display: flex; gap: 0.85rem; flex-wrap: wrap;">
-            <span>Đã làm sai: <strong style="color: var(--danger);">${item.wrongCount || 1}</strong> lần</span>
-            ${item.sourceQuizTitle ? `<span>Nguồn: <em>${escapeHtml(item.sourceQuizTitle)}</em></span>` : ''}
+            <span>${quizText("Số lần làm sai:")} <strong style="color: var(--danger);">${item.wrongCount || 1}</strong></span>
+            ${item.sourceQuizTitle ? `<span>${quizText("Nguồn:")} <em>${escapeHtml(item.sourceQuizTitle)}</em></span>` : ''}
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" data-item-id="${escapeHtml(item.id)}" onclick="removeMistakeFromVault(this.dataset.itemId)" title="Xóa câu này khỏi sổ tay (Đã thành thạo)" style="color: var(--danger); padding: 0.25rem 0.5rem; border-radius: var(--radius-sm);">
+        <button class="btn btn-ghost btn-sm" data-item-id="${escapeHtml(item.id)}" onclick="removeMistakeFromVault(this.dataset.itemId)" title="${quizText("Gỡ câu này khỏi sổ câu sai")}" style="color: var(--danger); padding: 0.25rem 0.5rem; border-radius: var(--radius-sm);">
           ✕
         </button>
       </div>
@@ -347,7 +347,7 @@ function renderMistakeVaultModal() {
 function startPracticeMistakeVault() {
   const list = getMistakeVault();
   if (list.length === 0) {
-    showToast("Chưa có câu sai.", "warning");
+    showToast(quizText("Chưa có câu sai."), "warning");
     return;
   }
   const error = validateQuizQuestions(list);
@@ -383,7 +383,7 @@ function toggleFocusMode() {
   document.body.classList.toggle("focus-mode");
   const isFocus = document.body.classList.contains("focus-mode");
   const focusText = document.getElementById("focus-mode-text");
-  if (focusText) focusText.textContent = isFocus ? "Thoát tập trung" : "Tập trung";
+  if (focusText) focusText.textContent = isFocus ? quizText("Thoát tập trung") : quizText("Tập trung");
   document.getElementById("btn-toggle-focus-mode")?.setAttribute("aria-pressed", String(isFocus));
 }
 
@@ -402,7 +402,7 @@ function renderMathInElementSafe(el) {
         errorCallback() {}, throwOnError: false
       });
     } catch (e) {
-      console.warn("Không hiển thị được công thức.");
+      console.warn(quizText("Không hiển thị được công thức."));
     }
   }
 }
@@ -411,7 +411,7 @@ function renderMathInElementSafe(el) {
 function printQuizById(quizId) {
   const quiz = AppState.quizzes.find(q => String(q.id) === String(quizId));
   if (!quiz) {
-    showToast("Không tìm thấy bộ đề thi để in!", "warning");
+    showToast(quizText("Không tìm thấy đề để in."), "warning");
     return;
   }
   printQuizPaper(quiz, true);
@@ -430,8 +430,8 @@ async function printQuizPaper(quiz, includeAnswers = true) {
   let questionsHtml = questions.map((q, idx) => {
     return `
       <div class="print-question-block">
-        <div class="print-question-title">Câu ${idx + 1}: ${escapeHtml(q.text)}</div>
-        ${getQuestionImages(q).map(src => `<img style="max-height: 8cm; max-width: 100%;" src="${escapeHtml(src)}" alt="Hình câu ${idx + 1}">`).join("")}
+        <div class="print-question-title">${quizText("Câu ")}${idx + 1}: ${escapeHtml(q.text)}</div>
+        ${getQuestionImages(q).map(src => `<img style="max-height: 8cm; max-width: 100%;" src="${escapeHtml(src)}" alt="${quizText("Hình câu ")}${idx + 1}">`).join("")}
         <div class="print-options-grid">
           ${q.options.map((opt, oIdx) => `
             <div><strong>${String.fromCharCode(65 + oIdx)}.</strong> ${escapeHtml(opt)}</div>
@@ -447,23 +447,23 @@ async function printQuizPaper(quiz, includeAnswers = true) {
     const cols = 5;
     for (let i = 0; i < questions.length; i += cols) {
       const chunk = questions.slice(i, i + cols);
-      const rowHeaders = chunk.map((_, cIdx) => `<th>Câu ${i + cIdx + 1}</th>`).join("");
+      const rowHeaders = chunk.map((_, cIdx) => `<th>${quizText("Câu ")}${i + cIdx + 1}</th>`).join("");
       const rowData = chunk.map(q => `<td><strong>${String.fromCharCode(65 + q.correctIndex)}</strong></td>`).join("");
       tableRows.push(`<tr>${rowHeaders}</tr><tr>${rowData}</tr>`);
     }
 
     answerKeyHtml = `
       <div class="print-page-break">
-        <h3 style="text-align: center; text-transform: uppercase; margin-bottom: 0.4rem; font-size: 13pt;">BẢNG ĐÁP ÁN & HƯỚNG DẪN GIẢI CHI TIẾT</h3>
-        <p style="text-align: center; font-size: 10pt; margin-bottom: 1rem; color: #555;">(Dành cho giáo viên / người chấm thi)</p>
+        <h3 style="text-align: center; text-transform: uppercase; margin-bottom: 0.4rem; font-size: 13pt;">${quizText("BẢNG ĐÁP ÁN & HƯỚNG DẪN GIẢI CHI TIẾT")}</h3>
+        <p style="text-align: center; font-size: 10pt; margin-bottom: 1rem; color: #555;">${quizText("(Dành cho giáo viên / người chấm thi)")}</p>
         <table class="print-answer-key-table">
           ${tableRows.join("")}
         </table>
         <div style="margin-top: 1.5rem;">
-          <h4 style="font-size: 11pt; margin-bottom: 0.5rem; text-decoration: underline;">Giải thích chi tiết:</h4>
+          <h4 style="font-size: 11pt; margin-bottom: 0.5rem; text-decoration: underline;">${quizText("Giải thích chi tiết:")}</h4>
             ${questions.map((q, idx) => !q.explanation ? "" : `
             <div style="font-size: 10pt; margin-bottom: 0.5rem;">
-              <strong>Câu ${idx + 1}:</strong> ${escapeHtml(q.explanation)}
+              <strong>${quizText("Câu ")}${idx + 1}:</strong> ${escapeHtml(q.explanation)}
             </div>
           `).join("")}
         </div>
@@ -474,20 +474,20 @@ async function printQuizPaper(quiz, includeAnswers = true) {
   printArea.innerHTML = `
     <div class="print-test-header">
       <div>
-        <div style="font-weight: bold; font-size: 11pt; text-transform: uppercase;">KỲ THI TRẮC NGHIỆM ĐÁNH GIÁ NĂNG LỰC</div>
-        <div style="font-size: 9.5pt;">Môn thi: <strong>${escapeHtml(cat)}</strong></div>
-        <div style="font-size: 9.5pt;">Thời gian làm bài: <strong>${escapeHtml(String(time))} phút</strong></div>
+        <div style="font-weight: bold; font-size: 11pt; text-transform: uppercase;">${quizText("KỲ THI TRẮC NGHIỆM ĐÁNH GIÁ NĂNG LỰC")}</div>
+        <div style="font-size: 9.5pt;">${quizText("Môn thi:")} <strong>${escapeHtml(cat)}</strong></div>
+        <div style="font-size: 9.5pt;">${quizText("Thời gian làm bài:")} <strong>${escapeHtml(String(time))}${quizText(" phút")}</strong></div>
       </div>
       <div style="text-align: right; font-size: 9.5pt; line-height: 1.6;">
-        <div>Họ và tên: ..............................................................</div>
-        <div>Số báo danh: ....................... Lớp: ...........................</div>
-        <div>Mã đề thi: <strong>${escapeHtml(quiz.id || "101")}</strong></div>
+        <div>${quizText("Họ và tên:")} ..............................................................</div>
+        <div>${quizText("Số báo danh:")} ....................... ${quizText("Lớp:")} ...........................</div>
+        <div>${quizText("Mã đề thi:")} <strong>${escapeHtml(quiz.id || "101")}</strong></div>
       </div>
     </div>
 
     <div style="text-align: center; margin-bottom: 1.5rem;">
       <h2 style="font-size: 14pt; margin: 0.35rem 0; text-transform: uppercase;">${escapeHtml(title)}</h2>
-      <div style="font-size: 9.5pt; font-style: italic;">(Đề thi gồm ${questions.length} câu hỏi trắc nghiệm)</div>
+      <div style="font-size: 9.5pt; font-style: italic;">(${quizCount(questions.length)})</div>
     </div>
 
     <div class="print-questions-list">
@@ -505,12 +505,12 @@ async function printQuizPaper(quiz, includeAnswers = true) {
 
 function printCurrentResult() {
   if (!AppState.session || !AppState.session.questions || AppState.session.questions.length === 0) {
-    showToast("Không có kết quả bài thi hiện tại để in!", "warning");
+    showToast(quizText("Chưa có kết quả để in."), "warning");
     return;
   }
   const currentQuiz = {
     id: AppState.session.quizId || "KQ",
-    title: AppState.session.quizTitle || "Bảng Điểm & Đề Thi",
+    title: AppState.session.quizTitle || quizText("Kết quả và đề thi"),
     category: AppState.session.category || "Tổng hợp",
     timeLimit: Math.ceil(AppState.session.timeSpent / 60) || 15,
     questions: AppState.session.questions

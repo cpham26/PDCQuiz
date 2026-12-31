@@ -3,6 +3,8 @@
 // =============================================================================
 
 document.addEventListener("DOMContentLoaded", () => {
+  QuizLocale.init();
+  document.addEventListener("quiz-language", refreshAiProviderUi);
   Appearance.init();
   initFullscreen();
   PdcUI.init();
@@ -32,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     const creating = document.querySelector("#view-creator.active");
     if (QuizRecovery.edited || (creating && (document.getElementById("smart-text-input").value.trim() || manualQuestionsList.length))) {
-      if (!confirm("Bạn chưa lưu thay đổi. Bỏ thay đổi và về thư viện?")) return;
+      if (!confirm(quizText("Bạn chưa lưu thay đổi. Bỏ thay đổi và về thư viện?"))) return;
     }
     if (creating) resetCreatorForm();
     switchView("view-dashboard");
@@ -103,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (input.value.trim() && (!parsed.totalCount || parsed.skippedCount)) {
           refreshSmartParsePreview(parsed);
           showParseIssues("parse-issues");
-          showToast("Hãy kiểm tra các câu chưa đọc được trước khi chuyển sang soạn thủ công.", "warning");
+          showToast(quizText("Hãy kiểm tra các câu chưa đọc được trước khi chuyển sang soạn thủ công."), "warning");
           return;
         }
         manualQuestionsList = parsed.questions;
@@ -160,8 +162,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const isVisible = container.style.display !== "none";
       container.style.display = isVisible ? "none" : "block";
       togglePreviewBtn.textContent = isVisible
-        ? "Xem trước câu hỏi"
-        : "Ẩn danh sách câu phân tích";
+        ? quizText("Xem trước câu hỏi")
+        : quizText("Ẩn danh sách câu phân tích");
       if (!isVisible) {
         const parsed = parseRawQuestions(smartTextarea.value);
         renderParsedQuestionsList(parsed);
@@ -226,7 +228,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btnUseOfflineAiModal.addEventListener("click", () => {
       const textarea = document.getElementById("smart-text-input");
       if (!textarea || !textarea.value.trim()) {
-        showToast("Chưa có nội dung đề thi trong khung văn bản!", "warning");
+        showToast(quizText("Dán hoặc nhập nội dung đề trước."), "warning");
         return;
       }
       const beforeText = textarea.value;
@@ -237,7 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
         textarea.value = cleaned;
         updateSmartParsePreview();
         modalGemini.classList.remove("open");
-        showToast("✓ Đã sửa sạch toàn bộ lỗi chính tả & định dạng OCR mà không thay đổi bất kỳ đáp án nào!", "success");
+        showToast(quizText("Đã kiểm tra chính tả và định dạng. Các đáp án được giữ nguyên."), "success");
       } else {
         const auditResult = offlineAuditAndFixExam(textarea.value);
         textarea.value = auditResult.cleanedText;
@@ -253,7 +255,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btnExecuteGemini.addEventListener("click", async () => {
       const textarea = document.getElementById("smart-text-input");
       if (!textarea || !textarea.value.trim()) {
-        showToast("Chưa có nội dung đề thi trong khung văn bản!", "danger");
+        showToast(quizText("Dán hoặc nhập nội dung đề trước."), "danger");
         return;
       }
 
@@ -261,7 +263,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const selectedTask = document.querySelector('input[name="ai-task"]:checked')?.value || "fix-spelling-only";
 
       if (!sharedAiConfig()) {
-        showToast(aiUnavailableMessage() + " Bạn vẫn có thể lọc ngoại tuyến.", "warning");
+        showToast(aiUnavailableMessage() + quizText(" Bạn vẫn có thể lọc ngoại tuyến."), "warning");
         return;
       }
 
@@ -282,14 +284,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (selectedTask === "audit-correct" || selectedTask === "full-solve") {
           processAndShowAiAuditDiff(beforeText, enhancedText);
         } else if (selectedTask === "fix-spelling-only") {
-          showToast("✓ AI đã sửa sạch lỗi chính tả & làm đẹp đề thi mà vẫn giữ nguyên 100% đáp án!", "success");
+          showToast(quizText("AI đã kiểm tra chính tả và định dạng. Hãy xem lại trước khi lưu."), "success");
         } else {
-          showToast("AI đã hoàn tất xử lý đề thi!", "success");
+          showToast(quizText("AI đã xử lý xong đề. Hãy kiểm tra lại đáp án."), "success");
         }
       } catch (err) {
         if (!task.current()) return;
         if (err.cancelled) return;
-        showToast(aiFeedback(err, "Không xử lý được đề. Hãy kiểm tra nội dung và thử lại."), "danger");
+        showToast(aiFeedback(err, quizText("Không xử lý được đề. Hãy kiểm tra nội dung và thử lại.")), "danger");
       } finally {
         task.finish();
       }
@@ -499,7 +501,7 @@ document.addEventListener("DOMContentLoaded", () => {
     toggleShortcutsModal.checked = isShortcutsEnabled();
     toggleShortcutsModal.addEventListener("change", (e) => {
       setShortcutsEnabled(e.target.checked);
-      showToast(e.target.checked ? "Đã bật Bàn phím Pro" : "Đã tắt Bàn phím Pro", "info");
+      showToast(e.target.checked ? quizText("Đã bật phím tắt.") : quizText("Đã tắt phím tắt."), "info");
     });
   }
 
@@ -541,7 +543,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("btn-quit-quiz").addEventListener("click", () => {
-    if (confirm("Thoát bài làm? Tiến độ hiện tại sẽ bị mất.")) {
+    if (confirm(quizText("Thoát bài làm? Tiến độ hiện tại sẽ bị mất."))) {
       switchView("view-dashboard");
     }
   });

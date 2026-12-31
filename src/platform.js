@@ -17,18 +17,18 @@ function initPwaInstall() {
         AppState.deferredPrompt.prompt();
         const choice = await AppState.deferredPrompt.userChoice;
         if (choice && choice.outcome === "accepted") {
-          showToast("Đang cài đặt ứng dụng PDC Quiz...", "success");
+          showToast(quizText("Đang cài đặt PDC Quiz…"), "success");
         }
         AppState.deferredPrompt = null;
         btnInstall.style.display = "none";
       } else {
-        showToast("Để cài đặt trên Chrome/Edge: bấm vào biểu tượng Cài đặt trên thanh địa chỉ trình duyệt!", "info");
+        showToast(quizText("Chọn Cài đặt trên thanh địa chỉ của trình duyệt."), "info");
       }
     });
   }
 
   window.addEventListener("appinstalled", () => {
-    showToast("PDC Quiz đã được cài đặt thành công!", "success");
+    showToast(quizText("Đã cài đặt PDC Quiz."), "success");
     if (btnInstall) btnInstall.style.display = "none";
     AppState.deferredPrompt = null;
   });
@@ -37,7 +37,7 @@ function initPwaInstall() {
     window.addEventListener("load", () => {
       const version = document.querySelector('meta[name="application-version"]').content;
       navigator.serviceWorker.register("./sw.js?v=" + version)
-        .catch(err => console.warn("Lỗi đăng ký Service Worker:", err));
+        .catch(err => console.warn(quizText("Lỗi đăng ký Service Worker:"), err));
     });
   }
 }
@@ -63,7 +63,7 @@ function saveRecords(key, next, validate) {
   const raw = localStorage.getItem(key);
   if (decodeRecords(raw, validate).damaged) {
     localStorage.setItem(key + "_recovery_" + Date.now(), raw);
-    showToast("Đã sao lưu dữ liệu gốc có bản ghi không đọc được.", "warning");
+    showToast(quizText("Đã sao lưu dữ liệu gốc có bản ghi không đọc được."), "warning");
   }
   localStorage.setItem(key, JSON.stringify(next));
 }
@@ -87,21 +87,21 @@ function saveQuizHistory(record) {
     history.unshift(record);
     saveRecords(STORAGE_KEYS.HISTORY, history.slice(0, 100), validHistoryEntry);
   } catch (e) {
-    console.error("Lỗi lưu lịch sử", e);
-    showToast("Chưa lưu được kết quả vào lịch sử trên thiết bị.", "warning");
+    console.error(quizText("Lỗi lưu lịch sử"), e);
+    showToast(quizText("Chưa lưu được kết quả vào lịch sử trên thiết bị."), "warning");
   }
 }
 
 function clearQuizHistory() {
-  if (confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử thi và thống kê không?")) {
+  if (confirm(quizText("Bạn có chắc chắn muốn xóa toàn bộ lịch sử thi và thống kê không?"))) {
     try {
       saveRecords(STORAGE_KEYS.HISTORY, [], validHistoryEntry);
     } catch {
-      showToast("Không thể cập nhật lịch sử trên thiết bị.", "warning");
+      showToast(quizText("Không thể cập nhật lịch sử trên thiết bị."), "warning");
       return;
     }
     renderAnalyticsModal();
-    showToast("Đã xóa sạch lịch sử thi!", "info");
+    showToast(quizText("Đã xóa lịch sử làm bài."), "info");
   }
 }
 
@@ -162,7 +162,7 @@ function drawAnalyticsChart(history) {
     const score = Math.max(0, Math.min(10, item.score10 ?? item.score ?? item.percent / 10));
     const x = padLeft + (data.length === 1 ? 0.5 : idx / (data.length - 1)) * chartW;
     const y = padTop + chartH - (score / 10) * chartH;
-    return { x, y, score, percent: item.percent, title: item.quizTitle };
+    return { x, y, score, percent: item.percent, title: displayQuizTitle(item) };
   });
 
   const grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
@@ -232,11 +232,11 @@ function renderAnalyticsModal() {
     if (totalTestsEl) totalTestsEl.textContent = "0";
     if (avgScoreEl) avgScoreEl.textContent = "0%";
     if (bestScoreEl) bestScoreEl.textContent = "0%";
-    if (totalTimeEl) totalTimeEl.textContent = "0 phút";
+    if (totalTimeEl) totalTimeEl.textContent = quizText("0 phút");
     if (historyListEl) {
       historyListEl.innerHTML = `
         <div style="text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.9rem;">
-          Chưa có bài làm.
+          ${quizText("Chưa có bài làm.")}
         </div>
       `;
     }
@@ -253,31 +253,31 @@ function renderAnalyticsModal() {
   if (totalTestsEl) totalTestsEl.textContent = `${totalCount}`;
   if (avgScoreEl) avgScoreEl.textContent = `${avgPercent}%`;
   if (bestScoreEl) bestScoreEl.textContent = `${bestPercent}%`;
-  if (totalTimeEl) totalTimeEl.textContent = `${totalMinutes} phút`;
+  if (totalTimeEl) totalTimeEl.textContent = `${totalMinutes}${quizText(" phút")}`;
 
   drawAnalyticsChart(history);
 
   if (historyListEl) {
     historyListEl.innerHTML = history.slice(0, 30).map(item => {
-      const dateStr = item.timestamp ? new Date(item.timestamp).toLocaleString("vi-VN", {
+      const dateStr = item.timestamp ? new Date(item.timestamp).toLocaleString(QuizLocale.tag, {
         month: "2-digit",
         day: "2-digit",
         hour: "2-digit",
         minute: "2-digit"
-      }) : "Vừa xong";
+      }) : quizText("Vừa xong");
       const isPass = (item.percent || 0) >= 50;
       const badgeClass = item.mode === "EXAM" ? "badge-warning" : "badge-primary";
-      const modeLabel = item.mode === "EXAM" ? "Thi thử" : (item.mode === "FLASHCARD" ? "Flashcard" : "Ôn tập");
+      const modeLabel = item.mode === "EXAM" ? quizText("Thi thử") : (item.mode === "FLASHCARD" ? "Flashcard" : quizText("Ôn tập"));
 
       return `
         <div class="analytics-history-row" style="display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-subtle); gap: 0.75rem;">
           <div style="flex: 1; min-width: 0;">
             <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem;">
               <span class="badge ${badgeClass}" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">${modeLabel}</span>
-              <strong style="font-size: 0.925rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.quizTitle)}</strong>
+              <strong style="font-size: 0.925rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayQuizTitle(item))}</strong>
             </div>
             <div style="font-size: 0.775rem; color: var(--text-muted);">
-              ${dateStr} • Đúng: ${item.correctCount || 0}/${item.total || 0} câu • Thời gian: ${Math.floor((item.timeSpent || 0) / 60)}p${(item.timeSpent || 0) % 60}s
+              ${dateStr} • ${quizText("Đúng")}: ${item.correctCount || 0}/${item.total || 0} • ${quizText("Thời gian")}: ${Math.floor((item.timeSpent || 0) / 60)}${quizText("p")}${(item.timeSpent || 0) % 60}s
             </div>
           </div>
           <div style="text-align: right; min-width: 75px;">

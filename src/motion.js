@@ -487,14 +487,17 @@ const PdcUI = (() => {
     updateNetwork();
     window.addEventListener("online", updateNetwork);
     window.addEventListener("offline", updateNetwork);
+    const compactDate = matchMedia("(max-width: 480px)");
     const updateDate = () => {
       const date = document.getElementById("local-date");
       const now = new Date();
       date.dateTime = new Intl.DateTimeFormat("sv-SE").format(now);
-      const label = new Intl.DateTimeFormat("vi-VN", {weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(now);
+      const label = new Intl.DateTimeFormat(QuizLocale.tag, {weekday:compactDate.matches?"short":"long", day:"numeric", month:compactDate.matches?"short":"long", year:"numeric"}).format(now);
       date.textContent = label[0].toUpperCase() + label.slice(1);
     };
     updateDate();
+    document.addEventListener("quiz-language",updateDate);
+    compactDate.addEventListener("change",updateDate);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) updateDate();
       else finishMotion();

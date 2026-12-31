@@ -8,7 +8,7 @@ let currentSetupMode = "PRACTICE"; // PRACTICE or EXAM
 function openSetupModal(quizId, defaultMode = "PRACTICE", guestQuiz = null) {
   const quiz = guestQuiz || AppState.quizzes.find(q => q.id === quizId);
   if (!quiz) {
-    showToast("Không tìm thấy đề thi được chọn!", "danger");
+    showToast(quizText("Không tìm thấy đề đã chọn."), "danger");
     return;
   }
 
@@ -28,10 +28,10 @@ function openSetupModal(quizId, defaultMode = "PRACTICE", guestQuiz = null) {
   // Build question limit dropdown options
   if (limitSelect) {
     const total = quiz.questions.length;
-    let optionsHtml = `<option value="ALL">Làm toàn bộ (${total} câu)</option>`;
+    let optionsHtml = `<option value="ALL">${quizText("Làm toàn bộ (")}${quizCount(total)})</option>`;
     [5, 10, 15, 20, 30, 40, 50].forEach(num => {
       if (num < total) {
-        optionsHtml += `<option value="${num}">Chọn ngẫu nhiên ${num} câu</option>`;
+        optionsHtml += `<option value="${num}">${quizText("Chọn ngẫu nhiên ")}${quizCount(num)}</option>`;
       }
     });
     limitSelect.innerHTML = optionsHtml;
@@ -62,7 +62,7 @@ function refreshSetupSummary() {
   const minutes = currentSetupMode === "EXAM"
     ? Number(document.getElementById("input-custom-duration")?.value)
     : quiz.timeLimit || 15;
-  subtitle.textContent = count + " câu" + (minutes > 0 ? " · " + minutes + " phút" : "");
+  subtitle.textContent = quizCount(count) + (minutes > 0 ? " · " + minutes + quizText(" phút") : "");
 }
 
 function updateModeSelectionCards(mode) {
@@ -163,7 +163,7 @@ function prepareSessionQuestions(rawQuestions, shuffleQuestions, shuffleOptions,
 // Bắt đầu làm bài từ Modal Setup
 function startQuizSession() {
   if (!targetQuizForSetup) {
-    showToast("Không tìm thấy đề thi để bắt đầu!", "danger");
+    showToast(quizText("Không tìm thấy đề để bắt đầu."), "danger");
     return;
   }
 
@@ -181,7 +181,7 @@ function startQuizSession() {
   const limitVal = document.getElementById("select-question-limit") ? document.getElementById("select-question-limit").value : "ALL";
   const customTime = Number(document.getElementById("input-custom-duration")?.value ?? currentQuiz.timeLimit ?? 15);
   if (currentMode === "EXAM" && (!Number.isInteger(customTime) || customTime < 1 || customTime > 180)) {
-    showToast("Thời gian thi phải là số nguyên từ 1 đến 180 phút.", "warning");
+    showToast(quizText("Thời gian thi phải là số nguyên từ 1 đến 180 phút."), "warning");
     return;
   }
 
@@ -200,7 +200,7 @@ function startQuizSession() {
   );
 
   if (!preparedQuestions || preparedQuestions.length === 0) {
-    showToast("Đề thi này không có câu hỏi nào để bắt đầu!", "danger");
+    showToast(quizText("Đề này chưa có câu hỏi."), "danger");
     return;
   }
 
@@ -292,28 +292,28 @@ function initRunnerSession(config, resume = null) {
 
   if (modeBadge) {
     if (config.mode === "SURVIVAL") {
-      modeBadge.textContent = "Sinh tồn";
+      modeBadge.textContent = quizText("Sinh tồn");
       modeBadge.className = "badge btn-survival";
     } else if (config.mode === "FLASHCARD") {
       modeBadge.textContent = "Flashcard";
       modeBadge.className = "badge badge-primary";
     } else if (config.mode === "PRACTICE") {
-      modeBadge.textContent = "Ôn tập";
+      modeBadge.textContent = quizText("Ôn tập");
       modeBadge.className = "badge badge-primary";
     } else {
-      modeBadge.textContent = "Thi thử";
+      modeBadge.textContent = quizText("Thi thử");
       modeBadge.className = "badge badge-warning";
     }
   }
 
-  if (catBadge) catBadge.textContent = config.category || "Chung";
+  if (catBadge) catBadge.textContent = config.quizId==="mistake_vault_quiz" ? quizText("Luyện câu sai") : config.category || quizText("Chưa phân môn");
   if (titleEl) {
-    titleEl.textContent = config.quizTitle;
-    titleEl.title = config.quizTitle;
+    titleEl.textContent = displayQuizTitle(config) + (config.retryMistakes ? " · " + quizText("Ôn lại câu sai") : "");
+    titleEl.title = titleEl.textContent;
   }
   if (finishBtnText) {
-    if (isSurvival) finishBtnText.textContent = "Dừng lại";
-    else finishBtnText.textContent = (config.mode === "PRACTICE" || config.mode === "FLASHCARD") ? "Kết thúc" : "Nộp bài";
+    if (isSurvival) finishBtnText.textContent = quizText("Dừng lại");
+    else finishBtnText.textContent = (config.mode === "PRACTICE" || config.mode === "FLASHCARD") ? quizText("Kết thúc") : quizText("Nộp bài");
   }
 
   // Hiển thị thống kê câu đúng / sai tức thì trong chế độ Ôn tập
@@ -342,11 +342,11 @@ function initRunnerSession(config, resume = null) {
   if (legendDotStatus && legendTextStatus) {
     if (isPracticeMode) {
       legendDotStatus.className = "legend-dot dot-correct";
-      legendTextStatus.textContent = "Đúng / Thuộc";
+      legendTextStatus.textContent = quizText("Đúng / Thuộc");
       if (legendItemWrong) legendItemWrong.style.display = "flex";
     } else {
       legendDotStatus.className = "legend-dot dot-answered";
-      legendTextStatus.textContent = "Đã làm";
+      legendTextStatus.textContent = quizText("Đã làm");
       if (legendItemWrong) legendItemWrong.style.display = "none";
     }
   }
@@ -385,7 +385,7 @@ function syncRunnerClock(session = AppState.session, now = performance.now()) {
     document.getElementById("quiz-timer-container")?.classList.toggle("timer-warning", exam && seconds <= 180 && seconds > 0);
   }
   if (exam && !seconds) {
-    showToast("Hết giờ. Bài đã được nộp tự động.", "warning");
+    showToast(quizText("Hết giờ. Bài đã được nộp tự động."), "warning");
     submitQuiz(true);
     return false;
   }
@@ -464,11 +464,11 @@ function loadQuestion(index, advanceSurvival = false) {
   if (diffBadgeEl) {
     const diff = q.difficulty || getQuestionDifficulty(q);
     if (diff === "EASY") {
-      diffBadgeEl.innerHTML = `<span class="badge-diff-easy">Dễ</span>`;
+      diffBadgeEl.innerHTML = `<span class="badge-diff-easy">${quizText("Dễ")}</span>`;
     } else if (diff === "HARD") {
-      diffBadgeEl.innerHTML = `<span class="badge-diff-hard">Khó</span>`;
+      diffBadgeEl.innerHTML = `<span class="badge-diff-hard">${quizText("Khó")}</span>`;
     } else {
-      diffBadgeEl.innerHTML = `<span class="badge-diff-medium">Vừa</span>`;
+      diffBadgeEl.innerHTML = `<span class="badge-diff-medium">${quizText("Vừa")}</span>`;
     }
   }
 
@@ -489,9 +489,9 @@ function loadQuestion(index, advanceSurvival = false) {
   if (nextBtn) {
     nextBtn.disabled = isSurvival;
     if (index === questions.length - 1) {
-      nextBtn.innerHTML = `Hoàn thành <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+      nextBtn.innerHTML = `${quizText("Hoàn thành")} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
     } else {
-      nextBtn.innerHTML = `Câu sau <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+      nextBtn.innerHTML = `${quizText("Câu sau")} <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
     }
   }
 
@@ -562,7 +562,7 @@ function updateAnswerFeedback(changedQuestion = false) {
     if (correct || wrong) {
       const icon = document.createElement("span");
       icon.setAttribute("role", "img");
-      icon.setAttribute("aria-label", correct ? "Đáp án đúng" : "Trả lời sai");
+      icon.setAttribute("aria-label", correct ? quizText("Đáp án đúng") : quizText("Trả lời sai"));
       icon.style.color = correct ? "var(--success)" : "var(--danger)";
       icon.innerHTML = '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="' +
         (correct ? "m5 12 4 4L19 6" : "m6 6 12 12M18 6 6 18") + '"/></svg>';
@@ -645,12 +645,12 @@ function updatePracticeStats() {
 function restartCurrentQuizSession() {
   if (!AppState.session || !AppState.session.questions || AppState.session.questions.length === 0) return;
 
-  if (!confirm("Bạn có muốn làm lại từ đầu bộ đề thi này không? Tất cả các câu trả lời hiện tại sẽ được làm mới.")) {
+  if (!confirm(quizText("Bạn có muốn làm lại từ đầu bộ đề thi này không? Tất cả các câu trả lời hiện tại sẽ được làm mới."))) {
     return;
   }
 
   initRunnerSession(AppState.session);
-  showToast("Đã làm mới bài thi, bắt đầu lại từ câu số 1!", "info");
+  showToast(quizText("Đã bắt đầu lại từ câu đầu tiên."), "info");
 }
 
 // =============================================================================
@@ -679,13 +679,13 @@ function updateAutoAdvanceUI(val) {
 
   if (labelEl && btnEl) {
     if (val === "off") {
-      labelEl.textContent = "Tự chuyển: Tắt";
+      labelEl.textContent = quizText("Tự chuyển: Tắt");
       btnEl.classList.add("is-off");
     } else if (val === "0") {
-      labelEl.textContent = "Tự chuyển: 0s (Ngay)";
+      labelEl.textContent = quizText("Tự chuyển: 0s (Ngay)");
       btnEl.classList.remove("is-off");
     } else {
-      labelEl.textContent = `Tự chuyển: ${val}s`;
+      labelEl.textContent = `${quizText("Tự chuyển: ")}${val}s`;
       btnEl.classList.remove("is-off");
     }
   }
@@ -732,7 +732,7 @@ function triggerAutoAdvance(qIndex) {
   const progressLine = document.getElementById("auto-advance-progress-line");
 
   if (indicator && textEl) {
-    textEl.textContent = `Tự động chuyển câu sau ${delaySec}s...`;
+    textEl.textContent = `${quizText("Tự động chuyển câu sau ")}${delaySec}s...`;
     indicator.style.display = "flex";
   }
 
@@ -767,17 +767,17 @@ function updateFlagButton(index) {
   const btn = document.getElementById("btn-flag-question");
   btn.classList.toggle("flagged", flagged);
   btn.setAttribute("aria-pressed", String(flagged));
-  document.getElementById("flag-btn-text").textContent = flagged ? "Đã cắm cờ" : "Đặt cờ";
+  document.getElementById("flag-btn-text").textContent = flagged ? quizText("Đã cắm cờ") : quizText("Đặt cờ");
 }
 
 function toggleFlagCurrentQuestion() {
   const idx = AppState.session.currentIndex;
   if (AppState.session.flags.has(idx)) {
     AppState.session.flags.delete(idx);
-    showToast(`Đã bỏ cắm cờ câu ${idx + 1}`);
+    showToast(quizFormat("Đã bỏ cờ ở câu {0}.",idx + 1));
   } else {
     AppState.session.flags.add(idx);
-    showToast(`Đã cắm cờ câu ${idx + 1} để xem lại sau!`);
+    showToast(quizFormat("Đã đánh dấu câu {0} để xem lại.",idx + 1));
   }
   updateFlagButton(idx);
   updatePaletteCellStatus();
@@ -801,7 +801,7 @@ function renderPalette() {
     if (AppState.session.mode === "SURVIVAL") {
       return `<button type="button" disabled class="palette-cell" id="palette-cell-${idx}" style="cursor: default;">${idx + 1}</button>`;
     }
-    return `<button type="button" class="palette-cell" id="palette-cell-${idx}" data-index="${idx}" title="Câu ${idx + 1}" aria-label="Câu ${idx + 1}">${idx + 1}</button>`;
+    return `<button type="button" class="palette-cell" id="palette-cell-${idx}" data-index="${idx}" title="${quizText("Câu ")}${idx + 1}" aria-label="${quizText("Câu ")}${idx + 1}">${idx + 1}</button>`;
   }).join("");
 
   const notes = readQuestionNotes();
@@ -829,8 +829,8 @@ function updatePaletteCell(i, notes) {
   cell.classList.toggle("wrong", feedback && !correct);
   cell.classList.toggle("flagged", flags.has(i));
   cell.classList.toggle("has-note", hasNote);
-  const state = !answered ? "Chưa làm" : !feedback ? "Đã làm" : correct ? "Đúng" : "Sai";
-  cell.setAttribute("aria-label", "Câu " + (i + 1) + ", " + state + (flags.has(i) ? ", đặt cờ" : "") + (hasNote ? ", có ghi chú" : ""));
+  const state = !answered ? quizText("Chưa làm") : !feedback ? quizText("Đã làm") : correct ? quizText("Đúng") : "Sai";
+  cell.setAttribute("aria-label", quizText("Câu ") + (i + 1) + ", " + state + (flags.has(i) ? quizText(", đặt cờ") : "") + (hasNote ? quizText(", có ghi chú") : ""));
 }
 
 function updatePaletteCellStatus(previous, notes = readQuestionNotes()) {
@@ -900,7 +900,7 @@ function handleSurvivalAnswer(qIndex, isCorrect, timedOut = false) {
     // Giữ phần thưởng cho câu sau, tối đa 25 giây.
     AppState.session.survivalNextTime = Math.min(25, Math.max(15, AppState.session.survivalQuestionTimer) + 5);
     updateSurvivalHUD();
-    showToast(`+${points} điểm! Combo x${AppState.session.survivalCombo - 1} (+5s thưởng)`, "success");
+    showToast(quizFormat("+{0} điểm! Combo ×{1} (+5 giây)",points,AppState.session.survivalCombo - 1), "success");
   } else {
     playSound("wrong");
     const card = document.querySelector(".question-card-main");
@@ -914,7 +914,7 @@ function handleSurvivalAnswer(qIndex, isCorrect, timedOut = false) {
     updateSurvivalHUD();
 
     if (AppState.session.survivalLives > 0) {
-      showToast(`${timedOut ? "Hết giờ! " : ""}Mất 1 mạng! Còn ${AppState.session.survivalLives} mạng`, "danger");
+      showToast(quizFormat("{0}Mất 1 mạng. Số mạng còn lại: {1}.",timedOut ? quizText("Hết giờ! ") : "",AppState.session.survivalLives), "danger");
     }
   }
 
@@ -987,7 +987,7 @@ function endSurvivalGame(completedAll = false) {
   if (isNewRecord) {
     const updated = { ...highScores, [quizKey]: finalScore };
     if (!writeRunnerRecords(STORAGE_KEYS.SURVIVAL_HIGHSCORES, updated)) {
-      showToast("Không lưu được kỷ lục Sinh tồn trên thiết bị.", "warning");
+      showToast(quizText("Không lưu được kỷ lục Sinh tồn trên thiết bị."), "warning");
     }
     if (typeof showCompletionEffect === "function") showCompletionEffect();
   }
@@ -996,7 +996,7 @@ function endSurvivalGame(completedAll = false) {
   const title = modal?.querySelector("h3");
   if (title) {
     const ranOut = AppState.session.survivalLives <= 0;
-    title.textContent = completedAll ? "Đã hoàn thành tất cả câu hỏi!" : ranOut ? "Hết mạng!" : "Đã dừng Sinh tồn";
+    title.textContent = completedAll ? quizText("Đã hoàn thành tất cả câu hỏi!") : ranOut ? quizText("Hết mạng!") : quizText("Đã dừng Sinh tồn");
     title.style.color = completedAll ? "var(--success)" : ranOut ? "var(--danger)" : "var(--primary)";
   }
   const scoreVal = document.getElementById("survival-final-score");
@@ -1006,8 +1006,8 @@ function endSurvivalGame(completedAll = false) {
 
   if (scoreVal) scoreVal.textContent = finalScore;
   if (comboVal) comboVal.textContent = `x${maxCombo}`;
-  if (survivedVal) survivedVal.textContent = `${survived} câu`;
-  if (highVal) highVal.textContent = isNewRecord ? `${finalScore} (Kỷ lục mới!)` : `${oldHigh}`;
+  if (survivedVal) survivedVal.textContent = quizCount(survived);
+  if (highVal) highVal.textContent = isNewRecord ? quizFormat("{0} (Kỷ lục mới!)",finalScore) : `${oldHigh}`;
 
   if (modal) modal.classList.add("open");
 }
@@ -1074,7 +1074,7 @@ function saveQuestionNote(quizId, qId, qIndex, text) {
   drafts.set(key, text.trim());
   const notes = readQuestionNotes(drafts);
   if (writeRunnerRecords(STORAGE_KEYS.QUESTION_NOTES, notes)) drafts.clear();
-  else if (warn) showToast("Không lưu được ghi chú trên thiết bị. Hãy sao chép trước khi đóng trang.", "warning");
+  else if (warn) showToast(quizText("Không lưu được ghi chú trên thiết bị. Hãy sao chép trước khi đóng trang."), "warning");
   document.getElementById("btn-toggle-note")?.classList.toggle("has-note", !!notes[key]);
   updatePaletteCell(qIndex, notes);
 }
@@ -1150,7 +1150,7 @@ function updateFlashcardContent(q) {
   const correctText = (q.options && q.options[q.correctIndex]) ? q.options[q.correctIndex] : "";
 
   if (backAnswer) backAnswer.textContent = `${correctLetter}. ${correctText}`;
-  if (backExpl) backExpl.textContent = q.explanation || "Chưa có lời giải.";
+  if (backExpl) backExpl.textContent = q.explanation || quizText("Chưa có lời giải.");
 
   renderMathInElementSafe(document.getElementById("flashcard-view"));
 }
@@ -1176,12 +1176,12 @@ function markFlashcardMastered() {
   playSound("correct");
   updateFlagButton(curIdx);
   updatePaletteCellStatus();
-  showToast(`Đã thuộc câu ${curIdx + 1}!`, "success");
+  showToast(quizFormat("Đã thuộc câu {0}.",curIdx + 1), "success");
 
   if (curIdx < AppState.session.questions.length - 1) {
     AppState.session.autoAdvanceTimer = setTimeout(() => loadQuestion(curIdx + 1), 350);
   } else {
-    showToast("Bạn đã xem hết tất cả câu hỏi flashcard!", "info");
+    showToast(quizText("Bạn đã xem hết các thẻ."), "info");
   }
 }
 
@@ -1194,7 +1194,7 @@ function markFlashcardNeedReview() {
   if (AppState.session.userAnswers[curIdx] !== -1) {
     const session = AppState.session;
     if (!session.quizId?.startsWith?.("public:")) addMistakesToVault([q], session.quizTitle || "Flashcard").then(saved => {
-      if (saved && AppState.session === session) showToast("Đã lưu câu " + (curIdx + 1) + " vào sổ câu sai.", "info");
+      if (saved && AppState.session === session) showToast(quizText("Đã lưu câu ") + (curIdx + 1) + quizText(" vào sổ câu sai."), "info");
     });
   }
   recordAnswer(curIdx, -1);
@@ -1219,13 +1219,13 @@ function handleFinishQuizRequest() {
   const modal = document.getElementById("modal-confirm-submit");
   const warningText = document.getElementById("submit-warning-text");
   const survival = AppState.session.mode === "SURVIVAL";
-  warningText.textContent = survival ? "Dừng lượt chơi và xem điểm hiện tại?"
-    : unAnswered > 0 ? `Bạn còn ${unAnswered} câu chưa trả lời. Nộp bài luôn?`
-    : "Bạn đã trả lời hết các câu. Nộp bài để xem kết quả?";
+  warningText.textContent = survival ? quizText("Dừng lượt chơi và xem điểm hiện tại?")
+    : unAnswered > 0 ? quizFormat("Bạn còn {0} câu chưa trả lời. Nộp bài ngay?",unAnswered)
+    : quizText("Bạn đã trả lời hết các câu. Nộp bài để xem kết quả?");
   const heading = modal.querySelector?.(".modal-title");
-  if (heading) heading.textContent = survival ? "Dừng lượt chơi?" : "Nộp bài?";
+  if (heading) heading.textContent = survival ? quizText("Dừng lượt chơi?") : quizText("Nộp bài?");
   const submit = document.getElementById("btn-confirm-submit");
-  if (submit) submit.textContent = survival ? "Xem điểm" : "Nộp bài";
+  if (submit) submit.textContent = survival ? quizText("Xem điểm") : quizText("Nộp bài");
   modal.classList.add("open");
 }
 

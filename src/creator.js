@@ -50,7 +50,7 @@ function resetCreatorForm() {
   const textarea = document.getElementById("smart-text-input");
 
   if (titleInput) titleInput.value = "";
-  if (catInput) catInput.value = "Chung";
+  if (catInput) catInput.value = QuizLocale.en ? "" : "Chung";
   if (timeInput) timeInput.value = 15;
   if (descInput) descInput.value = "";
   if (textarea) textarea.value = "";
@@ -86,7 +86,7 @@ function resetCreatorForm() {
   const diffItems = document.getElementById("ai-audit-diff-items-container");
   if (diffItems) diffItems.innerHTML = "";
   const diffBadge = document.getElementById("ai-audit-diff-badge");
-  if (diffBadge) diffBadge.textContent = "0 câu đã sửa";
+  if (diffBadge) diffBadge.textContent = quizText("0 câu đã sửa");
 
   // Reset thống kê số câu đã nhận diện
   const totalEl = document.getElementById("parse-stat-total");
@@ -105,7 +105,7 @@ function resetCreatorForm() {
     parsedPreview.innerHTML = "";
   }
   const btnToggleParsed = document.getElementById("btn-toggle-parsed-preview");
-  if (btnToggleParsed) btnToggleParsed.textContent = "Xem trước câu hỏi";
+  if (btnToggleParsed) btnToggleParsed.textContent = quizText("Xem trước câu hỏi");
 
   // Reset trạng thái chỉnh sửa đề thi
   AppState.currentEditingQuizId = null;
@@ -182,21 +182,21 @@ function updateCreatorEditModeUI(isEditing, quiz = null) {
   const saveCopyBtn = document.getElementById("btn-save-as-copy-quiz");
 
   if (isEditing && quiz) {
-    if (titleEl) titleEl.textContent = "Chỉnh sửa đề";
+    if (titleEl) titleEl.textContent = quizText("Chỉnh sửa đề");
     if (descEl) descEl.textContent = quiz.title;
     if (badgeEl) {
       badgeEl.style.display = "inline-flex";
-      badgeEl.textContent = `Đang sửa: ${quiz.title}`;
+      badgeEl.textContent = quizFormat("Đang sửa: {0}",quiz.title);
     }
-    if (saveBtnText) saveBtnText.textContent = "Lưu";
-    if (saveStartBtnText) saveStartBtnText.textContent = "Lưu và làm bài";
+    if (saveBtnText) saveBtnText.textContent = quizText("Lưu");
+    if (saveStartBtnText) saveStartBtnText.textContent = quizText("Lưu và làm bài");
     if (saveCopyBtn) saveCopyBtn.style.display = "inline-flex";
   } else {
-    if (titleEl) titleEl.textContent = "Tạo đề mới";
-    if (descEl) descEl.textContent = "Chọn cách nhập câu hỏi.";
+    if (titleEl) titleEl.textContent = quizText("Tạo đề mới");
+    if (descEl) descEl.textContent = quizText("Chọn cách nhập câu hỏi.");
     if (badgeEl) badgeEl.style.display = "none";
-    if (saveBtnText) saveBtnText.textContent = "Lưu đề";
-    if (saveStartBtnText) saveStartBtnText.textContent = "Lưu và làm bài";
+    if (saveBtnText) saveBtnText.textContent = quizText("Lưu đề");
+    if (saveStartBtnText) saveStartBtnText.textContent = quizText("Lưu và làm bài");
     if (saveCopyBtn) saveCopyBtn.style.display = "none";
   }
 }
@@ -238,7 +238,7 @@ function openEditQuiz(quizId, event = null) {
   }
   const quiz = AppState.quizzes.find(q => String(q.id) === String(quizId));
   if (!quiz) {
-    showToast("Không tìm thấy bộ đề thi để chỉnh sửa!", "danger");
+    showToast(quizText("Không tìm thấy đề cần sửa."), "danger");
     return;
   }
 
@@ -334,14 +334,14 @@ function getQuestionImages(question) {
 
 function renderCreatorImages(question, idx, mode) {
   return questionImageSources(question).map((src, imageIdx) => {
-    const label = `ảnh ${imageIdx + 1} của câu ${idx + 1}`;
+    const label = quizFormat("Ảnh {0} của câu {1}",imageIdx + 1,idx + 1);
     const image = isQuizImageUri(src)
-      ? `<img src="${escapeHtml(src)}" alt="Hình ${imageIdx + 1} của câu ${idx + 1}" loading="lazy" style="max-height: 90px; max-width: min(160px, 100%); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); object-fit: contain;">`
-      : `<span>Không thể hiển thị ${label}.</span>`;
+      ? `<img src="${escapeHtml(src)}" alt="${label}" loading="lazy" style="max-height: 90px; max-width: min(160px, 100%); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); object-fit: contain;">`
+      : `<span>${quizFormat("Không hiển thị được hình này ({0}).",label)}</span>`;
     return `
       <div style="margin: 0.65rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
         ${image}
-        <button type="button" class="btn btn-outline-danger btn-sm" data-remove-image="${mode}" data-question="${idx}" data-picture="${imageIdx}" aria-label="Gỡ ${label}">Gỡ ảnh</button>
+        <button type="button" class="btn btn-outline-danger btn-sm" data-remove-image="${mode}" data-question="${idx}" data-picture="${imageIdx}" aria-label="${quizText("Gỡ ")}${label}">${quizText("Gỡ ảnh")}</button>
       </div>
     `;
   }).join("");
@@ -373,8 +373,8 @@ function renderEditQuestionsList() {
   const badgeCount = document.getElementById("edit-quiz-badge-count");
   const summaryText = document.getElementById("edit-questions-summary-text");
 
-  if (badgeCount) badgeCount.textContent = `${editQuizQuestionsList.length} câu hỏi`;
-  if (summaryText) summaryText.textContent = `Câu hỏi (${editQuizQuestionsList.length})`;
+  if (badgeCount) badgeCount.textContent = quizCount(editQuizQuestionsList.length);
+  if (summaryText) summaryText.textContent = quizFormat("Câu hỏi ({0})",editQuizQuestionsList.length);
 
   if (!container) return;
 
@@ -382,9 +382,9 @@ function renderEditQuestionsList() {
     container.innerHTML = `
       <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); background: var(--bg-muted); border-radius: var(--radius-lg); border: 2px dashed var(--border-subtle);">
         <div style="font-size: 2rem; margin-bottom: 0.5rem;">✎</div>
-        <p style="font-weight: 600; margin-bottom: 0.75rem;">Chưa có câu hỏi nào trong đề thi này.</p>
+        <p style="font-weight: 600; margin-bottom: 0.75rem;">${quizText("Đề này chưa có câu hỏi.")}</p>
         <button type="button" class="btn btn-secondary btn-sm" onclick="addNewEditQuestion()">
-          + Thêm câu hỏi đầu tiên
+          ${quizText("+ Thêm câu hỏi đầu tiên")}
         </button>
       </div>
     `;
@@ -397,11 +397,11 @@ function renderEditQuestionsList() {
       const isCorrect = (optIdx === q.correctIndex);
       return `
         <div class="edit-opt-row ${isCorrect ? 'correct' : ''}" id="edit-opt-row-${idx}-${optIdx}">
-          <label class="edit-opt-radio-label" title="Chọn ${letter} là đáp án đúng">
+          <label class="edit-opt-radio-label" title="${quizFormat("Chọn {0} làm đáp án đúng",letter)}">
             <input type="radio" name="edit-correct-${idx}" value="${optIdx}" ${isCorrect ? 'checked' : ''} onchange="setEditQuestionCorrect(${idx}, ${optIdx})">
             <span>${letter}.</span>
           </label>
-          <input type="text" class="form-input edit-opt-input" value="${escapeHtml(opt || '')}" placeholder="Nội dung phương án ${letter}..." oninput="updateEditOptionText(${idx}, ${optIdx}, this.value)">
+          <input type="text" class="form-input edit-opt-input" value="${escapeHtml(opt || '')}" placeholder="${quizFormat("Nội dung phương án {0}…",letter)}" oninput="updateEditOptionText(${idx}, ${optIdx}, this.value)">
         </div>
       `;
     }).join("");
@@ -410,32 +410,32 @@ function renderEditQuestionsList() {
       <div class="edit-question-card" id="edit-q-card-${idx}">
         <div class="edit-q-header">
           <div class="edit-q-number">
-            <span>Câu ${idx + 1}</span>
+            <span>${quizText("Câu ")}${idx + 1}</span>
           </div>
           <div class="edit-q-actions">
-            ${idx > 0 ? `<button type="button" class="btn btn-ghost btn-sm" style="padding: 0.25rem 0.45rem;" onclick="moveEditQuestion(${idx}, -1)" title="Di chuyển lên trên">${glyph("up")}</button>` : ''}
-            ${idx < editQuizQuestionsList.length - 1 ? `<button type="button" class="btn btn-ghost btn-sm" style="padding: 0.25rem 0.45rem;" onclick="moveEditQuestion(${idx}, 1)" title="Di chuyển xuống dưới">${glyph("down")}</button>` : ''}
-            <button type="button" class="btn btn-ghost btn-sm" style="padding: 0.25rem 0.45rem;" onclick="duplicateEditQuestion(${idx})" title="Nhân bản câu này">${glyph("copy")}</button>
-            <button type="button" class="btn btn-ghost btn-sm" style="padding: 0.25rem 0.45rem; color: var(--danger);" onclick="deleteEditQuestion(${idx})" title="Xóa câu hỏi này">${glyph("trash")}</button>
+            ${idx > 0 ? `<button type="button" class="btn btn-ghost btn-sm" style="padding: 0.25rem 0.45rem;" onclick="moveEditQuestion(${idx}, -1)" title="${quizText("Di chuyển lên trên")}">${glyph("up")}</button>` : ''}
+            ${idx < editQuizQuestionsList.length - 1 ? `<button type="button" class="btn btn-ghost btn-sm" style="padding: 0.25rem 0.45rem;" onclick="moveEditQuestion(${idx}, 1)" title="${quizText("Di chuyển xuống dưới")}">${glyph("down")}</button>` : ''}
+            <button type="button" class="btn btn-ghost btn-sm" style="padding: 0.25rem 0.45rem;" onclick="duplicateEditQuestion(${idx})" title="${quizText("Nhân đôi câu hỏi")}">${glyph("copy")}</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding: 0.25rem 0.45rem; color: var(--danger);" onclick="deleteEditQuestion(${idx})" title="${quizText("Xóa câu hỏi này")}">${glyph("trash")}</button>
           </div>
         </div>
 
         <div style="margin-bottom: 0.65rem;">
-          <textarea class="form-textarea edit-q-text" rows="2" placeholder="Nhập câu hỏi tại đây..." oninput="updateEditQuestionText(${idx}, this.value)" style="font-weight: 600; font-size: 0.925rem;">${escapeHtml(q.text || '')}</textarea>
+          <textarea class="form-textarea edit-q-text" rows="2" placeholder="${quizText("Nhập câu hỏi…")}" oninput="updateEditQuestionText(${idx}, this.value)" style="font-weight: 600; font-size: 0.925rem;">${escapeHtml(q.text || '')}</textarea>
         </div>
 
         ${renderCreatorImages(q, idx, "edit")}
 
         ${!hasValidQuizAnswer(q) ? `
           <p id="edit-answer-warning-${idx}" style="color: var(--danger); font-size: 0.875rem;">
-            ${q.hasConflictingAnswers ? 'Câu này có nhiều đáp án khác nhau. ' : ''}Hãy chọn một đáp án đúng bên dưới.
+            ${q.hasConflictingAnswers ? quizText('Câu này có nhiều đáp án khác nhau. ') : ''}${quizText("Chọn đáp án đúng bên dưới.")}
           </p>` : ''}
         <div class="edit-options-grid">
           ${optionsHtml}
         </div>
 
         <div style="margin-top: 0.75rem;">
-          <input type="text" class="form-input edit-expl-input" value="${escapeHtml(q.explanation || '')}" placeholder="Lời giải thích / Hướng dẫn giải (tùy chọn)..." oninput="updateEditExplanation(${idx}, this.value)" style="font-size: 0.85rem; color: var(--text-muted);">
+          <input type="text" class="form-input edit-expl-input" value="${escapeHtml(q.explanation || '')}" placeholder="${quizText("Lời giải (không bắt buộc)")}" oninput="updateEditExplanation(${idx}, this.value)" style="font-size: 0.85rem; color: var(--text-muted);">
         </div>
       </div>
     `;
@@ -465,7 +465,7 @@ function deleteEditQuestion(idx) {
   if (idx < 0 || idx >= editQuizQuestionsList.length) return;
   editQuizQuestionsList.splice(idx, 1);
   renderEditQuestionsList();
-  showToast(`Đã xóa câu hỏi #${idx + 1}`, "info");
+  showToast(quizFormat("Đã xóa câu {0}.",idx + 1), "info");
 }
 
 function duplicateEditQuestion(idx) {
@@ -474,7 +474,7 @@ function duplicateEditQuestion(idx) {
   clone.id = `q-edit-${Date.now()}-${editQuizQuestionsList.length}`;
   editQuizQuestionsList.splice(idx + 1, 0, clone);
   renderEditQuestionsList();
-  showToast(`Đã nhân bản câu hỏi #${idx + 1}`, "success");
+  showToast(quizFormat("Đã nhân đôi câu {0}.",idx + 1), "success");
 }
 
 function moveEditQuestion(idx, direction) {
@@ -531,18 +531,18 @@ function readEditedQuestions() {
   const textarea = document.getElementById("edit-quiz-raw-text");
   if (textarea && textarea.value === editRawSnapshot) return editQuizQuestionsList;
   if (!textarea || !textarea.value.trim()) {
-    showToast("Nội dung văn bản đang trống!", "warning");
+    showToast(quizText("Nhập nội dung đề trước."), "warning");
     return null;
   }
   const { questions, skippedCount, issues } = parseRawQuestions(textarea.value, false);
   renderParseIssues(textarea, issues);
   if (skippedCount) {
     showParseIssues("edit-parse-issues");
-    showToast(`Có ${skippedCount} câu chưa đọc được. Hãy kiểm tra nội dung và các phương án trước khi cập nhật.`, "warning");
+    showToast(quizFormat("Chưa đọc được {0} câu. Kiểm tra nội dung và các phương án trước khi cập nhật.",skippedCount), "warning");
     return null;
   }
   if (!questions.length) {
-    showToast("Không nhận diện được câu hỏi nào từ văn bản!", "warning");
+    showToast(quizText("Chưa nhận diện được câu hỏi. Kiểm tra số câu và các phương án."), "warning");
     return null;
   }
 
@@ -566,7 +566,7 @@ function readEditedQuestions() {
 
 function syncEditQuestionsFromRawText() {
   if (switchEditQuizTab("edit-tab-cards")) {
-    showToast(`Đã cập nhật ${editQuizQuestionsList.length} câu hỏi vào danh sách.`, "success");
+    showToast(quizFormat("Đã cập nhật danh sách gồm {0} câu.",editQuizQuestionsList.length), "success");
   }
 }
 
@@ -578,7 +578,7 @@ async function saveEditedQuiz(saveAsCopy = false) {
 
   const title = titleInput ? titleInput.value.trim() : "";
   if (!title) {
-    showToast("Vui lòng nhập tên bộ đề thi!", "warning");
+    showToast(quizText("Nhập tên đề trước khi lưu."), "warning");
     if (titleInput) titleInput.focus();
     return;
   }
@@ -595,7 +595,7 @@ async function saveEditedQuiz(saveAsCopy = false) {
   const category = catInput && catInput.value.trim() ? catInput.value.trim() : "Chung";
   const timeLimit = Number(timeInput?.value || 15);
   if (!Number.isInteger(timeLimit) || timeLimit < 1 || timeLimit > 180) {
-    showToast("Thời gian làm bài phải là số nguyên từ 1 đến 180 phút.", "warning");
+    showToast(quizText("Thời gian làm bài phải là số nguyên từ 1 đến 180 phút."), "warning");
     timeInput?.focus();
     return;
   }
@@ -603,7 +603,7 @@ async function saveEditedQuiz(saveAsCopy = false) {
 
   const quizIndex = AppState.quizzes.findIndex(q => String(q.id) === String(AppState.currentEditingQuizId));
   if (AppState.currentEditingQuizId == null || quizIndex === -1) {
-    showToast("Không tìm thấy bộ đề thi gốc để cập nhật!", "danger");
+    showToast(quizText("Không tìm thấy đề gốc để cập nhật."), "danger");
     return;
   }
 
@@ -614,7 +614,7 @@ async function saveEditedQuiz(saveAsCopy = false) {
     nextQuizzes.unshift({
       ...changes,
       id: `quiz-${Date.now()}-${nextQuizzes.length}`,
-      title: `${title} (Bản sao)`,
+      title: quizFormat("{0} (Bản sao)",title),
       createdAt: updatedAt,
       isCustom: true
     });
@@ -625,8 +625,8 @@ async function saveEditedQuiz(saveAsCopy = false) {
   renderDashboard();
   switchView("view-dashboard");
   showToast(saveAsCopy
-    ? `Đã tạo bản sao "${nextQuizzes[0].title}".`
-    : `Đã cập nhật "${title}" (${questions.length} câu).`, "success");
+    ? quizFormat("Đã tạo bản sao “{0}”.",nextQuizzes[0].title)
+    : quizFormat("Đã cập nhật “{0}” ({1} câu).",title,questions.length), "success");
   playSound("complete");
 }
 
@@ -637,8 +637,8 @@ function renderManualQuestions() {
   if (manualQuestionsList.length === 0) {
     container.innerHTML = `
       <div style="text-align: center; padding: 2rem; background: var(--bg-app); border-radius: var(--radius-md); border: 1px dashed var(--border-subtle);">
-        <p style="color: var(--text-muted); margin-bottom: 0.75rem;">Chưa có câu hỏi thủ công nào. Bấm nút bên dưới để thêm câu hỏi đầu tiên!</p>
-        <button class="btn btn-secondary btn-sm" onclick="addManualQuestion()">+ Thêm Câu Hỏi</button>
+        <p style="color: var(--text-muted); margin-bottom: 0.75rem;">${quizText("Chưa có câu hỏi. Thêm câu đầu tiên để bắt đầu.")}</p>
+        <button class="btn btn-secondary btn-sm" onclick="addManualQuestion()">${quizText("+ Thêm câu hỏi")}</button>
       </div>
     `;
     return;
@@ -648,15 +648,15 @@ function renderManualQuestions() {
     return `
       <div class="preview-question-card" style="padding: 1.5rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-          <h4 style="font-size: 1rem; font-weight: 700; color: var(--primary);">Câu hỏi ${idx + 1}</h4>
+          <h4 style="font-size: 1rem; font-weight: 700; color: var(--primary);">${quizText("Câu hỏi ")}${idx + 1}</h4>
           <div style="display: flex; gap: 0.4rem; align-items: center;">
-            <button type="button" class="btn btn-ghost btn-sm" onclick="fixSpellingManualQuestion(${idx})" title="Sửa lỗi chính tả & dãn chữ cho câu này (Giữ nguyên đáp án)" style="color: var(--success); font-size: 0.8rem; padding: 0.25rem 0.5rem;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="fixSpellingManualQuestion(${idx})" title="${quizText("Sửa chính tả và khoảng cách, giữ nguyên đáp án")}" style="color: var(--success); font-size: 0.8rem; padding: 0.25rem 0.5rem;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-              Sửa chính tả
+              ${quizText("Sửa chính tả")}
             </button>
             <button class="btn btn-ghost btn-sm" onclick="removeManualQuestion(${idx})" style="color: var(--danger);">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-              Xóa
+              ${quizText("Xóa")}
             </button>
           </div>
         </div>
@@ -664,15 +664,15 @@ function renderManualQuestions() {
         ${renderCreatorImages(q, idx, "manual")}
 
         <div class="form-group" style="margin-bottom: 1rem;">
-          <label class="form-label">Nội dung câu hỏi:</label>
-          <input type="text" class="form-input" value="${escapeHtml(q.text)}" oninput="updateManualQuestionText(${idx}, this.value)" placeholder="Nhập câu hỏi...">
+          <label class="form-label">${quizText("Nội dung câu hỏi")}</label>
+          <input type="text" class="form-input" value="${escapeHtml(q.text)}" oninput="updateManualQuestionText(${idx}, this.value)" placeholder="${quizText("Nhập câu hỏi…")}">
         </div>
 
         <div style="margin-bottom: 1rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-            <label class="form-label" style="margin-bottom: 0;">Các lựa chọn (Tích chọn đáp án ĐÚNG):</label>
+            <label class="form-label" style="margin-bottom: 0;">${quizText("Các phương án · Chọn đáp án đúng")}</label>
             <button type="button" class="btn btn-ghost btn-sm" onclick="addManualOption(${idx})" style="font-size: 0.78rem; padding: 0.2rem 0.5rem; color: var(--primary);">
-              + Thêm phương án
+              ${quizText("+ Thêm phương án")}
             </button>
           </div>
           <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.35rem;">
@@ -681,11 +681,11 @@ function renderManualQuestions() {
               const isChecked = optIdx === q.correctIndex;
               return `
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
-                  <input type="radio" name="manual-correct-${idx}" ${isChecked ? 'checked' : ''} onchange="setManualCorrect(${idx}, ${optIdx})" style="cursor: pointer; width: 18px; height: 18px;" title="Tích chọn làm đáp án đúng">
+                  <input type="radio" name="manual-correct-${idx}" ${isChecked ? 'checked' : ''} onchange="setManualCorrect(${idx}, ${optIdx})" style="cursor: pointer; width: 18px; height: 18px;" title="${quizText("Chọn làm đáp án đúng")}">
                   <strong style="width: 24px; text-align: center;">${letter}.</strong>
-                  <input type="text" class="form-input" value="${escapeHtml(opt)}" oninput="updateManualOptionText(${idx}, ${optIdx}, this.value)" placeholder="Lựa chọn ${letter}..." style="flex: 1;">
+                  <input type="text" class="form-input" value="${escapeHtml(opt)}" oninput="updateManualOptionText(${idx}, ${optIdx}, this.value)" placeholder="${quizText("Lựa chọn ")}${letter}..." style="flex: 1;">
                   ${q.options.length > 2 ? `
-                    <button type="button" class="btn btn-ghost btn-sm" onclick="removeManualOption(${idx}, ${optIdx})" title="Xóa phương án này" style="color: var(--danger); padding: 0.25rem 0.4rem;">
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="removeManualOption(${idx}, ${optIdx})" title="${quizText("Xóa phương án này")}" style="color: var(--danger); padding: 0.25rem 0.4rem;">
                       ✕
                     </button>
                   ` : ''}
@@ -696,8 +696,8 @@ function renderManualQuestions() {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Giải thích chi tiết (tùy chọn):</label>
-          <input type="text" class="form-input" value="${escapeHtml(q.explanation || '')}" oninput="updateManualExplanation(${idx}, this.value)" placeholder="Giải thích vì sao đáp án này đúng...">
+          <label class="form-label">${quizText("Giải thích chi tiết (tùy chọn):")}</label>
+          <input type="text" class="form-input" value="${escapeHtml(q.explanation || '')}" oninput="updateManualExplanation(${idx}, this.value)" placeholder="${quizText("Giải thích vì sao đáp án này đúng…")}">
         </div>
       </div>
     `;
@@ -741,7 +741,7 @@ function removeManualOption(qIdx, optIdx) {
 function removeManualQuestionImage(qIdx, imageIdx = 0) {
   if (!removeQuestionImage(manualQuestionsList[qIdx], imageIdx)) return;
   renderManualQuestions();
-  showToast(`Đã gỡ ảnh ${imageIdx + 1} của câu ${qIdx + 1}.`, "info");
+  showToast(quizFormat("Đã gỡ ảnh {0} của câu {1}.",imageIdx + 1,qIdx + 1), "info");
 }
 
 function updateManualQuestionText(idx, val) {
@@ -775,12 +775,12 @@ function fixSpellingManualQuestion(idx) {
     q.explanation = fixSpacedVietnamese(q.explanation);
   }
   renderManualQuestions();
-  showToast(`✓ Đã sửa chính tả cho Câu ${idx + 1} (Giữ nguyên đáp án)!`, "success");
+  showToast(quizFormat("Đã sửa chính tả câu {0} và giữ nguyên đáp án.",idx + 1), "success");
 }
 
 function fixSpellingManualQuestionsAll() {
   if (manualQuestionsList.length === 0) {
-    showToast("Chưa có câu hỏi nào để sửa chính tả!", "warning");
+    showToast(quizText("Chưa có câu hỏi để kiểm tra chính tả."), "warning");
     return;
   }
   manualQuestionsList.forEach(q => {
@@ -793,5 +793,5 @@ function fixSpellingManualQuestionsAll() {
     }
   });
   renderManualQuestions();
-  showToast(`✓ Đã sửa sạch chính tả cho toàn bộ ${manualQuestionsList.length} câu hỏi (Giữ nguyên đáp án)!`, "success");
+  showToast(quizFormat("Đã sửa chính tả cho {0} câu và giữ nguyên đáp án.",manualQuestionsList.length), "success");
 }

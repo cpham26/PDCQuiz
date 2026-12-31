@@ -20,8 +20,8 @@ const QuizCloud = (() => {
     429: "Đã đạt giới hạn. Hãy thử lại sau một phút hoặc sau 0 giờ UTC nếu đã hết lượt trong ngày.",
     503: "Kho riêng đang không khả dụng hoặc đã hết hạn mức. Vui lòng thử lại sau."
   };
-  const explain = error => messages[error.status] || (error.message === "format" ? messages[422] :
-    "Không kết nối được. Hãy kiểm tra mạng và đồng bộ lại trước khi tiếp tục.");
+  const explain = error => quizText(messages[error.status]) || (error.message === "format" ? quizText(messages[422]) :
+    quizText("Không kết nối được. Hãy kiểm tra mạng và đồng bộ lại trước khi tiếp tục."));
   function problem(status) { return Object.assign(new Error("sync"), {status}); }
   function tell(message, failed = false) {
     el("message").textContent = message;
@@ -121,6 +121,12 @@ const QuizCloud = (() => {
     if (!result.version) throw problem(503);
     return result;
   }
+  function accountLabels() {
+    el("open").textContent = session ? quizText("Tài khoản và đồng bộ") : quizText("Đăng nhập Google");
+    if (!active) return;
+    el("banner").querySelector("span").textContent = quizText("Thư viện tài khoản");
+    document.querySelector('#quiz-menu [data-action="share"]').lastChild.textContent = quizText("Quyền riêng tư và liên kết");
+  }
   function showRows(quizzes, version) {
     if (closed) return;
     active = true;
@@ -128,8 +134,7 @@ const QuizCloud = (() => {
     revision = version;
     document.documentElement.dataset.cloud = "";
     el("banner").hidden = false;
-    el("banner").querySelector("span").textContent = "Thư viện tài khoản";
-    document.querySelector('#quiz-menu [data-action="share"]').lastChild.textContent = "Quyền riêng tư và liên kết";
+    accountLabels();
     AppState.quizzes = quizzes;
     AppState.searchQuery = "";
     AppState.activeFilter = "ALL";
@@ -138,17 +143,17 @@ const QuizCloud = (() => {
     updateMistakeVaultBadge();
     renderDashboard();
     present();
-    tell("Đã đồng bộ " + quizzes.length + " đề.");
+    tell(quizFormat("Đã đồng bộ {0} đề.",quizzes.length));
   }
   const onDashboard = () => document.getElementById("view-dashboard").classList.contains("active");
   async function sync(selected, approved = []) {
     if (libraryBusy || closed || !onDashboard()) return;
-    if (!active && !confirm((selected.length ? "Gửi " + selected.length + " đề đã chọn cùng ảnh. " : "") +
-        "Mở thư viện tài khoản? Khi ở đây, lưu, sửa và xóa đề sẽ cập nhật lên tài khoản. Lịch sử, ghi chú và sổ câu sai chỉ giữ trong phiên.")) return;
+    if (!active && !confirm((selected.length ? quizFormat("Gửi {0} đề đã chọn cùng ảnh. ",selected.length) : "") +
+        quizText("Mở thư viện tài khoản? Khi ở đây, lưu, sửa và xóa đề sẽ cập nhật lên tài khoản. Lịch sử, ghi chú và sổ câu sai chỉ giữ trong phiên."))) return;
     if (approved.length && !access.confirmPublic(approved.length)) return;
-    tell("Đang đồng bộ…");
+    tell(quizText("Đang đồng bộ…"));
     const result = await call("pull", {version:revision});
-    if (result.unchanged) return tell("Đang dùng bản mới nhất.");
+    if (result.unchanged) return tell(quizText("Đang dùng bản mới nhất."));
     const rows = syncQuizzes(result.quizzes);
     let version = result.version;
     let published = new Map(result.links);
@@ -173,13 +178,13 @@ const QuizCloud = (() => {
     for (const quiz of rows) for (const q of quiz.questions) q.image = q.images[0] || null;
     setLinks(published);
     showRows(rows, version);
-    if (approved.length) tell("Đã đồng bộ. " + approved.length + " đề đã công khai.");
+    if (approved.length) tell(quizFormat("Đã đồng bộ và công khai {0} đề.",approved.length));
     const kept = selected.filter(row=>approved.includes(row.id)!==links.has(row.id));
     if (kept.length) {
       const open = kept.filter(row=>links.has(row.id)).length;
-      const summary = [open && (open + " đề vẫn công khai"), kept.length-open && ((kept.length-open) + " đề vẫn riêng tư")].filter(Boolean);
-      tell("Đã đồng bộ. Giữ quyền của đề đã có trong tài khoản. " + summary.join(", ") +
-        ". Để đổi, mở menu … trên từng đề → Quyền riêng tư và liên kết.",true);
+      const summary = [open && (open + quizText(" đề vẫn công khai")), kept.length-open && ((kept.length-open) + quizText(" đề vẫn riêng tư"))].filter(Boolean);
+      tell(quizText("Đã đồng bộ. Giữ quyền của đề đã có trong tài khoản. ") + summary.join(", ") +
+        quizText(". Để đổi, mở menu … trên từng đề → Quyền riêng tư và liên kết."),true);
     }
   }
   async function perform(fn) {
@@ -212,9 +217,9 @@ const QuizCloud = (() => {
     el("choose").open = false;
     el("send").disabled = true;
     el("info").textContent = active ?
-      "Bạn đang dùng thư viện tài khoản. Lưu đề sẽ cập nhật trực tuyến. Bấm Đồng bộ để nhận thay đổi từ máy khác. Điểm, ghi chú và câu sai chỉ giữ trong phiên." :
-      "Đồng bộ để mở thư viện tài khoản hoặc chọn đề để gửi. Đề trên máy vẫn dùng được ngoại tuyến và mọi người dùng chung trình duyệt đều có thể xem.";
-    if (!dashboard) el("info").textContent = "Về Thư viện để đồng bộ. Đăng xuất sẽ đóng trang hiện tại và bỏ các thay đổi chưa lưu.";
+      quizText("Bạn đang dùng thư viện tài khoản. Lưu đề sẽ cập nhật trực tuyến. Bấm Đồng bộ để nhận thay đổi từ máy khác. Điểm, ghi chú và câu sai chỉ giữ trong phiên.") :
+      quizText("Đồng bộ để mở thư viện tài khoản hoặc chọn đề để gửi. Đề trên máy vẫn dùng được ngoại tuyến và mọi người dùng chung trình duyệt đều có thể xem.");
+    if (!dashboard) el("info").textContent = quizText("Về Thư viện để đồng bộ. Đăng xuất sẽ đóng trang hiện tại và bỏ các thay đổi chưa lưu.");
     const list = el("list");
     list.replaceChildren();
     if (active || !dashboard) return;
@@ -225,8 +230,8 @@ const QuizCloud = (() => {
       box.value = index;
       label.append(box,document.createTextNode(quiz.title));
       const choice = document.createElement("select");
-      choice.setAttribute("aria-label","Quyền xem · "+quiz.title);
-      choice.append(new Option("Riêng tư","private"),new Option("Công khai","public"));
+      choice.setAttribute("aria-label",quizText("Quyền xem · ")+quiz.title);
+      choice.append(new Option(quizText("Riêng tư"),"private"),new Option(quizText("Công khai"),"public"));
       choice.hidden = true;
       box.onchange = () => { choice.hidden = !box.checked; choice.value = "private"; };
       list.append(label,choice);
@@ -239,7 +244,7 @@ const QuizCloud = (() => {
         list.prepend(label,choice);
       }
     });
-    if (!list.childElementCount) list.textContent = "Chưa có đề trên máy.";
+    if (!list.childElementCount) list.textContent = quizText("Chưa có đề trên máy.");
   }
 
   const day = 86400000;
@@ -263,19 +268,19 @@ const QuizCloud = (() => {
     if (typeof QuizOffice !== "undefined") QuizOffice.account(info);
     if (changed) refreshAiProviderUi();
     schedule();
-    el("open").textContent = "Tài khoản và đồng bộ";
+    el("open").textContent = quizText("Tài khoản và đồng bộ");
     el("open").hidden = false;
   }
   function unavailable(err) {
     if (!panel.open || closed) return;
     el("retry").hidden = false;
-    tell(!navigator.onLine ? "Bạn đang ngoại tuyến. Kết nối mạng rồi thử lại. Thư viện trên máy vẫn dùng được." :
-      [404,405].includes(err.status) ? "Trang này chưa bật đăng nhập. Bạn vẫn có thể học trên máy." :
-      err.status===429 ? explain(err) : "Chưa kết nối được với tài khoản. Hãy thử lại.",true);
+    tell(!navigator.onLine ? quizText("Bạn đang ngoại tuyến. Kết nối mạng rồi thử lại. Thư viện trên máy vẫn dùng được.") :
+      [404,405].includes(err.status) ? quizText("Trang này chưa bật đăng nhập. Bạn vẫn có thể học trên máy.") :
+      err.status===429 ? explain(err) : quizText("Chưa kết nối được với tài khoản. Hãy thử lại."),true);
   }
   async function login(client) {
     const attempt = loginAttempt;
-    tell("Đang chuẩn bị đăng nhập…");
+    tell(quizText("Đang chuẩn bị đăng nhập…"));
     const {nonce} = await call("challenge");
     if (closed || !panel.open || attempt !== loginAttempt || session) return;
     if (!script) {
@@ -295,18 +300,18 @@ const QuizCloud = (() => {
       callback: ({credential}) => {
         if (!panel.open || session || attempt !== loginAttempt) return;
         perform(async () => {
-          tell("Đang xác minh…");
+          tell(quizText("Đang xác minh…"));
           await call("login",{credential});
           const info = await call("status");
           if (!info.binding) throw problem(401);
           bind(info);
           present();
           channel?.postMessage("signed-in");
-          tell("Đã đăng nhập. Chưa gửi đề nào.");
+          tell(quizText("Đã đăng nhập. Chưa gửi đề nào."));
         });
       }
     });
-    identity.renderButton(el("login"), {locale:"vi",type:"standard",size:"large",theme:"outline",text:"signin_with"});
+    identity.renderButton(el("login"), {locale:QuizLocale.en?"en":"vi",type:"standard",size:"large",theme:"outline",text:"signin_with"});
     tell("");
   }
   let checking, needsCheck = false;
@@ -359,6 +364,14 @@ const QuizCloud = (() => {
     const supported = (location.protocol === "https:" || ["127.0.0.1","localhost"].includes(location.hostname)) &&
       window.CompressionStream && window.DecompressionStream && window.crypto?.subtle;
     access = createQuizAccess(call,explain);
+    document.addEventListener("quiz-language",()=>{
+      accountLabels();
+      const retry = document.getElementById("library-more");
+      if (!access.catalog.enabled && !retry.hidden && retry.onclick === discover) {
+        document.getElementById("library-status").textContent = quizText("Chưa kết nối được với máy chủ.");
+        retry.textContent = quizText("Thử lại");
+      }
+    });
     if (supported && "BroadcastChannel" in window) {
       channel = new BroadcastChannel("pdcquiz-session");
       channel.onmessage = event => {
@@ -377,8 +390,8 @@ const QuizCloud = (() => {
       el("actions").hidden = true;
       el("login").replaceChildren();
       el("account").textContent = "";
-      el("info").textContent = "Đăng nhập để dùng trợ lý AI và đồng bộ đề. Trình duyệt sẽ giữ đăng nhập. Trên máy dùng chung, hãy đăng xuất khi dùng xong.";
-      tell("Đang kiểm tra tài khoản…");
+      el("info").textContent = quizText("Đăng nhập để dùng trợ lý AI và đồng bộ đề. Trình duyệt sẽ giữ đăng nhập. Trên máy dùng chung, hãy đăng xuất khi dùng xong.");
+      tell(quizText("Đang kiểm tra tài khoản…"));
       try {
         if (!supported) throw problem(404);
         if (!navigator.onLine) throw problem(0);
@@ -414,9 +427,9 @@ const QuizCloud = (() => {
     el("list").onchange = () => { el("send").disabled = !el("list").querySelector("input:checked"); };
     el("local").onclick = () => { if (onDashboard()) leave(); };
     el("logout").onclick = () => perform(async () => {
-      if (!onDashboard() && !confirm("Đăng xuất và bỏ các thay đổi chưa lưu?")) return;
+      if (!onDashboard() && !confirm(quizText("Đăng xuất và bỏ các thay đổi chưa lưu?"))) return;
       try { await call("logout"); }
-      catch (error) { tell("Chưa đăng xuất được. Hãy kết nối mạng và thử lại trước khi rời máy.", true); return; }
+      catch (error) { tell(quizText("Chưa đăng xuất được. Hãy kết nối mạng và thử lại trước khi rời máy."), true); return; }
       try { window.google?.accounts.id.disableAutoSelect?.(); } catch { /* The server session has ended. */ }
       QuizRecovery.clear();
       invalidate();
@@ -449,9 +462,9 @@ const QuizCloud = (() => {
         await check();
       } catch (err) {
         if (err.status !== 404 && err.status !== 405 && navigator.onLine && !access.catalog.enabled) {
-          message.textContent = "Chưa kết nối được với máy chủ.";
+          message.textContent = quizText("Chưa kết nối được với máy chủ.");
           retry.hidden = false;
-          retry.textContent = "Thử lại";
+          retry.textContent = quizText("Thử lại");
           retry.onclick = discover;
         }
       } finally {
@@ -486,7 +499,7 @@ const QuizCloud = (() => {
       return result;
     },
     async ask(kind,parts,signal,revision,onProgress,thread) {
-      if (!session?.shared || session.shared.revision !== revision) throw new Error("Hãy tải lại trang để cập nhật cấu hình AI.");
+      if (!session?.shared || session.shared.revision !== revision) throw new Error(quizText("Hãy tải lại trang để cập nhật cấu hình AI."));
       const body = kind==="chat" ? {conversation:parts,thread,progress:true,preview:!parts.screen && noPreviewRevision!==revision && parts.batch?.stage!=="part"} : {parts};
       try {
         const controller = new AbortController();
@@ -507,8 +520,8 @@ const QuizCloud = (() => {
         if (!signal?.aborted && (error.name==="AbortError" || error.status===504))
           throw new Error(QuizOffice.message("timeout"));
         if (error instanceof TypeError || error instanceof SyntaxError || error.status===502)
-          throw new Error("Kết nối bị gián đoạn. Yêu cầu có thể đã được tính lượt. Hãy kiểm tra mạng trước khi gửi lại.");
-        if (error.status===400) throw new Error("Hãy kiểm tra nội dung, định dạng tệp và bỏ thông tin xác thực trước khi gửi.");
+          throw new Error(quizText("Kết nối bị gián đoạn. Yêu cầu có thể đã được tính lượt. Hãy kiểm tra mạng trước khi gửi lại."));
+        if (error.status===400) throw new Error(quizText("Hãy kiểm tra nội dung, định dạng tệp và bỏ thông tin xác thực trước khi gửi."));
         if (error.status) throw new Error(QuizOffice.message(error.status));
         throw error;
       }
@@ -533,7 +546,7 @@ const QuizCloud = (() => {
         setLinks(new Map(result.links));
         AppState.quizzes = AppState.quizzes.map(row=>row === quiz ? {...row} : row);
         renderDashboard();
-        showToast(key ? "Đã gỡ liên kết. Đề hiện ở chế độ riêng tư." : "Đã đăng công khai.", "success");
+        showToast(key ? quizText("Đã gỡ liên kết. Đề hiện ở chế độ riêng tư.") : quizText("Đã đăng công khai."), "success");
 
       } catch (err) { showToast(explain(err),"danger"); }
       finally { busy = false; }

@@ -8,11 +8,15 @@ function createQuizAccess(call, explain) {
   let avatarRequest, request = 0;
   const catalog = createPublicCatalog(call,show);
 
-  function avatar(account) {
-    const button = byId("sync-avatar");
-    avatarRequest = null;
-    button.title = account ? "Tài khoản và đồng bộ" : "Tài khoản · Đăng nhập Google";
+  const button = byId("sync-avatar");
+  function avatarLabel(account) {
+    button.title = account ? quizText("Tài khoản và đồng bộ") : quizText("Tài khoản · Đăng nhập Google");
     button.setAttribute("aria-label",button.title);
+  }
+  document.addEventListener("quiz-language",()=>avatarLabel(button.hasAttribute("data-signed-in")));
+  function avatar(account) {
+    avatarRequest = null;
+    avatarLabel(account);
     button.toggleAttribute("data-signed-in",!!account);
     if (!account) { button.replaceChildren(guestIcon); return; }
     button.textContent = account.initials || (account.account || "P").slice(0,1).toUpperCase();
@@ -26,29 +30,29 @@ function createQuizAccess(call, explain) {
   async function copy(key) {
     try {
       await navigator.clipboard.writeText(url(key));
-      if (panel.open) byId("access-copy").textContent = "Đã sao chép";
-      else showToast("Đã sao chép liên kết.", "success");
+      if (panel.open) byId("access-copy").textContent = quizText("Đã sao chép");
+      else showToast(quizText("Đã sao chép liên kết."), "success");
       return true;
-    } catch { prompt("Sao chép liên kết công khai",url(key)); }
+    } catch { prompt(quizText("Sao chép liên kết công khai"),url(key)); }
   }
   function confirmPublic(count) {
-    return confirm("Công khai " + count + " đề? Bất kỳ ai cũng có thể đọc và sao chép đề, ảnh và đáp án. Gỡ liên kết sau này không xóa được các bản đã sao chép.");
+    return confirm(quizFormat("Công khai {0} đề? Bất kỳ ai cũng có thể đọc và sao chép đề, ảnh và đáp án. Gỡ liên kết sau này không xóa được các bản đã sao chép.",count));
   }
   function choose(quiz, key, saving,scope) {
     if (panel.open) return Promise.resolve(null);
-    byId("access-title").textContent = saving ? "Lưu vào tài khoản" : "Quyền riêng tư";
-    byId("access-name").textContent = quiz.title + " · Tối đa 12 đề công khai mỗi tài khoản.";
+    byId("access-title").textContent = saving ? quizText("Lưu vào tài khoản") : quizText("Quyền riêng tư");
+    byId("access-name").textContent = quiz.title + quizText(" · Tối đa 12 đề công khai mỗi tài khoản.");
     const form = panel.querySelector("form");
     form.elements.scope.value = ["public","private"].includes(scope) ? scope : key ? "public" : "private";
     byId("access-url").hidden = !key;
     byId("access-link").value = key ? url(key) : "";
-    byId("access-copy").textContent = "Sao chép liên kết";
+    byId("access-copy").textContent = quizText("Sao chép liên kết");
     byId("access-copy").onclick = () => copy(key);
     const update = () => {
       const visible = form.elements.scope.value === "public";
       byId("access-url").hidden = !visible || !key;
-      byId("access-ok").textContent = visible ? (saving ? "Lưu công khai" : key ? "Xong" : "Đăng công khai")
-        : key ? "Chuyển thành riêng tư và gỡ liên kết" : saving ? "Lưu riêng tư" : "Xong";
+      byId("access-ok").textContent = visible ? (saving ? quizText("Lưu công khai") : key ? "Xong" : quizText("Đăng công khai"))
+        : key ? quizText("Chuyển thành riêng tư và gỡ liên kết") : saving ? quizText("Lưu riêng tư") : "Xong";
     };
     form.onchange = update;
     update();
@@ -68,7 +72,7 @@ function createQuizAccess(call, explain) {
     if (!browse.open) browse.showModal();
     byId("browse-more").hidden = true;
     byId("browse-list").replaceChildren();
-    message.textContent = "Đang tải…";
+    message.textContent = quizText("Đang tải…");
     try {
       const row = await call("readPublic",{key});
       if (id !== request || !browse.open) return;
@@ -76,18 +80,18 @@ function createQuizAccess(call, explain) {
       quiz.id = "public:" + key;
       for (const item of quiz.questions) item.image = item.images[0] || null;
       const list = byId("browse-list");
-      message.textContent = quiz.title + " · " + quiz.questions.length + " câu";
+      message.textContent = quiz.title + " · " + quizCount(quiz.questions.length);
       const start = document.createElement("button");
       start.className = "btn btn-primary";
-      start.textContent = "Làm bài";
+      start.textContent = quizText("Làm bài");
       start.onclick = () => {
         browse.close();
         history.replaceState(null,"",location.pathname);
         openSetupModal(quiz.id,"PRACTICE",quiz);
       };
       const share = document.createElement("button");
-      share.textContent = "Sao chép liên kết";
-      share.onclick = async () => { if (await copy(key)) share.textContent = "Đã sao chép"; };
+      share.textContent = quizText("Sao chép liên kết");
+      share.onclick = async () => { if (await copy(key)) share.textContent = quizText("Đã sao chép"); };
       list.append(start,share);
       const intro = document.createElement("p");
       intro.textContent = quiz.description;
@@ -103,7 +107,7 @@ function createQuizAccess(call, explain) {
           item.append(title);
           for (const src of q.images) {
             const img = new Image();
-            img.alt = "Hình câu "+(offset+1);
+            img.alt = quizText("Hình câu ")+(offset+1);
             img.loading = "lazy";
             img.src = src;
             item.append(img);
@@ -117,7 +121,7 @@ function createQuizAccess(call, explain) {
           }
           const answer = document.createElement("details");
           const label = document.createElement("summary");
-          label.textContent = "Xem đáp án";
+          label.textContent = quizText("Xem đáp án");
           answer.append(label,String.fromCharCode(65+q.correctIndex)+". "+q.explanation);
           item.append(options,answer);
           list.append(item);
@@ -129,7 +133,7 @@ function createQuizAccess(call, explain) {
       browse.scrollTop = 0;
     } catch (err) {
       if (err.status === 404) catalog.forget(key);
-      if (id === request) message.textContent = err.status === 404 ? "Đề đã được gỡ hoặc liên kết không hợp lệ." : explain(err);
+      if (id === request) message.textContent = err.status === 404 ? quizText("Đề đã được gỡ hoặc liên kết không hợp lệ.") : explain(err);
     }
   }
   function init() {

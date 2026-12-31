@@ -441,16 +441,16 @@ function hasValidQuizAnswer(q) {
 }
 
 function validateQuizQuestions(questions) {
-  if (!Array.isArray(questions) || !questions.length) return "Đề phải có ít nhất một câu hỏi.";
+  if (!Array.isArray(questions) || !questions.length) return quizText("Đề phải có ít nhất một câu hỏi.");
   for (const [i, q] of questions.entries()) {
     const label = "Câu " + (i + 1);
-    if (typeof q?.text !== "string" || !q.text.trim()) return label + " thiếu nội dung câu hỏi.";
+    if (typeof q?.text !== "string" || !q.text.trim()) return label + quizText(" thiếu nội dung câu hỏi.");
     if (!Array.isArray(q.options) || q.options.length < 2 ||
         q.options.some(o => typeof o !== "string" || !o.trim())) {
-      return label + " cần ít nhất hai phương án và không được để trống phương án.";
+      return label + quizText(" cần ít nhất hai phương án và không được để trống phương án.");
     }
-    if (q.hasConflictingAnswers) return label + " có nhiều đáp án khác nhau. Hãy chọn lại một đáp án.";
-    if (!hasValidQuizAnswer(q)) return label + " chưa có đáp án hợp lệ. Hãy chọn đáp án trước khi tiếp tục.";
+    if (q.hasConflictingAnswers) return label + quizText(" có nhiều đáp án khác nhau. Hãy chọn lại một đáp án.");
+    if (!hasValidQuizAnswer(q)) return label + quizText(" chưa có đáp án hợp lệ. Hãy chọn đáp án trước khi tiếp tục.");
     const imageError = quizImageError(q);
     if (imageError) return label + " " + imageError;
   }
@@ -946,15 +946,15 @@ function parseRawQuestions(rawText, applyTitle = true) {
       } else {
         invalidCount++;
         if (empty !== -1) {
-          report("Phương án " + String.fromCharCode(65 + empty) + " đang để trống.", questionText);
+          report(quizText("Phương án ") + String.fromCharCode(65 + empty) + quizText(" đang để trống."), questionText);
         } else if (invalidOptionOrder) {
-          report("Kiểm tra thứ tự các phương án A, B, C…", questionText);
+          report(quizText("Kiểm tra thứ tự các phương án A, B, C…"), questionText);
         } else if (marked.size > 1) {
-          report("Đáp án mâu thuẫn. Chỉ giữ một đáp án đúng.", questionText);
+          report(quizText("Đáp án mâu thuẫn. Chỉ giữ một đáp án đúng."), questionText);
         } else if (marked.size) {
-          report("Đáp án không khớp với các phương án của câu này.", questionText);
+          report(quizText("Đáp án không khớp với các phương án của câu này."), questionText);
         } else {
-          report("Chưa có đáp án. Thêm dấu * trước phương án đúng.", questionText);
+          report(quizText("Chưa có đáp án. Thêm dấu * trước phương án đúng."), questionText);
         }
       }
 
@@ -972,16 +972,16 @@ function parseRawQuestions(rawText, applyTitle = true) {
       });
     } else {
       skippedCount++;
-      report(!questionText ? "Thiếu nội dung câu hỏi."
-        : options.length === 1 ? "Chỉ đọc được một phương án. Cần ít nhất hai."
-        : "Chưa đọc được phương án. Kiểm tra các dòng A., B., …", questionText);
+      report(!questionText ? quizText("Thiếu nội dung câu hỏi.")
+        : options.length === 1 ? quizText("Chỉ đọc được một phương án. Cần ít nhất hai.")
+        : quizText("Chưa đọc được phương án. Kiểm tra các dòng A., B., …"), questionText);
     }
   });
 
   if (!candidateBlocks.length) {
     skippedCount++;
     issues.push({ number: null, excerpt: rawText.trim().replace(/\[HINHANH:[^\]]+\]/gi, "").slice(0, 160),
-      reason: "Chưa tách được câu hỏi. Bắt đầu mỗi câu bằng “Câu 1:”, “Câu 2:”, …" });
+      reason: quizText("Chưa tách được câu hỏi. Bắt đầu mỗi câu bằng “Câu 1:”, “Câu 2:”, …") });
   }
   if (issues.length) locateParseIssues(text, candidateBlocks, issues);
   return {
@@ -1086,18 +1086,18 @@ function renderParseIssues(textarea, issues) {
   }
   const snapshot = textarea.value;
   const rows = issues.map((issue, index) => {
-    const label = issue.number === null ? "Văn bản" : "Câu " + issue.number;
+    const label = issue.number === null ? quizText("Văn bản") : quizText("Câu ") + issue.number;
     const canJump = Number.isInteger(issue.start);
-    const line = canJump ? `<small>Dòng ${issue.lineNumber}</small>` : "";
+    const line = canJump ? `<small>${quizText("Dòng ")}${issue.lineNumber}</small>` : "";
     const title = issue.excerpt ? `<strong>${escapeHtml(issue.excerpt)}</strong>` : "";
     const detail = `<span class="issue-index">${label}${line}</span>
       <span class="issue-detail">${title}<span>${escapeHtml(issue.reason)}</span></span>`;
     return canJump
       ? `<li><button type="button" class="parse-issue" data-issue="${index}">${detail}
-          <span class="issue-jump">${glyph("edit")} Sửa</span></button></li>`
+          <span class="issue-jump">${glyph("edit")} ${quizText("Sửa")}</span></button></li>`
       : `<li><div class="parse-issue">${detail}</div></li>`;
   });
-  panel.innerHTML = `<h3>Cần kiểm tra (${issues.length})</h3><ul>${rows.join("")}</ul>`;
+  panel.innerHTML = `<h3>${quizText("Cần kiểm tra (")}${issues.length})</h3><ul>${rows.join("")}</ul>`;
   panel.onclick = event => {
     const row = event.target.closest("button[data-issue]");
     if (!row) return;
@@ -1151,7 +1151,7 @@ function renderParsedQuestionsList({ questions, questionNumbers }) {
   if (!container) return;
 
   if (questions.length === 0) {
-    container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.875rem;">Chưa có câu hỏi nào được nhận diện.</p>`;
+    container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.875rem;">${quizText("Chưa nhận diện được câu hỏi nào.")}</p>`;
     return;
   }
 
@@ -1159,10 +1159,10 @@ function renderParsedQuestionsList({ questions, questionNumbers }) {
     return `
       <div class="preview-question-card">
         <div class="preview-question-header">
-          <strong>Câu ${questionNumbers[idx]}: ${escapeHtml(q.text)}</strong>
+          <strong>${quizText("Câu ")}${questionNumbers[idx]}: ${escapeHtml(q.text)}</strong>
           ${q.hasValidAnswer
-            ? `<span class="badge badge-success">Đã có đáp án</span>`
-            : `<span class="badge badge-danger">${q.hasConflictingAnswers ? "Đáp án mâu thuẫn" : "Chưa có đáp án"}</span>`}
+            ? `<span class="badge badge-success">${quizText("Đã có đáp án")}</span>`
+            : `<span class="badge badge-danger">${q.hasConflictingAnswers ? quizText("Đáp án mâu thuẫn") : quizText("Chưa có đáp án")}</span>`}
         </div>
         ${renderPreviewImages(q, questionNumbers[idx])}
         <div class="preview-options-list">
@@ -1173,12 +1173,12 @@ function renderParsedQuestionsList({ questions, questionNumbers }) {
               <div class="preview-option-item ${isCorrect ? 'correct' : ''}">
                 <strong>${letter}.</strong>
                 <span>${escapeHtml(opt)}</span>
-                ${isCorrect ? `<span style="margin-left: auto;">✔ Đáp án đúng</span>` : ''}
+                ${isCorrect ? `<span style="margin-left: auto;">${quizText("✔ Đáp án đúng")}</span>` : ''}
               </div>
             `;
           }).join("")}
         </div>
-        ${q.explanation ? `<div style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted);"><em>Giải thích: ${escapeHtml(q.explanation)}</em></div>` : ''}
+        ${q.explanation ? `<div style="margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted);"><em>${quizText("Giải thích:")} ${escapeHtml(q.explanation)}</em></div>` : ''}
       </div>
     `;
   }).join("");
@@ -1187,7 +1187,7 @@ function renderParsedQuestionsList({ questions, questionNumbers }) {
 function renderPreviewImages(question, number) {
   const warning = quizImageError(question);
   const images = getQuestionImages(question).map((src, i) =>
-    `<div style="margin: 0.5rem 0;"><img src="${escapeHtml(src)}" alt="Hình ${i + 1} của câu ${number}" loading="lazy" style="max-height: 140px; max-width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); display: block;"></div>`
+    `<div style="margin: 0.5rem 0;"><img src="${escapeHtml(src)}" alt="${quizFormat("Ảnh {0} của câu {1}",i+1,number)}" loading="lazy" style="max-height: 140px; max-width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); display: block;"></div>`
   ).join("");
-  return warning ? images + `<p>Câu ${number} ${warning}</p>` : images;
+  return warning ? images + `<p>${quizText("Câu ")}${number} ${warning}</p>` : images;
 }

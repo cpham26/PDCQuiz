@@ -122,11 +122,11 @@ async function commitCollection(collection, next) {
 
 function storageReason(error) {
   switch (error?.name) {
-    case "QuotaExceededError": return "Không đủ dung lượng lưu trữ. Hãy giải phóng dung lượng trên thiết bị.";
-    case "VersionError": return "Dữ liệu đã thay đổi ở thẻ khác. Hãy bảo toàn bản soạn trước khi tải lại trang.";
+    case "QuotaExceededError": return quizText("Không đủ dung lượng lưu trữ. Hãy giải phóng dung lượng trên thiết bị.");
+    case "VersionError": return quizText("Dữ liệu đã thay đổi ở thẻ khác. Hãy bảo toàn bản soạn trước khi tải lại trang.");
     case "SecurityError":
-    case "NotAllowedError": return "Trình duyệt đang chặn lưu trữ. Hãy cho phép trang lưu dữ liệu.";
-    default: return "Không truy cập được kho dữ liệu. Hãy kiểm tra quyền lưu, dung lượng và các thẻ đang mở.";
+    case "NotAllowedError": return quizText("Trình duyệt đang chặn lưu trữ. Hãy cho phép trang lưu dữ liệu.");
+    default: return quizText("Không truy cập được kho dữ liệu. Hãy kiểm tra quyền lưu, dung lượng và các thẻ đang mở.");
   }
 }
 
@@ -150,7 +150,7 @@ async function loadCollection(db, collection) {
   const legacy = readLegacyCollection(collection);
   Object.assign(collection, { db, legacy, items: legacy.items });
   if (legacy.raw === null) return;
-  if (legacy.damaged) showToast("Có bản ghi lỗi. Bản gốc được giữ lại để khôi phục.", "warning");
+  if (legacy.damaged) showToast(quizText("Có bản ghi lỗi. Bản gốc được giữ lại để khôi phục."), "warning");
   await commitCollection(collection, legacy.items);
 }
 
@@ -162,8 +162,8 @@ async function loadQuizzes() {
       await loadCollection(db, collection);
     } catch (err) {
       collection.error = err;
-      const label = collection === quizCollection ? "thư viện" : "sổ câu sai";
-      showToast("Chưa thể mở hoặc chuyển " + label + ". " + storageReason(err), "warning");
+      const label = collection === quizCollection ? quizText("thư viện") : quizText("sổ câu sai");
+      showToast(quizText("Chưa thể mở hoặc chuyển ") + label + ". " + storageReason(err), "warning");
     }
   }
   AppState.quizzes = quizCollection.items || [];
@@ -174,16 +174,16 @@ async function loadQuizzes() {
 function offerDraftDownload(draft, reason) {
   const dialog = document.createElement("dialog");
   dialog.className = "storage-warning";
-  dialog.setAttribute("aria-label", "Chưa lưu được đề");
+  dialog.setAttribute("aria-label", quizText("Chưa lưu được đề"));
   const message = document.createElement("p");
-  message.textContent = "Chưa lưu được đề. " + reason + " Bạn có thể tải bản JSON có đủ ảnh rồi nhập lại từ tệp.";
+  message.textContent = quizText("Chưa lưu được đề. ") + reason + quizText(" Bạn có thể tải bản JSON có đủ ảnh rồi nhập lại từ tệp.");
   const download = document.createElement("button");
   download.className = "btn btn-primary";
-  download.textContent = "Tải bản JSON";
+  download.textContent = quizText("Tải bản JSON");
   download.onclick = () => downloadQuizJson(draft, "PDC Quiz - Bản soạn.json");
   const back = document.createElement("button");
   back.className = "btn btn-secondary";
-  back.textContent = "Quay lại";
+  back.textContent = quizText("Quay lại");
   back.onclick = () => dialog.close();
   dialog.onclose = () => dialog.remove();
   dialog.append(message, download, back);
@@ -214,7 +214,7 @@ async function saveQuizzes(next, draft, chooseAccess = false) {
   } catch (err) {
     const reason = QuizCloud.active ? QuizCloud.explain(err) : storageReason(err);
     if (draft) offerDraftDownload(draft, reason);
-    else showToast("Thư viện chưa thay đổi. " + reason, "danger");
+    else showToast(quizText("Thư viện chưa thay đổi. ") + reason, "danger");
     return false;
   } finally {
     libraryBusy = false;

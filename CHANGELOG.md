@@ -1,5 +1,12 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.1.0 · Tiếng Việt và English
+
+- Chọn **English** hoặc **Tiếng Việt** cạnh ngày trong thư viện. Đổi trực tiếp trên trang, lưu lựa chọn trong trình duyệt và dùng được ngoại tuyến.
+- Rút gọn lời nhắc bằng tiếng Việt. Bổ sung tiếng Anh cho thư viện, tạo và nhập đề, làm bài, kết quả, tài khoản, đồng bộ, trợ lý, quản trị, hướng dẫn, quyền riêng tư và nhãn trợ năng.
+- Giữ nguyên nội dung người dùng khi chuyển ngôn ngữ. Giữ bộ lọc môn, lịch sử, đề có ảnh và bản nháp trò chuyện đang thu nhỏ.
+- Thêm [kiểm thử và ảnh giao diện](docs/language-qa.md) với dữ liệu giả.
+
 ## 1.0.0 · Bộ PDC, kế tiếp 4.20.0
 
 - Tiếp tục bài làm và đề soạn dở trong cùng thẻ với thư viện máy. Giữ thứ tự câu và đáp án đã đảo, cờ đánh dấu và thời hạn nộp bài.

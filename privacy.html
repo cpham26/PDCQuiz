@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Quyền riêng tư · PDC Quiz</title>
+  <title>Quyền riêng tư · Privacy · PDC Quiz</title>
   <link rel="canonical" href="https://pdcquiz.vercel.app/privacy.html">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg">
   <style>
@@ -17,6 +17,9 @@
     body { margin:auto; max-width:49rem; padding:0 1rem 3rem; background:radial-gradient(ellipse at top right, #ad653726, transparent 65%), var(--bg); color:var(--ink); font:1rem/1.65 "Segoe UI Variable",system-ui,sans-serif }
     header,header a:first-child { display:flex; align-items:center; gap:.55rem }
     header { justify-content:space-between; padding:1.3rem 0; flex-wrap:wrap }
+    header a:not(:first-child) { display:inline-flex; align-items:center; min-height:44px }
+    header a.switch { border:1px solid currentColor; border-radius:2rem; padding:0 .9rem; text-decoration:none; font-weight:600 }
+    body:not(:target) .english, body:target .vietnamese { display:none }
     a { color:var(--accent); text-underline-offset:.22em }
     header a:first-child { text-decoration:none; color:inherit; font-size:1.15rem; font-weight:600 }
     main { background:var(--paper); border:1px solid var(--rule); border-radius:20px; padding:clamp(1.2rem,5vw,3rem) }
@@ -30,14 +33,18 @@
     p { margin:.65rem 0 0 }
   </style>
 </head>
-<body>
+<body id="en">
   <header>
     <a href="./index.html"><img src="assets/branding/PDC%20Quiz.svg" width="38" height="38" alt=""><span><strong>PDC</strong> Quiz</span></a>
-    <a href="./index.html">Về Thư viện</a>
+    <a class="vietnamese" href="./index.html">Về Thư viện</a>
+    <a class="english" lang="en" href="./index.html">Back to library</a>
+    <a class="switch vietnamese" href="#en" lang="en">English</a>
+    <a class="switch english" href="./privacy.html" lang="vi">Tiếng Việt</a>
   </header>
   <main>
+  <article class="vietnamese">
     <h1>Quyền riêng tư</h1>
-    <p>Bạn có thể dùng PDC Quiz trên máy mà không cần tài khoản. Đăng nhập Google để đồng bộ đề là tùy chọn. Chỉ đăng nhập sẽ không gửi thư viện trên máy lên máy chủ.</p>
+    <p>Bạn có thể dùng PDC Quiz mà không cần tài khoản. Nếu muốn đồng bộ đề, hãy đăng nhập bằng Google. Quiz chỉ gửi đề trên máy lên máy chủ khi bạn xác nhận.</p>
 
     <h2>Dữ liệu trên máy</h2>
     <p>Trình duyệt lưu đề cục bộ, lịch sử làm bài, ghi chú, câu sai và tùy chọn để bạn học ngoại tuyến. Người dùng chung hồ sơ trình duyệt có thể xem các bản này. Bạn có thể xóa đề trong Thư viện hoặc xóa dữ liệu trang trong trình duyệt. Hãy sao lưu trước khi xóa. Tệp đã tải về cần được xóa riêng.</p>
@@ -57,7 +64,7 @@
     <h2>Ai có thể xem đề?</h2>
     <p>Đề tài khoản mặc định là <strong>Riêng tư</strong>. Khi bạn xác nhận <strong>Công khai</strong>, mọi người, kể cả khách chưa đăng nhập, có thể tìm thấy đề trong Thư viện, mở qua liên kết, đọc và sao chép nội dung, ảnh, lựa chọn, đáp án và lời giải. Các thay đổi bạn lưu công khai cũng hiện trên liên kết đó.</p>
     <p>Máy chủ tạo mã liên kết ngẫu nhiên và lưu liên hệ giữa mã này với tài khoản trong kho riêng. Người xem không nhận email, ảnh đại diện hay mã tài khoản từ chức năng chia sẻ. Hãy kiểm tra thông tin cá nhân trong đề và chỉ đăng nội dung bạn có quyền chia sẻ.</p>
-    <p>Trong menu từng đề, chọn <strong>Quyền riêng tư và liên kết</strong> rồi chuyển sang <strong>Riêng tư</strong>, hoặc xóa đề. Sau khi lưu thành công, liên kết cũ không mở lại được. Đăng lại sẽ tạo liên kết mới. Người đã mở đề có thể tiếp tục xem bản đã tải và giữ các bản sao. Link chia sẻ từ thư viện trên máy chứa bản sao riêng và không thể thu hồi.</p>
+    <p>Để ngừng chia sẻ, mở menu của đề, chọn <strong>Quyền riêng tư và liên kết</strong> rồi chuyển sang <strong>Riêng tư</strong>. Bạn cũng có thể xóa đề. Khi lưu thành công, liên kết cũ sẽ hết hiệu lực. Đăng lại sẽ tạo liên kết mới. Người đã mở đề vẫn có thể xem bản đã tải và giữ các bản sao. Liên kết chia sẻ từ thư viện trên máy chứa một bản sao riêng và không thể thu hồi.</p>
 
     <h2>Thời hạn lưu và cách xóa</h2>
     <p>Đề đã đồng bộ được giữ cho đến khi bạn xóa. Mở thư viện tài khoản, xóa đề và chờ lưu thành công. Thao tác này không xóa bản trên máy. Các phần tải lên tạm, dấu xác minh đã dùng và bộ đếm hạn mức đồng bộ được đặt thời hạn lưu một ngày kể từ lần ghi tương ứng. Bản ghi phiên mới chứa mã tài khoản đã băm, email nếu có và thông tin hiển thị ảnh được đặt thời hạn lưu 370 ngày từ lần ghi gần nhất. Đăng xuất thành công sẽ xóa bản ghi của phiên hiện tại. Việc chỉ xóa cookie trên máy không xóa ngay bản ghi trên máy chủ.</p>
@@ -77,6 +84,52 @@
 
     <h2>Liên hệ</h2>
     <p>Để hỏi về quyền riêng tư hoặc yêu cầu hỗ trợ xóa dữ liệu tài khoản, hãy dùng địa chỉ email hỗ trợ hiển thị trên màn hình đăng nhập Google của PDC Quiz. Đừng gửi mật khẩu, mã xác minh hoặc khóa API.</p>
+  </article>
+  <article class="english" lang="en">
+    <h1>Privacy</h1>
+    <p>You can use PDC Quiz without an account. Sign in with Google if you want to sync quizzes. Signing in alone does not upload your local library.</p>
+
+    <h2>What stays on this device?</h2>
+    <p>Your browser stores local quizzes, attempts, notes, mistakes and preferences so you can study offline. Anyone who uses the same browser profile may be able to see them. You can delete quizzes from the library or clear site data in your browser. Back up your work first. Delete downloaded files separately.</p>
+    <p>When you take or edit a quiz in your local library, Quiz saves your progress or draft in the current tab’s session storage so you can pick up where you left off after reloading. This may include answers and images. Quiz clears the temporary copy when you submit or leave a quiz, save a draft or cancel editing. On a shared device, finish your work before leaving because the browser may restore the tab. This feature does not apply to public quizzes or quizzes in your account library.</p>
+
+    <h2>Signing in with Google</h2>
+    <p>Your browser connects to Google when you open the sign-in screen. The server verifies your sign-in and uses a SHA-256 hash of your Google identifier to tell accounts apart. If Google provides a verified email address, Quiz uses it to show which account is signed in. PDC Quiz never receives your Google password.</p>
+    <p>The verification cookie lasts 5 minutes. A new sign-in cookie lasts up to 365 days. When you use the app and the server checks your session at least 30 days after the cookie was last issued, it may renew your sign-in for up to 365 days from that point. Closing a tab or restarting the browser may leave you signed in. Sign out before leaving a shared device.</p>
+    <p>To prevent abuse, the server limits requests by IP address and session ID and tracks usage and storage by account.</p>
+    <p>Quiz uses your profile picture and initials from the verified sign-in details to help you identify your account. Your browser loads the picture from Google if the address is valid. The session record includes the picture URL and initials. They do not appear with public quizzes. The app removes the picture from view when you sign out or the session ends.</p>
+
+    <h2>What gets synced?</h2>
+    <p>When you confirm an upload, Quiz copies the selected quizzes, including their details, questions, choices, answers, explanations and images. Each save, edit or deletion in your account library updates the entire compressed account library in private Vercel Blob storage in Singapore. Select <strong>Sync</strong> to get changes made on another device.</p>
+    <p>Syncing quizzes does not send your assistant conversations, attempts, notes or mistakes. When you study in the account library, results, notes and mistakes stay in the page’s memory until you reload or leave.</p>
+
+    <h2>Who can see a quiz?</h2>
+    <p>Quizzes in your account are <strong>Private</strong> by default. When you confirm <strong>Public</strong>, anyone, including visitors who have not signed in, can find the quiz in the library, open the link, and read or copy the quiz, images, choices, answers and explanations. The same link shows any changes you save while the quiz is public.</p>
+    <p>The server generates a random code for the link and stores its association with your account privately. Sharing does not reveal your email address, profile picture or account ID. Check for personal details and publish only material you have the right to share.</p>
+    <p>To stop sharing, open the quiz menu, select <strong>Privacy and link</strong> and switch to <strong>Private</strong>, or delete the quiz. Once the change is saved, the old link stops working. Publishing again creates a new link. People who already opened the quiz can keep viewing the loaded version and retain copies. Links shared from the local library contain a separate copy and cannot be revoked.</p>
+
+    <h2>How long is data kept?</h2>
+    <p>Synced quizzes stay in your account until you delete them. Open your account library, delete the quiz and wait for confirmation. The local copy stays on your device.</p>
+    <p>Temporary upload parts, used verification records and sync quota counters expire one day after each write. New session records include your hashed account ID, email address if available and profile display information. They expire 370 days after the last write. Signing out successfully deletes the current session record. Clearing cookies alone does not immediately delete the server record.</p>
+    <p>Select <strong>Sign out</strong> while online to end the session across tabs in this browser profile. Other devices have separate sessions. You can also <a href="https://support.google.com/accounts/answer/13533235?hl=en" rel="noreferrer">remove the connection in your Google Account</a>. Delete any quizzes you want to remove before disconnecting. Disconnecting does not automatically delete stored data or end active sessions.</p>
+
+    <h2>When you use AI</h2>
+    <p>AI features require sign-in and use limits set by the administrator. When you ask AI to create or review a quiz, read an image or explain a mistake, the PDC Quiz server forwards the relevant content to the provider chosen by the administrator. The shared API key is encrypted on the server. A personal key previously saved in your browser may still be on your device. As of version 4.14.0, PDC Quiz no longer reads, uses or sends personal keys.</p>
+    <p>You can search the built-in help for free, even offline or signed out. When you ask a question or request a quiz in chat, the server sends your question, up to 6 recent question and answer pairs (up to 12,000 characters of history) and selected content from files still attached to the provider.</p>
+    <p>By default, Quiz sends all readable text. If it takes more than one request, Quiz asks before sending each part with your question and history, then combines the notes generated by AI. Quiz sends attached images with your consent. It does not send file names. Remove an attachment if you do not want its contents sent again on your next turn.</p>
+    <p>In <strong>Actions</strong>, common commands, searches and score analysis run on your device. For other requests, Quiz may send your command and the type of screen you are viewing to the model. This request excludes attachments, history and your quiz list. It may include a quiz title you typed. Start your command with / for local recognition only. Actions you approve, such as saving or sharing, still use the relevant Quiz service.</p>
+    <p>If you ask AI to edit or explain the current question, you can review the text before sending it. Commands and requests about a single question are excluded from chat history. Creating a quiz from a file follows your chat history settings.</p>
+    <p>Select <strong>Use chat context without resending files</strong> to send only your question and recent history. That history may include excerpts from the file. Minimizing the assistant keeps your conversation, draft and attachments in page memory. Processing continues for anything you have already agreed to send. Closing the assistant or starting a new chat clears the conversation and files from page memory.</p>
+
+    <h2>Chat history</h2>
+    <p>You must sign in to use the assistant. By default, PDC Quiz saves questions and complete replies so you can read them on devices signed in to the same account. The conversation is encrypted in private storage in Singapore, separate from your quiz library. Messages may quote documents. The history does not store original files, file names or drafts.</p>
+    <p>To keep a conversation out of your account history, select <strong>New chat</strong> and turn on <strong>Temporary chat</strong> before sending the first message. When you select Send, temporary chats still send the necessary data to the AI provider. Attaching the current question includes only its text and choices, and only when you select it.</p>
+    <p>Saved conversations remain until you delete them in <strong>AI assistant → History</strong>. Closing the window, signing out or starting another chat does not delete them. After deletion, downloaded copies and content open on another device may remain. Deleting history in Quiz does not remove data already received by the AI provider.</p>
+    <p>AI usage counters store a daily account identifier and request counts by feature for two days. The provider processes data under its own policy. Avoid sending personal information, keys or sensitive documents.</p>
+
+    <h2>Contact</h2>
+    <p>For privacy questions or help deleting account data, use the support email shown on the Google sign-in screen for PDC Quiz. Please do not send passwords, verification codes or API keys.</p>
+  </article>
   </main>
 </body>
 </html>

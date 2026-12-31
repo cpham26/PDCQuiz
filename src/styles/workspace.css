@@ -189,3 +189,10 @@
     contain-intrinsic-block-size: auto 320px;
   }
 }
+
+#language-switch {font:inherit;font-weight:600;text-transform:none;letter-spacing:normal;white-space:nowrap;color:var(--text-main);cursor:pointer;min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid var(--glass-border);background:var(--glass-bg);box-shadow:var(--glass-specular),var(--shadow-sm)}
+#language-switch:hover {background:var(--bg-surface)}
+.welcome-date {flex-wrap:wrap}
+@media (max-width: 480px) {
+  #language-switch {min-height:44px;padding-inline:10px;border-radius:var(--radius-sm)}
+}

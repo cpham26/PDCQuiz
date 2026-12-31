@@ -1,5 +1,5 @@
 function aiFeedback(error, fallback) {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return "Đang ngoại tuyến. Hãy kết nối mạng và thử lại.";
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return quizText("Đang ngoại tuyến. Hãy kết nối mạng và thử lại.");
   if (error?.sharedAi) return error.message;
   return fallback;
 }
@@ -98,20 +98,20 @@ function sharedAiConfig() {
 }
 
 function aiUnavailableMessage() {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return "Hãy kết nối mạng để dùng AI.";
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return quizText("Hãy kết nối mạng để dùng AI.");
   return typeof QuizCloud !== "undefined" && QuizCloud.signedIn
-    ? "Quản trị viên chưa bật AI chung."
-    : "Đăng nhập bằng Google để dùng AI chung.";
+    ? quizText("Quản trị viên chưa bật AI chung.")
+    : quizText("Đăng nhập bằng Google để dùng AI chung.");
 }
 
 function refreshAiProviderUi() {
   const cfg = sharedAiConfig();
-  const status = cfg ? cfg.label + " · " + cfg.model + " · " + (cfg.perUser?cfg.perUser+" lượt/ngày":"Không giới hạn mỗi người") : aiUnavailableMessage();
+  const status = cfg ? cfg.label + " · " + cfg.model + " · " + (cfg.perUser?cfg.perUser+quizText(" lượt/ngày"):quizText("Không giới hạn mỗi người")) : aiUnavailableMessage();
   const hints = {
-    "ai-provider-hint": cfg ? status : status + " Bạn vẫn có thể lọc ngoại tuyến.",
-    "ai-gen-provider-hint": cfg ? status : status + " Bạn vẫn có thể trộn câu từ thư viện.",
+    "ai-provider-hint": cfg ? status : status + quizText(" Bạn vẫn có thể lọc ngoại tuyến."),
+    "ai-gen-provider-hint": cfg ? status : status + quizText(" Bạn vẫn có thể trộn câu từ thư viện."),
     "ai-ocr-hint":
-      cfg && !cfg.vision ? "AI chung hiện chỉ nhận văn bản." : status
+      cfg && !cfg.vision ? quizText("AI chung hiện chỉ nhận văn bản.") : status
   };
   for (const [id, message] of Object.entries(hints)) {
     const field = document.getElementById(id);
@@ -130,40 +130,40 @@ async function askSharedAi(route, parts, signal, onProgress) {
     signal?.throwIfAborted();
     if (!config.revision) throw failed(aiUnavailableMessage());
     if (sharedAiConfig()?.revision !== config.revision) {
-      throw failed("AI chung đã thay đổi hoặc ngừng hoạt động. Hãy kiểm tra lại trước khi gửi.");
+      throw failed(quizText("AI chung đã thay đổi hoặc ngừng hoạt động. Hãy kiểm tra lại trước khi gửi."));
     }
   };
   check();
-  if (kind === "ocr" && !config.vision) throw failed("AI chung hiện chỉ nhận văn bản. Hãy dán nội dung đề vào khung soạn thảo.");
+  if (kind === "ocr" && !config.vision) throw failed(quizText("AI chung hiện chỉ nhận văn bản. Hãy dán nội dung đề vào khung soạn thảo."));
   if (parts.reduce((sum,p)=>sum+(p.text?.length || 0),0) > 48000) {
-    throw failed("Nội dung quá dài cho một lượt AI chung. Hãy chia nhỏ nội dung rồi thử lại.");
+    throw failed(quizText("Nội dung quá dài cho một lượt AI chung. Hãy chia nhỏ nội dung rồi thử lại."));
   }
   if (kind === "ocr") {
-    if (parts.length > 5) throw failed("AI chung đọc tối đa 4 ảnh mỗi lượt. Hãy chọn ít ảnh hơn.");
+    if (parts.length > 5) throw failed(quizText("AI chung đọc tối đa 4 ảnh mỗi lượt. Hãy chọn ít ảnh hơn."));
     const sizes = parts.filter(p=>p.inlineData).map(p=>p.inlineData.data.length);
     if (sizes.some(n=>n>3400000) || sizes.reduce((a,b)=>a+b,0)>3900000) {
-      throw failed("Ảnh quá lớn cho một lượt AI chung. Hãy giảm kích thước ảnh hoặc gửi ít ảnh hơn.");
+      throw failed(quizText("Ảnh quá lớn cho một lượt AI chung. Hãy giảm kích thước ảnh hoặc gửi ít ảnh hơn."));
     }
   }
   if (!route.approved) {
-    const subject = {quiz:"chủ đề và yêu cầu tạo đề", audit:"nội dung đề, đáp án và lời giải",
-      tutor:"các câu sai, lựa chọn của bạn, đáp án và lời giải", ocr:"ảnh đề thi bạn đã chọn"}[kind];
+    const subject = {quiz:quizText("chủ đề và yêu cầu tạo đề"), audit:quizText("nội dung đề, đáp án và lời giải"),
+      tutor:quizText("các câu sai, lựa chọn của bạn, đáp án và lời giải"), ocr:quizText("ảnh đề thi bạn đã chọn")}[kind];
     const count = route.batches || 1;
-    if (config.perUser && count > config.perUser) throw failed(`Đề cần ${count} lượt, vượt giới hạn ${config.perUser} lượt/ngày. Hãy chia nhỏ đề.`);
-    if (!confirm(`Gửi ${subject} qua PDC Quiz đến ${config.label} (${config.model})?\n\nTác vụ dùng ${count} lượt AI chung. ${config.perUser?"Hạn mức của bạn là "+config.perUser+" lượt/ngày.":"Không giới hạn riêng mỗi người."}`)) {
-      throw Object.assign(failed("Bạn đã hủy gửi."),{cancelled:true});
+    if (config.perUser && count > config.perUser) throw failed(quizFormat("Đề cần {0} lượt, vượt giới hạn {1} lượt mỗi ngày. Hãy chia nhỏ đề.",count,config.perUser));
+    if (!confirm(quizFormat("Gửi {0} qua PDC Quiz đến {1} ({2})?\n\nThao tác này dùng {3} lượt AI. {4}",subject,config.label,config.model,count,config.perUser?quizText("Hạn mức của bạn là ")+config.perUser+quizText(" lượt/ngày."):quizText("Không giới hạn riêng mỗi người.")))) {
+      throw Object.assign(failed(quizText("Bạn đã hủy gửi.")),{cancelled:true});
     }
     route.approved = true;
   }
   check();
-  onProgress?.("Đang dùng AI chung…");
+  onProgress?.(quizText("Đang dùng AI chung…"));
   try {
     const result = await QuizCloud.ask(kind,parts,signal,config.revision);
     check();
     return result;
   } catch (err) {
     signal?.throwIfAborted();
-    throw failed(err.message || "Chưa dùng được AI chung. Hãy thử lại sau.");
+    throw failed(err.message || quizText("Chưa dùng được AI chung. Hãy thử lại sau."));
   }
 }
 
@@ -262,7 +262,7 @@ function setupAiImageOcr() {
       AppState.ocrImages = [];
       renderOcrThumbnails();
       if (fileInput) fileInput.value = "";
-      showToast("Đã xóa danh sách ảnh đã chọn", "info");
+      showToast(quizText("Đã xóa danh sách ảnh đã chọn"), "info");
     });
   }
 
@@ -274,15 +274,15 @@ function setupAiImageOcr() {
     if (!files || files.length === 0) return;
     const validFiles = Array.from(files).filter(f => f.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp)$/i.test(f.name));
     if (validFiles.length === 0) {
-      showToast("Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WEBP)!", "warning");
+      showToast(quizText("Chọn ảnh PNG, JPG hoặc WebP."), "warning");
       return;
     }
 
     if (AppState.ocrImages.length + validFiles.length > 4) {
-      showToast("Mỗi lượt đọc tối đa 4 ảnh. Hãy chọn ít ảnh hơn.", "warning");
+      showToast(quizText("Mỗi lượt đọc tối đa 4 ảnh. Hãy chọn ít ảnh hơn."), "warning");
       return;
     }
-    showToast(`Đang xử lý và tối ưu ${validFiles.length} ảnh đề thi...`, "info");
+    showToast(quizFormat("Đang chuẩn bị ảnh ({0})…",validFiles.length), "info");
 
     const images = AppState.ocrImages;
     for (const f of validFiles) {
@@ -360,7 +360,7 @@ function renderOcrThumbnails() {
       <div class="ocr-thumb-img-wrapper">
         <img src="${escapeHtml(img.dataUrl)}" alt="Trang ${idx + 1}" />
         <span class="ocr-thumb-badge">Trang ${idx + 1}</span>
-        <button type="button" class="ocr-thumb-btn-remove" onclick="removeOcrImage(${idx})" title="Xóa ảnh này">×</button>
+        <button type="button" class="ocr-thumb-btn-remove" onclick="removeOcrImage(${idx})" title="${quizText("Xóa ảnh này")}">×</button>
       </div>
       <div class="ocr-thumb-meta">
         <span class="ocr-thumb-name" title="${escapeHtml(img.name || `Trang ${idx + 1}`)}">${escapeHtml(img.name || `Trang ${idx + 1}`)}</span>
@@ -386,7 +386,7 @@ async function runAiImageOcr() {
   }
 
   if (!AppState.ocrImages || AppState.ocrImages.length === 0) {
-    showToast("Vui lòng chọn hoặc kéo thả ít nhất 1 ảnh đề thi!", "warning");
+    showToast(quizText("Chọn hoặc kéo thả ít nhất một ảnh đề thi."), "warning");
     return;
   }
 
@@ -400,7 +400,7 @@ async function runAiImageOcr() {
   });
   if (btnRun) {
     btnRun.disabled = true;
-    btnRun.innerHTML = `<span class="spinner" style="display:inline-block; width:18px; height:18px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; margin-right:8px; vertical-align:middle;"></span> AI đang đọc & xử lý ${AppState.ocrImages.length} ảnh đề thi...`;
+    btnRun.innerHTML = `<span class="spinner" style="display:inline-block; width:18px; height:18px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; margin-right:8px; vertical-align:middle;"></span> ${quizFormat("AI đang đọc ảnh ({0})…",AppState.ocrImages.length)}`;
   }
 
   const detectMarked = document.getElementById("ocr-opt-detect-marked") ? document.getElementById("ocr-opt-detect-marked").checked : true;
@@ -464,7 +464,7 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
     });
     if (!task.current()) return;
     if (!extractedText || !extractedText.trim()) {
-      throw new Error("AI không nhận diện được nội dung từ các ảnh đã tải. Vui lòng kiểm tra lại độ rõ nét của ảnh!");
+      throw new Error(quizText("AI chưa đọc được đề. Hãy chọn ảnh rõ hơn."));
     }
 
     let cleanText = extractedText.trim();
@@ -478,8 +478,8 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
     }
 
     const titleInput = document.getElementById("input-quiz-title");
-    if (titleInput && (!titleInput.value || titleInput.value.trim() === "Đề thi mới" || titleInput.value.includes("Đề thi quét"))) {
-      titleInput.value = `Đề thi quét ảnh AI (${AppState.ocrImages.length} trang) - ${new Date().toLocaleDateString("vi-VN")}`;
+    if (titleInput && !titleInput.value.trim()) {
+      titleInput.value = quizFormat("Đề từ ảnh ({0} trang) · {1}",AppState.ocrImages.length,new Date().toLocaleDateString(QuizLocale.tag));
     }
 
     if (typeof updateSmartParsePreview === "function") {
@@ -498,12 +498,12 @@ QUY TẮC PHƯƠNG ÁN & LỜI GIẢI (CỰC KỲ QUAN TRỌNG):
 
     const parsed = parseRawQuestions(cleanText);
     const count = parsed && parsed.questions ? parsed.questions.length : 0;
-    showToast(`Nhận diện thành công ${count} câu hỏi từ ${AppState.ocrImages.length} ảnh đề thi!`, "success");
+    showToast(quizFormat("Đã nhận diện {0} câu từ {1} ảnh.",count,AppState.ocrImages.length), "success");
 
   } catch (err) {
     if (!task.current()) return;
     if (err.cancelled) return;
-    showToast(aiFeedback(err, "Không đọc được ảnh. Hãy chọn ảnh rõ hơn hoặc thử lại."), "danger");
+    showToast(aiFeedback(err, quizText("Không đọc được ảnh. Hãy chọn ảnh rõ hơn hoặc thử lại.")), "danger");
   } finally {
     task.finish();
   }
@@ -620,9 +620,9 @@ Giải thích: [Lời giải chi tiết]
       signal?.throwIfAborted();
       const chunkBlocks = blocks.slice(b * batchSize, (b + 1) * batchSize);
       const chunkText = chunkBlocks.join("\n\n");
-      const progressMsg = `Đang xử lý đợt ${b + 1}/${totalBatches} (Câu ${b * batchSize + 1} - ${Math.min((b + 1) * batchSize, blocks.length)})...`;
+      const progressMsg = quizFormat("Đang xử lý phần {0}/{1} (câu {2}–{3})…",b + 1,totalBatches,b * batchSize + 1,Math.min((b + 1) * batchSize, blocks.length));
 
-      if (loadingTitle) loadingTitle.textContent = "AI đang rà soát & giải đề thi...";
+      if (loadingTitle) loadingTitle.textContent = quizText("AI đang kiểm tra và giải đề…");
       if (loadingSub) loadingSub.textContent = progressMsg;
 
       const chunkPrompt = `${promptInstruction}\n\nNỘI DUNG ĐỀ THI (ĐỢT ${b + 1}/${totalBatches}):\n${chunkText}`;
@@ -733,24 +733,24 @@ function detectAiAuditChanges(oldText, newText) {
     if (!newHasValid) {
       isChanged = true;
       changeType = newQ.hasConflictingAnswers ? "ANSWER_CONFLICT" : "ANSWER_MISSING";
-      changeReason = newQ.hasConflictingAnswers ? "Có nhiều đáp án mâu thuẫn" : "Chưa có đáp án hợp lệ";
+      changeReason = newQ.hasConflictingAnswers ? quizText("Có nhiều đáp án mâu thuẫn") : quizText("Chưa có đáp án hợp lệ");
     }
     else if (oldHasValid && oldLetter !== newLetter) {
       isChanged = true;
       changeType = "ANSWER_CHANGED";
-      changeReason = `Đổi đáp án từ ${oldLetter} sang ${newLetter}`;
+      changeReason = quizFormat("Đổi đáp án từ {0} sang {1}",oldLetter,newLetter);
     }
     // 2. Trước đó chưa có đáp án, AI đã bổ sung
     else if (!oldHasValid && newHasValid) {
       isChanged = true;
       changeType = "ANSWER_ADDED";
-      changeReason = `Bổ sung đáp án đúng: ${newLetter}`;
+      changeReason = quizFormat("Bổ sung đáp án đúng: {0}",newLetter);
     }
     // 3. Giải thích có đánh dấu đính chính từ AI
     else if (newQ.explanation && (newQ.explanation.includes("[ĐÃ ĐÍNH CHÍNH]") || newQ.explanation.includes("[ĐÃ SỬA]") || newQ.explanation.includes("[CẦN SOÁT ĐÁP ÁN]"))) {
       isChanged = true;
       changeType = "EXPLANATION_CORRECTED";
-      changeReason = "Đính chính đáp án và giải thích chi tiết";
+      changeReason = quizText("Đính chính đáp án và giải thích chi tiết");
     }
 
     if (isChanged) {
@@ -785,14 +785,14 @@ function renderAiAuditDiffPanel(changes) {
   const statCount = document.getElementById("parse-stat-audited-count");
   const btnCount = document.getElementById("btn-toggle-audited-count");
 
-  if (countBadge) countBadge.textContent = `${changes.length} câu`;
+  if (countBadge) countBadge.textContent = quizCount(changes.length);
   if (statCount) statCount.textContent = changes.length;
   if (btnCount) btnCount.textContent = changes.length;
 
   if (!container) return;
 
   if (changes.length === 0) {
-    container.innerHTML = `<p style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">Không có câu hỏi nào bị sửa đổi.</p>`;
+    container.innerHTML = `<p style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">${quizText("Không có câu nào thay đổi.")}</p>`;
     return;
   }
 
@@ -800,13 +800,13 @@ function renderAiAuditDiffPanel(changes) {
 
   container.innerHTML = changes.map(item => {
     const qNum = item.displayNumber;
-    const oldLetterDisplay = item.oldLetter || "Chưa có";
-    const newLetterDisplay = item.newLetter || "Chưa có";
+    const oldLetterDisplay = item.oldLetter || quizText("Chưa có");
+    const newLetterDisplay = item.newLetter || quizText("Chưa có");
 
-    let badgeText = `Sửa: ${oldLetterDisplay} ➔ ${newLetterDisplay}`;
+    let badgeText = quizFormat("Sửa: {0} ➔ {1}",oldLetterDisplay,newLetterDisplay);
     let badgeClass = "badge-warning";
     if (item.changeType === "ANSWER_ADDED") {
-      badgeText = `+ Bổ sung: ${newLetterDisplay}`;
+      badgeText = quizFormat("+ Bổ sung: {0}",newLetterDisplay);
       badgeClass = "badge-success";
     } else if (!item.newLetter) {
       badgeText = item.changeReason;
@@ -830,7 +830,7 @@ function renderAiAuditDiffPanel(changes) {
       <div class="ai-audit-diff-card" data-q-idx="${item.questionIndex}">
         <div class="ai-audit-diff-card-header">
           <div class="ai-audit-diff-q-title">
-            <span style="color: var(--primary);">Câu ${qNum}:</span> ${escapeHtml(item.questionText)}
+            <span style="color: var(--primary);">${quizText("Câu ")}${qNum}:</span> ${escapeHtml(item.questionText)}
           </div>
           <span class="badge ${badgeClass}" style="font-weight: 700; flex-shrink: 0;">${badgeText}</span>
         </div>
@@ -841,15 +841,15 @@ function renderAiAuditDiffPanel(changes) {
           <!-- Cột Đáp Án Ban Đầu -->
           <div class="diff-box old-answer">
             <div class="diff-box-label">
-              <span>Đáp án gốc:</span>
+              <span>${quizText("Đáp án gốc:")}</span>
             </div>
             <div class="diff-box-content">
-              ${item.oldLetter ? `<strong>${item.oldLetter}.</strong> ${escapeHtml(item.oldAnswerText)}` : (item.oldHasConflict ? "Các đáp án gốc mâu thuẫn nhau." : "Chưa có đáp án.")}
+              ${item.oldLetter ? `<strong>${item.oldLetter}.</strong> ${escapeHtml(item.oldAnswerText)}` : (item.oldHasConflict ? quizText("Các đáp án gốc mâu thuẫn nhau.") : quizText("Chưa có đáp án."))}
             </div>
             ${item.oldLetter ? `
               <div style="margin-top: 0.35rem;">
-                <button type="button" class="btn btn-outline btn-xs" onclick="revertSingleAiQuestion(${item.questionIndex})" title="Bỏ qua sửa đổi của AI và giữ đáp án gốc">
-                  ↩︎ Giữ lại đáp án gốc (${item.oldLetter})
+                <button type="button" class="btn btn-outline btn-xs" onclick="revertSingleAiQuestion(${item.questionIndex})" title="${quizText("Giữ đáp án gốc")}">
+                  ${quizText("↩︎ Giữ lại đáp án gốc (")}${item.oldLetter})
                 </button>
               </div>
             ` : ''}
@@ -858,8 +858,8 @@ function renderAiAuditDiffPanel(changes) {
           <!-- Cột Đáp Án AI Đã Sửa -->
           <div class="diff-box new-answer">
             <div class="diff-box-label">
-              <span>Đáp án sau khi rà soát</span>
-              <span class="badge diff-selected-badge" style="font-size: 0.72rem;">${item.currentSelectedLetter ? `✓ Đang chọn (${item.currentSelectedLetter})` : "Chưa chọn"}</span>
+              <span>${quizText("Đáp án sau khi rà soát")}</span>
+              <span class="badge diff-selected-badge" style="font-size: 0.72rem;">${item.currentSelectedLetter ? quizFormat("✓ Đang chọn ({0})",item.currentSelectedLetter) : quizText("Chưa chọn")}</span>
             </div>
             <div class="diff-box-content">
               ${item.newLetter ? `<strong>${newLetterDisplay}.</strong> ${escapeHtml(item.newAnswerText)}` : availableOptions.map((opt, i) => `<div>${String.fromCharCode(65 + i)}. ${escapeHtml(opt)}</div>`).join("")}
@@ -869,20 +869,20 @@ function renderAiAuditDiffPanel(changes) {
 
         ${item.explanation ? `
           <div class="diff-explanation-box">
-            <strong>Giải thích:</strong> ${escapeHtml(item.explanation)}
+            <strong>${quizText("Giải thích:")}</strong> ${escapeHtml(item.explanation)}
           </div>
         ` : ''}
 
         <div class="diff-card-footer">
           <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
-            <span>Chọn đáp án</span>
+            <span>${quizText("Chọn đáp án")}</span>
             <div class="diff-option-buttons">
               ${optionButtonsHtml}
             </div>
           </div>
           ${!item.oldLetter ? `
             <button type="button" class="btn btn-ghost btn-xs" style="color: var(--danger);" onclick="revertSingleAiQuestion(${item.questionIndex})">
-              ↩︎ Bỏ chọn đáp án
+              ${quizText("↩︎ Bỏ chọn đáp án")}
             </button>
           ` : ''}
         </div>
@@ -908,14 +908,14 @@ function setAuditedQuestionAnswer(questionIndex, targetLetter) {
       (changeItem && (changeItem.questionText !== question.text ||
         changeItem.options.some((opt, i) => opt !== question.options[i]) ||
         changeItem.options.length !== question.options.length))) {
-    showToast("Nội dung đã thay đổi. Vui lòng rà soát lại trước khi chọn đáp án.", "warning");
+    showToast(quizText("Nội dung đã thay đổi. Vui lòng rà soát lại trước khi chọn đáp án."), "warning");
     return;
   }
 
   const letter = targetLetter === null ? null : String(targetLetter).toUpperCase();
   const correctIndex = letter === null ? -1 : letter.charCodeAt(0) - 65;
   if (letter !== null && (!/^[A-H]$/.test(letter) || !question.options[correctIndex])) {
-    showToast("Phương án bạn chọn không có trong câu hỏi.", "warning");
+    showToast(quizText("Phương án bạn chọn không có trong câu hỏi."), "warning");
     return;
   }
 
@@ -943,7 +943,7 @@ function setAuditedQuestionAnswer(questionIndex, targetLetter) {
       changed.correctIndex !== correctIndex || changed.hasConflictingAnswers ||
       changed.text !== question.text || changed.options.length !== question.options.length ||
       changed.options.some((opt, i) => opt !== question.options[i])) {
-    showToast("Không thể cập nhật an toàn. Hãy kiểm tra lại câu hỏi và bảng đáp án trong đề.", "warning");
+    showToast(quizText("Không thể cập nhật an toàn. Hãy kiểm tra lại câu hỏi và bảng đáp án trong đề."), "warning");
     return;
   }
 
@@ -957,10 +957,10 @@ function setAuditedQuestionAnswer(questionIndex, targetLetter) {
       btn.classList.toggle("active", btn.getAttribute("data-letter") === letter);
     });
     const badge = card.querySelector(".diff-selected-badge");
-    if (badge) badge.textContent = letter ? `✓ Đang chọn (${letter})` : "Chưa chọn";
+    if (badge) badge.textContent = letter ? quizFormat("✓ Đang chọn ({0})",letter) : quizText("Chưa chọn");
   }
 
-  showToast(letter ? `Đã chọn đáp án ${letter} cho câu ${questionIndex + 1}` : `Đã bỏ chọn đáp án câu ${questionIndex + 1}`, "info");
+  showToast(letter ? quizFormat("Đã chọn đáp án {0} cho câu {1}.",letter,questionIndex + 1) : quizFormat("Đã bỏ chọn đáp án câu {0}.",questionIndex + 1), "info");
 }
 
 function revertSingleAiQuestion(questionIndex) {
@@ -971,7 +971,7 @@ function revertSingleAiQuestion(questionIndex) {
 
 function revertAllAiAudit() {
   if (!lastAuditSnapshot || !lastAuditSnapshot.beforeText) {
-    showToast("Không tìm thấy dữ liệu trước khi AI sửa để hoàn tác!", "warning");
+    showToast(quizText("Không tìm thấy bản gốc để hoàn tác."), "warning");
     return;
   }
   const textarea = document.getElementById("smart-text-input");
@@ -988,7 +988,7 @@ function revertAllAiAudit() {
   if (statusBtn) statusBtn.style.display = "none";
 
   currentAiAuditChanges = [];
-  showToast("↩︎ Đã hoàn tác toàn bộ đề thi về trước khi AI rà soát!", "info");
+  showToast(quizText("Đã khôi phục đề trước khi AI kiểm tra."), "info");
 }
 
 function acceptAllAiAudit() {
@@ -997,12 +997,12 @@ function acceptAllAiAudit() {
   const { questions, skippedCount } = parseRawQuestions(textarea.value);
   const error = validateQuizQuestions(questions);
   if (error || skippedCount) {
-    showToast(error || `Còn ${skippedCount} câu chưa đọc được đầy đủ. Vui lòng kiểm tra lại.`, "warning");
+    showToast(error || quizFormat("Còn {0} câu chưa đọc được đầy đủ. Hãy kiểm tra lại.",skippedCount), "warning");
     return;
   }
   const diffPanel = document.getElementById("ai-audit-diff-panel");
   if (diffPanel) diffPanel.style.display = "none";
-  showToast("✓ Đã xác nhận các đáp án đang chọn.", "success");
+  showToast(quizText("✓ Đã xác nhận các đáp án đang chọn."), "success");
 }
 
 function processAndShowAiAuditDiff(beforeText, afterText) {
@@ -1027,16 +1027,16 @@ function processAndShowAiAuditDiff(beforeText, afterText) {
 
     const pending = changes.filter(item => !item.currentSelectedLetter).length;
     if (pending) {
-      showToast(`Còn ${pending} câu thiếu đáp án hoặc có đáp án mâu thuẫn. Hãy chọn lại trong bảng duyệt.`, "warning");
+      showToast(quizFormat("Có {0} câu thiếu đáp án hoặc có đáp án mâu thuẫn. Hãy chọn lại trong bảng duyệt.",pending), "warning");
     } else {
-      showToast(`Đã rà soát xong. Có ${changes.length} câu thay đổi cần bạn duyệt lại.`, "info");
+      showToast(quizFormat("Cần duyệt lại {0} câu đã thay đổi.",changes.length), "info");
     }
   } else {
     if (diffPanel) diffPanel.style.display = "none";
     if (statusBadge) statusBadge.style.display = "none";
     if (statusBtn) statusBtn.style.display = "none";
 
-    showToast("Không phát hiện thay đổi đáp án trong các câu đã đọc được.", "info");
+    showToast(quizText("Không phát hiện thay đổi đáp án trong các câu đã đọc được."), "info");
   }
 }
 

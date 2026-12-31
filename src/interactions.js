@@ -274,18 +274,18 @@ function setFocusAmbientSound(type) {
 
 function getFocusSoundTitle(type) {
   switch (type) {
-    case "rain": return "Mưa rơi êm đềm";
-    case "waves": return "Sóng biển dạt dào";
-    case "alpha": return "Sóng não Alpha 40Hz";
-    case "whitenoise": return "Tiếng ồn trắng tĩnh lặng";
-    default: return "Tắt âm";
+    case "rain": return quizText("Mưa rơi");
+    case "waves": return quizText("Sóng biển");
+    case "alpha": return quizText("Âm đều 40 Hz");
+    case "whitenoise": return quizText("Tiếng ồn trắng");
+    default: return quizText("Tắt âm");
   }
 }
 
 function updateFocusUi(type) {
   const label = document.getElementById("focus-ambient-label");
   const btnAmbient = document.getElementById("btn-focus-ambient");
-  if (label) label.textContent = type === "off" ? "Âm thanh" : getFocusSoundTitle(type);
+  if (label) label.textContent = type === "off" ? quizText("Âm thanh") : getFocusSoundTitle(type);
   if (btnAmbient) btnAmbient.classList.toggle("active", type !== "off");
 
   document.querySelectorAll(".focus-opt-btn").forEach(btn => {

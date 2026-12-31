@@ -124,18 +124,18 @@ function parseWordParagraphs(text) {
       else if (image) images.push(pdfImageRegistry.get(image[1]) || image[1]);
       else if (note) { current = notes; notes.push(note[1]); }
       else if (option) {
-        if (option[2].toUpperCase() !== String.fromCharCode(65+options.length)) reason = "Kiểm tra thứ tự các phương án A, B, C…";
+        if (option[2].toUpperCase() !== String.fromCharCode(65+options.length)) reason = quizText("Kiểm tra thứ tự các phương án A, B, C…");
         if (option[1]) marked.push(options.length);
         current = [option[3]];
         options.push(current);
-      } else reason = "Kiểm tra dòng chưa có nhãn phương án.";
+      } else reason = quizText("Kiểm tra dòng chưa có nhãn phương án.");
     }
     const values = options.map(parts=>parts.join("\n").trim());
     const title = stem.join("\n").trim();
-    if (!title) reason = "Thiếu nội dung câu hỏi.";
-    else if (values.length < 2 || values.includes("")) reason = "Cần ít nhất hai phương án và không được để trống.";
-    else if (marked.length > 1) reason = "Đáp án mâu thuẫn. Chỉ giữ một đáp án đúng.";
-    else if (!marked.length) reason ||= "Chưa có đáp án. Thêm dấu * trước phương án đúng.";
+    if (!title) reason = quizText("Thiếu nội dung câu hỏi.");
+    else if (values.length < 2 || values.includes("")) reason = quizText("Cần ít nhất hai phương án và không được để trống.");
+    else if (marked.length > 1) reason = quizText("Đáp án mâu thuẫn. Chỉ giữ một đáp án đúng.");
+    else if (!marked.length) reason ||= quizText("Chưa có đáp án. Thêm dấu * trước phương án đúng.");
     if (reason) issues.push({number,blockIndex,excerpt:title.slice(0,160),reason});
     else validCount++;
     questionNumbers.push(number);
@@ -163,12 +163,12 @@ function replaceImportedDraft(text, images, structured) {
 
 async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
   if (typeof JSZip === "undefined") {
-    showToast("Thư viện JSZip chưa sẵn sàng! Vui lòng tải lại trang.", "danger");
+    showToast(quizText("Chưa thể đọc tệp Word. Hãy tải lại trang."), "danger");
     return;
   }
 
   const task = beginDraftTask();
-  showToast(`Đang đọc tệp Word "${fileName}", quét hình ảnh & định dạng màu sắc...`, "info");
+  showToast(quizFormat("Đang đọc nội dung, ảnh và định dạng trong “{0}”…",fileName), "info");
 
   try {
     let zip;
@@ -183,7 +183,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     if (!task.current()) return;
     const docXmlFile = zip.file("word/document.xml");
     if (!docXmlFile) {
-      showToast("Tệp không đúng định dạng Word chuẩn (thiếu word/document.xml)!", "danger");
+      showToast(quizText("Tệp Word thiếu nội dung chính. Thử lưu lại dưới dạng DOCX."), "danger");
       return;
     }
 
@@ -225,7 +225,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
         mediaMap.has(block.match(/^<a:blip\b[^>]*\br:embed="([^"]+)"/i)?.[1]) ? "" : block);
       const missing = Array.from(unchecked.matchAll(/(?:r:embed|r:id|r:link)="([^"]+)"/gi))
         .filter(([,id]) => unavailable.has(id)).length;
-      if (missing && !confirm(`Không thể đọc ${missing} ảnh trong tệp Word. Để giữ đủ ảnh, hãy hủy và chuyển các ảnh đó sang PNG hoặc JPEG trong Word. Bạn muốn tiếp tục nhập đề thiếu ảnh?`)) return;
+      if (missing && !confirm(quizFormat("Không đọc được {0} ảnh trong tệp Word. Để giữ đủ ảnh, hãy hủy và chuyển ảnh sang PNG hoặc JPEG trong Word. Tiếp tục nhập đề thiếu ảnh?",missing))) return;
       if (!task.current()) return;
     }
 
@@ -421,7 +421,7 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
     if (heading) lines.push(heading, ...pendingImages);
     let extractedText = styled ? styled.text : lines.join("\n");
     if (!extractedText.replace(/\[HINHANH:word_img_\d+\]/g, "").trim()) {
-      showToast("Không tìm thấy văn bản trong tệp Word. Hãy chọn tệp khác.", "warning");
+      showToast(quizText("Không tìm thấy văn bản trong tệp Word. Hãy chọn tệp khác."), "warning");
       return;
     }
     if (!styled && entries.size) {
@@ -456,16 +456,16 @@ async function parseDocxFile(fileOrBuffer, fileName = "de_thi.docx") {
 
       const parsed = parseRawQuestions(extractedText);
       refreshSmartParsePreview(parsed);
-      let toastMsg = "Đã đọc " + parsed.totalCount + " câu, " + detectedImagesCount + " ảnh. Có " + parsed.validCount + " câu hợp lệ.";
+      let toastMsg = quizFormat("Đã đọc {0} câu và {1} ảnh. Có {2} câu hợp lệ.",parsed.totalCount,detectedImagesCount,parsed.validCount);
       if (sepApplied) {
-        toastMsg += ` Tự động ghép ${sepResult.appliedCount} đáp án từ bảng đáp án riêng!`;
+        toastMsg += quizFormat(" Đã ghép {0} đáp án từ bảng riêng.",sepResult.appliedCount);
       }
       showToast(toastMsg, parsed.issues.length ? "warning" : "success");
     }
   } catch (error) {
     if (!task.current()) return;
-    console.error("Lỗi đọc file Word:", error);
-    showToast("Không thể đọc tệp Word. Vui lòng kiểm tra tệp .docx có bị hỏng không!", "danger");
+    console.error(quizText("Lỗi đọc file Word:"), error);
+    showToast(quizText("Không đọc được tệp Word. Hãy kiểm tra xem tệp DOCX có mở được không."), "danger");
   } finally {
     task.finish();
   }
@@ -524,7 +524,7 @@ function autoDetectAndLinkAnswers() {
   const beforeText = textarea?.value || "";
   const result = parseRawQuestions(beforeText);
   if (!result.totalCount || result.skippedCount) {
-    showToast("Hãy kiểm tra các câu hỏi và phương án trước khi ghép đáp án.", "warning");
+    showToast(quizText("Hãy kiểm tra các câu hỏi và phương án trước khi ghép đáp án."), "warning");
     return;
   }
   // Không đánh lại nhãn hoặc bỏ dấu đáp án khi còn câu cần đối chiếu.
@@ -534,8 +534,8 @@ function autoDetectAndLinkAnswers() {
   }
   processAndShowAiAuditDiff(beforeText, textarea.value);
   playSound("click");
-  const summary = `Đã nhận diện ${result.validCount}/${result.totalCount} đáp án.`;
-  showToast(result.invalidCount ? summary + " Kiểm tra nhãn phương án và đáp án của các câu còn lại." : summary,
+  const summary = quizFormat("Đã nhận diện {0}/{1} đáp án.",result.validCount,result.totalCount);
+  showToast(result.invalidCount ? summary + quizText(" Kiểm tra nhãn phương án và đáp án của các câu còn lại.") : summary,
     result.invalidCount ? "warning" : "success");
 }
 
@@ -597,7 +597,7 @@ function convertPdfImageToDataUrl(imgObj) {
     }
     return canvas.toDataURL("image/png");
   } catch (e) {
-    console.warn("Không thể chuyển ảnh PDF sang DataURL:", e);
+    console.warn(quizText("Không thể chuyển ảnh PDF sang DataURL:"), e);
     return null;
   }
 }
@@ -652,18 +652,18 @@ function formatEduQuiz(lines) {
 
 async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
   if (typeof pdfjsLib === "undefined") {
-    showToast("Thư viện PDF.js chưa sẵn sàng! Vui lòng tải lại trang.", "danger");
+    showToast(quizText("Chưa thể đọc tệp PDF. Hãy tải lại trang."), "danger");
     return;
   }
 
-  showToast("Đang đọc PDF…", "info");
+  showToast(quizText("Đang đọc PDF…"), "info");
   const task = beginDraftTask();
   const images = new Map();
   let loadingTask;
   let destruction;
   function releasePdf() {
     if (loadingTask) {
-      destruction ??= loadingTask.destroy().catch(error => console.warn("Không thể đóng PDF", error));
+      destruction ??= loadingTask.destroy().catch(error => console.warn(quizText("Không thể đóng PDF"), error));
     }
     return destruction;
   }
@@ -681,7 +681,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     } else if (fileOrBuffer && fileOrBuffer.byteLength !== undefined) {
       arrayBuffer = fileOrBuffer;
     } else {
-      throw new Error("Không thể đọc định dạng dữ liệu PDF");
+      throw new Error(quizText("Không thể đọc định dạng dữ liệu PDF"));
     }
 
     if (!task.current()) return;
@@ -917,7 +917,7 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
     // Chèn các thẻ token [HINHANH:pdf_img_...] vào đúng vị trí câu hỏi (siêu nhẹ, không làm nặng DOM)
     if (eduLines) fullText = formatEduQuiz(eduLines);
     if (!fullText.trim()) {
-      showToast("Không tìm thấy văn bản trong PDF. Hãy chọn tệp có thể bôi đen văn bản.", "warning");
+      showToast(quizText("Không tìm thấy văn bản trong PDF. Hãy chọn tệp có thể bôi đen văn bản."), "warning");
       return;
     }
     for (const [qNum, tokens] of questionImageMap.entries()) {
@@ -951,19 +951,19 @@ async function parsePdfFile(fileOrBuffer, fileName = "de_thi.pdf") {
 
       const parsed = parseRawQuestions(extractedText);
       refreshSmartParsePreview(parsed);
-      let toastMsg = `Đã đọc thành công tệp PDF! Nhận diện ${parsed.totalCount} câu hỏi.`;
+      let toastMsg = quizFormat("Đã đọc PDF và nhận diện {0} câu hỏi.",parsed.totalCount);
       if (questionImageMap.size > 0) {
-        toastMsg += ` (Giữ nguyên ${questionImageMap.size} ảnh/code snippet minh họa!)`;
+        toastMsg += quizFormat(" Đã giữ lại {0} hình minh họa.",questionImageMap.size);
       }
       if (sepApplied) {
-        toastMsg += ` (Tự động ghép ${sepResult.appliedCount} đáp án từ bảng đáp án riêng!)`;
+        toastMsg += quizFormat(" Đã ghép {0} đáp án từ bảng riêng.",sepResult.appliedCount);
       }
       showToast(toastMsg, "success");
     }
   } catch (err) {
     if (!task.current()) return;
-    console.error("Lỗi đọc PDF:", err);
-    showToast("Không đọc được PDF. Hãy chọn tệp có thể bôi đen văn bản hoặc quét ảnh từng trang.", "danger");
+    console.error(quizText("Lỗi đọc PDF:"), err);
+    showToast(quizText("Không đọc được PDF. Hãy chọn tệp có thể bôi đen văn bản hoặc quét ảnh từng trang."), "danger");
   } finally {
     task.signal?.removeEventListener("abort", releasePdf);
     task.finish();
@@ -979,7 +979,7 @@ function handleFileUpload(file) {
   const fileName = file.name.toLowerCase();
 
   if (fileName.endsWith(".doc")) {
-    showToast("Hãy mở tệp .doc trong Word và lưu thành .docx trước khi tải lên.", "warning");
+    showToast(quizText("Hãy mở tệp .doc trong Word và lưu thành .docx trước khi tải lên."), "warning");
     return;
   }
   if (fileName.endsWith(".docx")) {
@@ -993,7 +993,7 @@ function handleFileUpload(file) {
     return;
   }
   if (!/\.(?:txt|csv|json)$/.test(fileName)) {
-    showToast("Hãy chọn tệp .docx, .pdf, .txt, .csv hoặc .json.", "warning");
+    showToast(quizText("Hãy chọn tệp .docx, .pdf, .txt, .csv hoặc .json."), "warning");
     return;
   }
 
@@ -1001,7 +1001,7 @@ function handleFileUpload(file) {
   const task = beginDraftTask();
   task.signal?.addEventListener("abort", () => reader.abort(), { once: true });
   reader.onerror = () => {
-    if (task.current()) showToast("Không thể đọc tệp. Hãy kiểm tra quyền truy cập và thử lại.", "danger");
+    if (task.current()) showToast(quizText("Không thể đọc tệp. Hãy kiểm tra quyền truy cập và thử lại."), "danger");
     task.finish();
   };
   reader.onloadend = () => task.finish();
@@ -1013,30 +1013,30 @@ function handleFileUpload(file) {
       try {
         const parsed = JSON.parse(content);
         const incoming = normalizeQuizLibrary(Array.isArray(parsed) ? parsed : [parsed], AppState.quizzes);
-        if (!incoming.length) throw new Error("Tệp trống.");
+        if (!incoming.length) throw new Error(quizText("Tệp trống."));
         // Cho phép khôi phục đề cũ thiếu đáp án để sửa, nhưng chặn làm bài đến khi sửa xong.
         const incomplete = incoming.filter(quiz => validateQuizQuestions(quiz.questions));
-        if (QuizCloud.active && !confirm("Gửi " + incoming.length + " đề từ tệp này vào tài khoản ở chế độ riêng tư? Hủy để giữ nguyên thư viện.")) return;
+        if (QuizCloud.active && !confirm(quizFormat("Gửi {0} đề từ tệp này vào tài khoản ở chế độ riêng tư? Hủy để giữ nguyên thư viện.",incoming.length))) return;
         if (!await saveQuizzes([...incoming, ...AppState.quizzes])) return;
         if (incomplete.length) {
-          showToast(`Đã nhập ${incoming.length} đề. Cần chỉnh sửa ${incomplete.length} đề chưa hợp lệ trước khi làm bài.`, "warning");
+          showToast(quizFormat("Đã nhập {0} đề. Cần sửa {1} đề trước khi làm bài.",incoming.length,incomplete.length), "warning");
         } else {
-          showToast(`Đã nhập thành công ${incoming.length} đề thi!`, "success");
+          showToast(quizFormat("Đã nhập {0} đề.",incoming.length), "success");
         }
         renderDashboard();
         switchView("view-dashboard");
       } catch (err) {
-        showToast(err instanceof QuizImageError ? "Chưa nhập tệp JSON. " + err.message : "Tệp JSON không đúng cấu trúc!", "danger");
+        showToast(err instanceof QuizImageError ? quizText("Chưa nhập tệp JSON. ") + err.message : quizText("Tệp JSON không đúng định dạng. Hãy chọn bản sao lưu của PDC Quiz."), "danger");
       }
     } else {
       // .txt or .csv text parsing
       if (!content.trim() || content.includes("\0")) {
-        showToast("Tệp trống hoặc không phải văn bản UTF-8. Hãy chọn tệp khác.", "warning");
+        showToast(quizText("Tệp trống hoặc không phải văn bản UTF-8. Hãy chọn tệp khác."), "warning");
         return;
       }
       if (replaceImportedDraft(content)) {
         updateSmartParsePreview();
-        showToast("Đã nhập nội dung tệp.", "success");
+        showToast(quizText("Đã nhập nội dung tệp."), "success");
       }
     }
   };
@@ -1048,22 +1048,22 @@ function handleFileUpload(file) {
 async function saveCurrentQuiz(autoStart = false, saveAsCopy = false) {
   if (libraryBusy) return null;
   if (draftTask) {
-    showToast("Hãy chờ xử lý đề xong rồi lưu.", "warning");
+    showToast(quizText("Hãy chờ xử lý đề xong rồi lưu."), "warning");
     return null;
   }
   const title = (document.getElementById("input-quiz-title").value || "").trim();
-  const category = (document.getElementById("input-quiz-category").value || "").trim() || "Chung";
+  const category = (document.getElementById("input-quiz-category").value || "").trim() || quizText("Chung");
   const timeLimit = Number(document.getElementById("input-quiz-time").value || 15);
   const description = (document.getElementById("input-quiz-desc").value || "").trim();
 
   if (!title) {
-    showToast("Vui lòng nhập Tên bộ đề thi!", "danger");
+    showToast(quizText("Nhập tên đề trước khi lưu."), "danger");
     document.getElementById("input-quiz-title").focus();
     return null;
   }
 
   if (!Number.isInteger(timeLimit) || timeLimit < 1 || timeLimit > 180) {
-    showToast("Thời gian làm bài phải là số nguyên từ 1 đến 180 phút.", "warning");
+    showToast(quizText("Thời gian làm bài phải là số nguyên từ 1 đến 180 phút."), "warning");
     return null;
   }
   const activeTab = document.querySelector(".creator-tab[data-tab].active")?.dataset.tab;
@@ -1075,7 +1075,7 @@ async function saveCurrentQuiz(autoStart = false, saveAsCopy = false) {
       document.querySelector('[data-tab="tab-smart-paste"]')?.click();
       refreshSmartParsePreview(parsed);
       showParseIssues("parse-issues");
-      showToast("Kiểm tra các câu được liệt kê trước khi lưu đề.", "warning");
+      showToast(quizText("Kiểm tra các câu được liệt kê trước khi lưu đề."), "warning");
       return null;
     }
     questions = parsed.questions;
@@ -1088,16 +1088,16 @@ async function saveCurrentQuiz(autoStart = false, saveAsCopy = false) {
   const targetQuizId = `quiz-${Date.now()}`;
   const newQuiz = {
     id: targetQuizId,
-    title: saveAsCopy ? `${title} (Bản sao)` : title,
+    title: saveAsCopy ? quizFormat("{0} (Bản sao)",title) : title,
     category,
     timeLimit,
-    description: description || `Bộ đề ${category} gồm ${questions.length} câu hỏi.`,
+    description: description || quizFormat("Đề {0} · {1}",category,quizCount(questions.length)),
     createdAt: new Date().toISOString(),
     isCustom: true,
     questions
   };
   if (!await saveQuizzes([newQuiz, ...AppState.quizzes], newQuiz, true)) return null;
-  showToast(`Đã lưu "${newQuiz.title}" (${questions.length} câu).`, "success");
+  showToast(quizFormat("Đã lưu “{0}” ({1}).",newQuiz.title,quizCount(questions.length)), "success");
 
   // Đặt lại sạch sẽ form tạo đề như lúc reload trang web
   resetCreatorForm();

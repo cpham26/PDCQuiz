@@ -110,7 +110,7 @@ function toggleSoundSetting() {
   const newState = !isSoundEnabled();
   writePreference(STORAGE_KEYS.SOUND, String(newState));
   updateSoundUI();
-  showToast(newState ? "Đã bật âm thanh hiệu ứng" : "Đã tắt âm thanh hiệu ứng", "info");
+  showToast(newState ? quizText("Đã bật âm thanh hiệu ứng") : quizText("Đã tắt âm thanh hiệu ứng"), "info");
 }
 
 function isShortcutsEnabled() {
@@ -270,15 +270,15 @@ function isLegacySample(quiz) {
 class QuizImageError extends Error {}
 
 function normalizeQuizLibrary(quizzes, existing = [], { fromStorage = false } = {}) {
-  if (!Array.isArray(quizzes)) throw new Error("Thư viện đề không hợp lệ.");
+  if (!Array.isArray(quizzes)) throw new Error(quizText("Thư viện đề không hợp lệ."));
   const ids = new Set(existing.map(q => String(q.id)));
   return quizzes.map(quiz => {
-    if (!Array.isArray(quiz?.questions)) throw new Error("Đề thiếu danh sách câu hỏi.");
+    if (!Array.isArray(quiz?.questions)) throw new Error(quizText("Đề thiếu danh sách câu hỏi."));
     // Giữ nguyên dữ liệu đã lưu để người dùng có thể sao lưu hoặc sửa ảnh cũ.
     if (!fromStorage) {
       for (const [index, question] of quiz.questions.entries()) {
         const reason = quizImageError(question);
-        if (reason) throw new QuizImageError("Câu " + (index + 1) + " " + reason);
+        if (reason) throw new QuizImageError(quizText("Câu ") + (index + 1) + " " + quizText(reason));
       }
     }
     let id = String(quiz.id ?? "");
@@ -301,19 +301,20 @@ function initFullscreen() {
   if (!button || !document.fullscreenEnabled) return;
   const sync = () => {
     const active = !!document.fullscreenElement;
-    button.title = active ? "Thoát toàn màn hình" : "Toàn màn hình";
+    button.title = active ? quizText("Thoát toàn màn hình") : quizText("Toàn màn hình");
     button.setAttribute("aria-label", button.title);
     button.innerHTML = glyph(active ? "restore" : "expand");
   };
   button.hidden = false;
   sync();
   document.addEventListener("fullscreenchange", sync);
+  document.addEventListener("quiz-language", sync);
   button.addEventListener("click", async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      showToast("Trình duyệt không cho phép chuyển chế độ toàn màn hình.", "warning");
+      showToast(quizText("Trình duyệt không cho phép chuyển chế độ toàn màn hình."), "warning");
     }
   });
 }
@@ -334,7 +335,7 @@ function switchView(viewId) {
     document.body.classList.remove("focus-mode");
     document.getElementById("btn-toggle-focus-mode")?.setAttribute("aria-pressed", "false");
     const focusText = document.getElementById("focus-mode-text");
-    if (focusText) focusText.textContent = "Tập trung";
+    if (focusText) focusText.textContent = quizText("Tập trung");
     if (currentFocusSoundType !== "off") setFocusAmbientSound("off");
   }
   if (viewId !== "view-edit-quiz" && AppState.currentEditingQuizId != null) {
@@ -367,7 +368,7 @@ function subjectIcon(label) {
   return "book";
 }
 
-const cardsByQuiz = new WeakMap();
+let cardsByQuiz = new WeakMap();
 
 function foldQuery(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d");
@@ -377,14 +378,14 @@ function foldQuery(value) {
 function cardForQuiz(quiz) {
   let record = cardsByQuiz.get(quiz);
   if (!record) {
-    record = { search: [quiz.title, quiz.description, quiz.category].map(foldQuery) };
+    record = { search: [quiz.title, quiz.description, quiz.category || quizText("Chưa phân môn")].map(foldQuery) };
     cardsByQuiz.set(quiz, record);
   }
   return record;
 }
 
 function cardMarkup(quiz, guest = false) {
-  const category = quiz.category || "Chung";
+  const category = quiz.category || quizText("Chưa phân môn");
   const symbol = subjectIcon(category);
   const title = escapeHtml(quiz.title);
   return `
@@ -394,21 +395,21 @@ function cardMarkup(quiz, guest = false) {
           <span class="subject-icon">${glyph(symbol)}</span>
           <span title="${escapeHtml(category)}">${escapeHtml(category)}</span>
         </div>
-        ${guest ? "" : `<button class="btn-tool-edit" data-action="edit" title="Chỉnh sửa đề" aria-label="Chỉnh sửa đề">${glyph("edit")}</button>
-        <button aria-controls="quiz-menu" aria-expanded="false" title="Tùy chọn đề thi" aria-label="Tùy chọn đề thi">${glyph("more")}</button>`}
+        ${guest ? "" : `<button class="btn-tool-edit" data-action="edit" title="${quizText("Chỉnh sửa đề")}" aria-label="${quizText("Chỉnh sửa đề")}">${glyph("edit")}</button>
+        <button aria-controls="quiz-menu" aria-expanded="false" title="${quizText("Tùy chọn đề thi")}" aria-label="${quizText("Tùy chọn đề thi")}">${glyph("more")}</button>`}
       </div>
       <h3 class="quiz-card-title" title="${title}">${title}</h3>
       <p class="quiz-card-desc">${escapeHtml(quiz.description || "")}</p>
       <div class="quiz-facts">
-        ${guest ? "<strong>Công khai</strong>" : QuizCloud.active ? "<strong>" + (QuizCloud.link(quiz.id) ? "Công khai" : "Riêng tư") + "</strong>" : ""}
-        <span>${glyph("list")}${guest ? quiz.count : quiz.questions.length} câu</span>
-        ${guest && !quiz.timeLimit ? "" : `<span>${glyph("clock")}${quiz.timeLimit || 15} phút</span>`}
+        ${guest ? "<strong>"+quizText("Công khai")+"</strong>" : QuizCloud.active ? "<strong>" + (QuizCloud.link(quiz.id) ? quizText("Công khai") : quizText("Riêng tư")) + "</strong>" : ""}
+        <span>${glyph("list")}${quizCount(guest ? quiz.count : quiz.questions.length)}</span>
+        ${guest && !quiz.timeLimit ? "" : `<span>${glyph("clock")}${quiz.timeLimit || 15}${quizText(" phút")}</span>`}
       </div>
       <div class="study-actions">
-        ${guest ? `<button class="btn btn-primary" data-action="preview" aria-label="Xem đề: ${title}">${glyph("book")}Xem đề</button>` : `<button class="btn btn-secondary" data-mode="PRACTICE" title="Ôn tập có giải thích">${glyph("book")}Ôn tập</button>
-        <button class="btn btn-primary" data-mode="EXAM" title="Thi thử tính giờ">${glyph("timer")}Thi thử</button>
+        ${guest ? `<button class="btn btn-primary" data-action="preview" aria-label="${quizText("Xem đề")}: ${title}">${glyph("book")}${quizText("Xem đề")}</button>` : `<button class="btn btn-secondary" data-mode="PRACTICE" title="${quizText("Ôn tập có giải thích")}">${glyph("book")}${quizText("Ôn tập")}</button>
+        <button class="btn btn-primary" data-mode="EXAM" title="${quizText("Thi thử tính giờ")}">${glyph("timer")}${quizText("Thi thử")}</button>
         <button class="btn btn-secondary" data-mode="FLASHCARD" aria-label="Flashcard" title="Flashcard">${glyph("cards")}</button>
-        <button class="btn btn-secondary" data-mode="SURVIVAL" aria-label="Sinh tồn" title="Sinh tồn">${glyph("bolt")}</button>`}
+        <button class="btn btn-secondary" data-mode="SURVIVAL" aria-label="${quizText("Sinh tồn")}" title="${quizText("Sinh tồn")}">${glyph("bolt")}</button>`}
       </div>
     </article>`;
 }
@@ -421,13 +422,13 @@ function renderDashboard() {
   const catalog = QuizCloud.catalog;
   const publicRows = new Set(catalog?.entries);
   const combined = publicRows.size ? [...AppState.quizzes,...publicRows] : AppState.quizzes;
-  const categories = new Set(combined.map(q => q.category || "Chung"));
+  const categories = new Set(combined.map(q => q.category || ""));
   if (QuizCloud.pending && AppState.activeFilter.startsWith("subject:")) {
     categories.add(AppState.activeFilter.slice(8));
   }
-  const choices = [["Tất cả môn", "ALL"]];
-  if (AppState.quizzes.some(q => q.isCustom)) choices.push(["Đề tự tạo", "CUSTOM"]);
-  for (const category of categories) choices.push([category, "subject:" + category]);
+  const choices = [[quizText("Tất cả môn"), "ALL"]];
+  if (AppState.quizzes.some(q => q.isCustom)) choices.push([quizText("Đề tự tạo"), "CUSTOM"]);
+  for (const category of categories) choices.push([category || quizText("Chưa phân môn"), "subject:" + category]);
   if (!choices.some(([, value]) => value === AppState.activeFilter)) AppState.activeFilter = "ALL";
   if (selector.options.length !== choices.length || choices.some(([, value], i) => selector.options[i].value !== value)) {
     selector.replaceChildren(...choices.map(([label, value]) => new Option(label, value)));
@@ -437,7 +438,7 @@ function renderDashboard() {
   if (selector.title !== title) selector.title = title;
   const filtered = combined.filter(q => {
     const cat = AppState.activeFilter;
-    const matchCat = cat === "ALL" || (cat === "CUSTOM" ? q.isCustom : cat === "subject:" + (q.category || "Chung"));
+    const matchCat = cat === "ALL" || (cat === "CUSTOM" ? q.isCustom : cat === "subject:" + (q.category || ""));
     return matchCat && (!query || cardForQuiz(q).search.some(field => field.includes(query)));
   });
   const total = document.getElementById("quiz-count");
@@ -449,7 +450,7 @@ function renderDashboard() {
     }
     if (!QuizCloud.active && !quizCollection.items && quizCollection.error) {
       total.textContent = "–";
-      container.innerHTML = '<div class="library-empty"><h3>Chưa mở được thư viện</h3><p></p></div>';
+      container.innerHTML = '<div class="library-empty"><h3>' + quizText('Chưa mở được thư viện') + '</h3><p></p></div>';
       container.querySelector("p").textContent = storageReason(quizCollection.error);
       return;
     }
@@ -458,12 +459,12 @@ function renderDashboard() {
     container.innerHTML = `
       <div class="library-empty">
         ${hasQuizzes ? glyph("search") : '<img class="library-art" src="assets/empty-library.svg" alt="">'}
-        <h3>${hasQuizzes ? "Không tìm thấy đề phù hợp" : "Chưa có đề thi"}</h3>
-        <p>${hasQuizzes ? "Thử từ khóa khác hoặc chọn lại môn học." : "Tải tệp Word, PDF lên hoặc tự soạn câu hỏi để bắt đầu."}</p>
+        <h3>${hasQuizzes ? quizText("Không tìm thấy đề phù hợp") : quizText("Chưa có đề thi")}</h3>
+        <p>${hasQuizzes ? quizText("Thử từ khóa khác hoặc chọn lại môn học.") : quizText("Tải tệp Word, PDF lên hoặc tự soạn câu hỏi để bắt đầu.")}</p>
         <button class="btn btn-primary" data-action="${hasQuizzes ? "reset" : "create"}">
-          ${hasQuizzes ? "Xóa bộ lọc" : glyph("plus") + "Soạn đề đầu tiên"}
+          ${hasQuizzes ? quizText("Xóa bộ lọc") : glyph("plus") + quizText("Soạn đề đầu tiên")}
         </button>
-        ${hasQuizzes ? "" : '<button class="btn btn-ghost" data-action="restore">Khôi phục từ JSON</button>'}
+        ${hasQuizzes ? "" : '<button class="btn btn-ghost" data-action="restore">' + quizText('Khôi phục từ JSON') + '</button>'}
       </div>`;
     return;
   }
@@ -493,6 +494,12 @@ function renderDashboard() {
 // Both menus live outside the glass panels so backdrop filters never clip them.
 function initLibraryControls() {
   const list = document.getElementById("quiz-list-container");
+  document.addEventListener("quiz-language",()=>{
+    cardsByQuiz=new WeakMap();
+    document.getElementById("category-filters").replaceChildren();
+    list.querySelector(".library-empty")?.remove();
+    renderDashboard();
+  });
   const layouts = document.querySelectorAll("[data-layout]");
   function setLayout(layout) {
     if (list.classList.contains("as-list") === (layout === "list") && [...layouts].some(b => b.dataset.layout === layout && b.getAttribute("aria-pressed") === "true")) return;
@@ -617,7 +624,7 @@ function openDeleteQuizModal(quizId, event) {
   }
   const quiz = AppState.quizzes.find(q => String(q.id) === String(quizId));
   if (!quiz) {
-    showToast("Không tìm thấy bộ đề thi cần xóa!", "warning");
+    showToast(quizText("Không tìm thấy đề cần xóa."), "warning");
     return;
   }
 
@@ -625,14 +632,14 @@ function openDeleteQuizModal(quizId, event) {
   const modal = document.getElementById("modal-confirm-delete");
   const warnText = document.getElementById("delete-quiz-warning-text");
   if (warnText) {
-    warnText.innerHTML = `Xóa đề <br><strong style="color: var(--text-main); font-size: 1.05rem;">"${escapeHtml(quiz.title)}"</strong>?`;
+    warnText.innerHTML = `${quizText("Xóa đề ")}<br><strong style="color: var(--text-main); font-size: 1.05rem;">"${escapeHtml(quiz.title)}"</strong>?`;
   }
 
   if (modal) {
     modal.classList.add("open");
   } else {
     // Dự phòng trường hợp modal DOM chưa sẵn sàng
-    if (confirm(`Bạn có chắc chắn muốn xóa bộ đề: "${quiz.title}"?\nHành động này không thể hoàn tác.`)) {
+    if (confirm(quizFormat('Xóa đề “{0}”? Bạn không thể hoàn tác thao tác này.',quiz.title))) {
       confirmDeleteQuizAction();
     }
   }
@@ -649,12 +656,12 @@ function closeDeleteQuizModal() {
 async function confirmDeleteQuizAction() {
   if (!targetDeleteQuizId) return;
   const quiz = AppState.quizzes.find(q => String(q.id) === String(targetDeleteQuizId));
-  const title = quiz ? quiz.title : "Bộ đề";
+  const title = quiz ? quiz.title : quizText("Bộ đề");
 
   if (!await saveQuizzes(AppState.quizzes.filter(q => String(q.id) !== String(targetDeleteQuizId)))) return;
   closeDeleteQuizModal();
   renderDashboard();
-  showToast(`Đã xóa “${title}”.`, "success");
+  showToast(quizFormat("Đã xóa “{0}”.",title), "success");
   playSound("click");
 }
 
@@ -666,20 +673,20 @@ function deleteQuiz(quizId, event) {
 // Xóa tất cả đề thi trong danh sách
 async function deleteAllQuizzes() {
   if (!AppState.quizzes || AppState.quizzes.length === 0) {
-    showToast("Thư viện hiện tại chưa có đề thi nào để xóa!", "warning");
+    showToast(quizText("Thư viện này chưa có đề nào để xóa."), "warning");
     return;
   }
-  if (confirm("Xóa tất cả đề trong thư viện? Bạn không thể hoàn tác thao tác này.")) {
+  if (confirm(quizText("Xóa tất cả đề trong thư viện? Bạn không thể hoàn tác thao tác này."))) {
     if (!await saveQuizzes([])) return;
     renderDashboard();
-    showToast("Đã xóa sạch tất cả đề thi trong thư viện!", "success");
+    showToast(quizText("Đã xóa tất cả đề trong thư viện."), "success");
   }
 }
 
 // Xóa trắng khung soạn thảo đề & đặt lại mọi trạng thái
 function clearSmartTextInput() {
   const textarea = document.getElementById("smart-text-input");
-  if (textarea && textarea.value.trim() && !confirm("Bạn có chắc muốn xóa trắng toàn bộ nội dung câu hỏi trong khung văn bản không?")) {
+  if (textarea && textarea.value.trim() && !confirm(quizText("Xóa toàn bộ nội dung trong khung soạn đề?"))) {
     return;
   }
   // Chỉ xóa nội dung câu hỏi, giữ tên đề, môn và thời gian đã nhập.
@@ -695,5 +702,5 @@ function clearSmartTextInput() {
     if (panel) panel.style.display = "none";
   }
   updateSmartParsePreview();
-  showToast("Đã làm sạch và xóa trắng khung soạn thảo!", "info");
+  showToast(quizText("Đã xóa nội dung trong khung soạn đề."), "info");
 }

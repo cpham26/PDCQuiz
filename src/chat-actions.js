@@ -7,7 +7,7 @@ const QuizActions = (() => {
   const unavailable="Thao tác này chưa khả dụng trên màn hình hiện tại.";
   const stale="Màn hình hoặc dữ liệu vừa thay đổi. Hãy yêu cầu lại thao tác.";
   const fail=message=>{throw new Error(message);};
-  const need=(ok,message=unavailable)=>{if(!ok) fail(message);};
+  const need=(ok,message=unavailable)=>{if(!ok) fail(message===unavailable||message===stale?quizText(message):message);};
   let generation=0,lastCard,navigation;
   function invalidate() {generation++;lastCard=null;}
   function moved(records) {
@@ -66,17 +66,17 @@ const QuizActions = (() => {
     el.dispatchEvent(new Event(type,{bubbles:true}));
   }
   const describeStyle=a=>[
-    {light:"Sáng",dark:"Tối",system:"Theo hệ thống"}[a.theme],{mono:"Đen trắng",color:"Có màu"}[a.palette],
-    a.color,a.transparency!==undefined && "Độ trong suốt "+a.transparency+"%",
-    a.intensity!==undefined && "Độ đậm "+a.intensity+"%",a.solid!==undefined && (a.solid?"Tắt kính":"Bật kính"),
-    a.motion!==undefined && (a.motion?"Cho phép chuyển động":"Giảm chuyển động")
+    {light:quizText("Sáng"),dark:quizText("Tối"),system:quizText("Theo hệ thống")}[a.theme],{mono:quizText("Đen trắng"),color:quizText("Có màu")}[a.palette],
+    a.color,a.transparency!==undefined && quizText("Độ trong suốt ")+a.transparency+"%",
+    a.intensity!==undefined && quizText("Độ đậm ")+a.intensity+"%",a.solid!==undefined && (a.solid?quizText("Tắt kính"):quizText("Bật kính")),
+    a.motion!==undefined && (a.motion?quizText("Cho phép chuyển động"):quizText("Giảm chuyển động"))
   ].filter(Boolean).join(" · ");
 
   // A summary of local scores is computed on demand. Never include account
   // identifiers, question text, notes or titles in an automatic request.
   function analysis() {
     const rows=getQuizHistory().slice(0,12);
-    if(!rows.length) return "Chưa có lượt làm bài trong thư viện đang dùng. Hoàn thành một bài để xem phân tích.";
+    if(!rows.length) return quizText("Chưa có lượt làm bài trong thư viện đang dùng. Hoàn thành một bài để xem phân tích.");
     const scores=rows.map(r=>Math.round(Math.max(0,Math.min(100,r.percent??(r.score10??r.score)*10))));
     const avg=values=>Math.round(values.reduce((s,v)=>s+v,0)/values.length);
     const total=rows.reduce((n,r)=>n+(r.total||0),0);
@@ -84,11 +84,11 @@ const QuizActions = (() => {
     const trend=Math.floor(scores.length/2);
     const diff=trend?avg(scores.slice(0,trend))-avg(scores.slice(-trend)):0;
     const weak=avg(scores)<75;
-    return [rows.length+" lượt gần nhất đạt trung bình "+avg(scores)+"%. Lượt mới nhất đạt "+scores[0]+"%.",
-      trend?"So với "+trend+" lượt trước, "+trend+" lượt gần nhất "+(diff?(diff>0?"tăng ":"giảm ")+Math.abs(diff)+" điểm phần trăm.":"giữ nguyên điểm trung bình."):"",
-      misses?"Bạn bỏ trống "+misses+" trên "+total+" câu. Hãy chia thời gian cho từng nhóm câu và dành 5 phút cuối kiểm tra lại.":"",
-      weak?"Hôm nay, luyện lại các câu sai theo từng nhóm nhỏ. Ngày mai, thi thử lại và đối chiếu kết quả.":
-        "Hôm nay, ôn lại câu sai. Sau hai ngày, thử một đề đảo thứ tự câu và đáp án để kiểm tra khả năng ghi nhớ."
+    return [quizFormat("Điểm trung bình của {0} lượt gần nhất là {1}%. Lượt mới nhất đạt {2}%.",rows.length,avg(scores),scores[0]),
+      trend?quizText("So với ")+trend+quizText(" lượt trước, ")+trend+quizText(" lượt gần nhất ")+(diff?(diff>0?quizText("tăng "):quizText("giảm "))+Math.abs(diff)+quizText(" điểm phần trăm."):quizText("giữ nguyên điểm trung bình.")):"",
+      misses?quizText("Bạn bỏ trống ")+misses+quizText(" trên ")+total+quizText(" câu. Hãy chia thời gian cho từng nhóm câu và dành 5 phút cuối kiểm tra lại."):"",
+      weak?quizText("Hôm nay, luyện lại các câu sai theo từng nhóm nhỏ. Ngày mai, thi thử lại và đối chiếu kết quả."):
+        quizText("Hôm nay, ôn lại câu sai. Sau hai ngày, thử một đề đảo thứ tự câu và đáp án để kiểm tra khả năng ghi nhớ.")
     ].filter(Boolean).join("\n");
   }
 
@@ -112,10 +112,10 @@ const QuizActions = (() => {
   function setup(a,quiz,already) {
     const mode=a.mode||(a.minutes?"EXAM":already?currentSetupMode:"PRACTICE");
     const total=quiz.questions.length;
-    need(!a.limit || a.limit<=total,"Đề chỉ có "+total+" câu. Hãy chọn số câu nhỏ hơn.");
-    const items=[modeLabels[mode],quiz.title,a.minutes && a.minutes+" phút",a.limit && a.limit+" câu",
-      a.shuffleQ!==undefined && (a.shuffleQ?"Đảo câu hỏi":"Giữ thứ tự câu"),
-      a.shuffleA!==undefined && (a.shuffleA?"Đảo đáp án":"Giữ thứ tự đáp án")];
+    need(!a.limit || a.limit<=total,quizText("Đề chỉ có ")+total+quizText(" câu. Hãy chọn số câu nhỏ hơn."));
+    const items=[quizText(modeLabels[mode]),quiz.title,a.minutes && a.minutes+quizText(" phút"),a.limit && quizCount(a.limit),
+      a.shuffleQ!==undefined && (a.shuffleQ?quizText("Đảo câu hỏi"):quizText("Giữ thứ tự câu")),
+      a.shuffleA!==undefined && (a.shuffleA?quizText("Đảo đáp án"):quizText("Giữ thứ tự đáp án"))];
     return {label:items.filter(Boolean).join(" · "),apply:()=>{
       if(!already) openSetupModal(quiz.id,mode);
       else updateModeSelectionCards(mode);
@@ -123,7 +123,7 @@ const QuizActions = (() => {
       if(a.limit) {
         const list=by("select-question-limit");
         if(a.limit<total && ![...list.options].some(o=>o.value===String(a.limit)))
-          list.add(new Option("Chọn ngẫu nhiên "+a.limit+" câu",String(a.limit)));
+          list.add(new Option(quizText("Chọn ngẫu nhiên ")+quizCount(a.limit),String(a.limit)));
         fill(list,a.limit===total?"ALL":a.limit,"change");
       }
       if(a.shuffleQ!==undefined) by("toggle-shuffle-questions").checked=a.shuffleQ;
@@ -135,20 +135,20 @@ const QuizActions = (() => {
     const already=s==="setup", editing=["creator","edit-quiz"].includes(s);
     if(!row && !already && !editing) {
       const options=matches(a);
-      need(options.length,"Chưa tìm thấy đề phù hợp trong thư viện đang dùng. Hãy tìm theo từ khóa hoặc thử tên khác.");
+      need(options.length,quizText("Chưa tìm thấy đề phù hợp trong thư viện đang dùng. Hãy tìm theo từ khóa hoặc thử tên khác."));
       if(options.length>1 || !a.target && a.name!=="study") return {options};
       row=options[0];
     }
     if(already) {
       const q=targetQuizForSetup;
-      need(q && (!a.target || [q.title,"đề này","này"].some(v=>fold(v)===fold(a.target))),"Hãy đóng phần thiết lập trước khi chọn đề khác.");
+      need(q && (!a.target || [q.title,"đề này","này"].some(v=>fold(v)===fold(a.target))),quizText("Hãy đóng phần thiết lập trước khi chọn đề khác."));
       row={q,own:AppState.quizzes.includes(q)};
     }
     if(row && !row.own) {
-      need(a.name==="study","Bạn chỉ có thể xem và làm đề công khai của người khác.");
+      need(a.name==="study",quizText("Bạn chỉ có thể xem và làm đề công khai của người khác."));
       if(!already) {
         need(Array.from(QuizCloud.catalog.entries).includes(row.q),stale);
-        return {label:"Xem đề công khai · "+row.q.title,apply:()=>QuizCloud.catalog.open(row.q.key)};
+        return {label:quizText("Xem đề công khai · ")+row.q.title,apply:()=>QuizCloud.catalog.open(row.q.key)};
       }
     }
     const quiz=row?.q;
@@ -157,9 +157,9 @@ const QuizActions = (() => {
     if(a.name==="rename") {
       const input=s==="creator"?"input-quiz-title":"edit-quiz-title";
       const title=editing?by(input).value:quiz.title;
-      need(!editing || !a.target || fold(a.target)===fold(title),"Hãy hoàn tất đề đang sửa trước.");
-      need(a.value.length<=160,"Hãy chọn tên đề ngắn hơn.");
-      return {label:"Đổi tên bản nháp"+(title?" “"+title+"”":"")+" thành “"+a.value+"”",apply:()=>{
+      need(!editing || !a.target || fold(a.target)===fold(title),quizText("Hãy hoàn tất đề đang sửa trước."));
+      need(a.value.length<=160,quizText("Hãy chọn tên đề ngắn hơn."));
+      return {label:quizText("Đổi tên bản nháp")+(title?" “"+title+"”":"")+quizText(" thành “")+a.value+"”",apply:()=>{
         if(already) closeSetupModal();
         if(!editing) openEditQuiz(quiz.id);
         fill(by(input),a.value);by(input).focus();
@@ -167,16 +167,16 @@ const QuizActions = (() => {
     }
     const id=quiz.id;
     if(a.name==="access") {
-      need(QuizCloud.active,"Đề trên máy chưa được gửi lên tài khoản. Mở Tài khoản và đồng bộ để chọn đề và quyền chia sẻ.");
+      need(QuizCloud.active,quizText("Đề trên máy chưa được gửi lên tài khoản. Mở Tài khoản và đồng bộ để chọn đề và quyền chia sẻ."));
       const visible=!!QuizCloud.link(id);
-      if(a.visibility && visible===(a.visibility==="public")) return {info:"Đề này đã ở chế độ "+(visible?"công khai.":"riêng tư.")};
-      return {label:"Mở quyền riêng tư · "+quiz.title+(a.visibility==="public"?" · Mọi người có thể sao chép cả ảnh và đáp án.":a.visibility==="private"?" · Liên kết cũ sẽ ngừng hoạt động.":""),
+      if(a.visibility && visible===(a.visibility==="public")) return {info:quizText("Đề này đã ở chế độ ")+(visible?quizText("công khai."):quizText("riêng tư."))};
+      return {label:quizText("Mở quyền riêng tư · ")+quiz.title+(a.visibility==="public"?quizText(" · Mọi người có thể sao chép cả ảnh và đáp án."):a.visibility==="private"?quizText(" · Liên kết cũ sẽ ngừng hoạt động."):""),
         apply:()=>QuizCloud.manage(id,a.visibility)};
     }
     const operation={edit:openEditQuiz,remove:openDeleteQuizModal,share:openShareQuizModal,
       codes:openMultiCodeModal,word:exportQuizDocxById,json:exportSingleQuiz,print:printQuizById}[a.name];
     need(operation);
-    return {label:controls.get(a.name).label+" · "+quiz.title,apply:()=>{
+    return {label:quizText(controls.get(a.name).label)+" · "+quiz.title,apply:()=>{
       if(already) closeSetupModal();
       return operation(id);
     }};
@@ -185,18 +185,18 @@ const QuizActions = (() => {
     const i=a.index-1;
     if(s==="runner") {
       need(AppState.session.mode!=="SURVIVAL" && i<AppState.session.questions.length && !AppState.session.isSubmitted);
-      return {label:"Đến câu "+a.index,apply:()=>loadQuestion(i)};
+      return {label:quizText("Đến câu ")+a.index,apply:()=>loadQuestion(i)};
     }
     const edit=s==="edit-quiz";
     need(edit?editRawSnapshot===null:one('[data-tab="tab-manual-builder"].active'),
-      edit?"Hãy chuyển sang sửa bằng thẻ trước.":"Chuyển sang Soạn thủ công trước để kiểm tra từng câu.");
+      edit?quizText("Hãy chuyển sang sửa bằng thẻ trước."):quizText("Chuyển sang Soạn thủ công trước để kiểm tra từng câu."));
     const q=(edit?editQuizQuestionsList:manualQuestionsList)[i];
-    need(q,"Không tìm thấy câu "+a.index+".");
+    need(q,quizText("Không tìm thấy câu ")+a.index+".");
     const index=a.name==="correct"?a.value.toUpperCase().charCodeAt(0)-65:null;
-    if(index!==null) need(index<q.options.length && q.options[index]?.trim(),"Phương án chưa có nội dung.");
+    if(index!==null) need(index<q.options.length && q.options[index]?.trim(),quizText("Phương án chưa có nội dung."));
     const option=a.name==="option"?a.letter.toUpperCase().charCodeAt(0)-65:null;
-    if(option!==null) need(option<q.options.length,"Chưa có phương án này trong câu hỏi.");
-    const label=controls.get(a.name).label+(a.letter?" "+a.letter+" câu":"")+" "+a.index+" · "+String(q.text).slice(0,100)+(a.value?" → "+a.value:"");
+    if(option!==null) need(option<q.options.length,quizText("Chưa có phương án này trong câu hỏi."));
+    const label=quizText(controls.get(a.name).label)+(a.letter?" "+a.letter+quizText(" câu"):"")+" "+a.index+" · "+String(q.text).slice(0,100)+(a.value?" → "+a.value:"");
     return {label,apply:()=>{
       if(a.name==="removeQuestion" || a.name==="duplicate") {
         if(a.name==="duplicate") duplicateEditQuestion(i);
@@ -241,10 +241,10 @@ const QuizActions = (() => {
     if(["study","rename","edit","share","access","remove","codes","word","json","print"].includes(name))
       return library(a,s,row);
     if(a.index) return editQuestion(a,s);
-    const action=(apply,label=def.label)=>({apply,label});
+    const action=(apply,label=quizText(def.label))=>({apply,label});
     switch(name) {
       case "next":
-        need(token.index+1<token.session.questions.length,"Đã đến câu cuối. Dùng Nộp bài khi bạn đã sẵn sàng.");
+        need(token.index+1<token.session.questions.length,quizText("Đã đến câu cuối. Dùng Nộp bài khi bạn đã sẵn sàng."));
         return action(click(by(buttons.next)));
       case "analysis":return {info:analysis()};
       case "style":return action(()=>Appearance.configure(a),describeStyle(a));
@@ -254,26 +254,26 @@ const QuizActions = (() => {
           setShortcutsEnabled(a.enabled);
           by("toggle-shortcuts-enabled").checked=a.enabled;
         }
-      },a.enabled?"Bật phím tắt":"Tắt phím tắt");
-      case "sound":return action(()=>{if(isSoundEnabled()!==a.enabled) toggleSoundSetting();},a.enabled?"Bật âm thanh":"Tắt âm thanh");
+      },a.enabled?quizText("Bật phím tắt"):quizText("Tắt phím tắt"));
+      case "sound":return action(()=>{if(isSoundEnabled()!==a.enabled) toggleSoundSetting();},a.enabled?quizText("Bật âm thanh"):quizText("Tắt âm thanh"));
       case "filter":case "search":case "reset":{
         const match=name==="filter" && [...by("category-filters").options].find(o=>fold(o.textContent)===fold(a.target));
-        if(name==="filter") need(match,"Chưa thấy môn đó. Thử tìm đề theo từ khóa.");
+        if(name==="filter") need(match,quizText("Chưa thấy môn đó. Thử tìm đề theo từ khóa."));
         return action(()=>{
           AppState.activeFilter=match?.value||"ALL";
           fill(by("search-input"),name==="search"?a.target:"");
           by("search-input").focus();
-        },def.label+(a.target?" · "+a.target:""));
+        },quizText(def.label)+(a.target?" · "+a.target:""));
       }
       case "grid":case "list":return action(click(one('[data-layout="'+name+'"]')));
       case "practiceWrong":
-        need(getMistakeVault().length,"Bạn chưa có câu sai để ôn.");
+        need(getMistakeVault().length,quizText("Bạn chưa có câu sai để ôn."));
         return action(startPracticeMistakeVault);
       case "close":return action(click(by(closeButtons[s])));
       case "newQuiz":return action(()=>{
         openCreator();if(a.value) fill(by("input-quiz-title"),a.value);
         if(a.minutes) fill(by("input-quiz-time"),a.minutes);
-      },[def.label,a.value,a.minutes && a.minutes+" phút"].filter(Boolean).join(" · "));
+      },[quizText(def.label),a.value,a.minutes && a.minutes+quizText(" phút")].filter(Boolean).join(" · "));
       case "generator":return action(()=>s==="dashboard"?by("btn-hero-ai").click():openAiGeneratorModal());
       case "paste":case "manual":case "upload":case "ocr":case "add":{
         if(name==="add" && edit) return action(click(by("btn-edit-add-question-top")));
@@ -287,35 +287,35 @@ const QuizActions = (() => {
       }
       case "subject":case "description":case "duration":{
         const id=(edit?"edit":"input")+"-quiz-"+{subject:"category",description:"desc",duration:"time"}[name];
-        return action(()=>fill(by(id),a.value??a.minutes),def.label+" · "+(a.value??a.minutes+" phút"));
+        return action(()=>fill(by(id),a.value??a.minutes),quizText(def.label)+" · "+(a.value??a.minutes+quizText(" phút")));
       }
       case "start":return action(click(s==="setup"?by("btn-start-quiz-now"):token.browse),
-        s==="setup"?"Bắt đầu làm bài · "+targetQuizForSetup.title:"Mở thiết lập bài công khai");
+        s==="setup"?quizText("Bắt đầu làm bài · ")+targetQuizForSetup.title:quizText("Mở thiết lập bài công khai"));
       case "save":case "saveCopy":case "saveStart":{
         const title=by((edit?"edit":"input")+"-quiz-title").value.trim();
-        need(title,"Nhập tên đề trước khi lưu.");
+        need(title,quizText("Nhập tên đề trước khi lưu."));
         const copy=name==="saveCopy";
         const ids=edit?["top","bottom"].map(end=>"btn-edit-quiz-save-"+(copy?"copy-":"")+end):
           [copy?"btn-save-as-copy-quiz":name==="save"?"btn-save-quiz":buttons.saveStart];
-        return action(click(ids.map(by).find(available)),(edit&&!copy?"Ghi đè đề đang sửa":def.label)+" · "+title+
-          (QuizCloud.active?" · Tài khoản":" · Trên máy"));
+        return action(click(ids.map(by).find(available)),(edit&&!copy?quizText("Ghi đè đề đang sửa"):quizText(def.label))+" · "+title+
+          (QuizCloud.active?quizText(" · Tài khoản"):quizText(" · Trên máy")));
       }
       case "flag":case "focus":{
         const focus=name==="focus",on=focus?document.body.classList.contains("focus-mode"):AppState.session.flags.has(token.index);
         const enabled=a.enabled??!on;
-        if(enabled===on) return {info:"Đã ở trạng thái bạn yêu cầu."};
-        return action(focus?toggleFocusMode:toggleFlagCurrentQuestion,focus?(enabled?"Bật tập trung":"Tắt tập trung"):
-          (enabled?"Đánh dấu câu ":"Bỏ đánh dấu câu ")+(token.index+1));
+        if(enabled===on) return {info:quizText("Đã ở trạng thái bạn yêu cầu.")};
+        return action(focus?toggleFocusMode:toggleFlagCurrentQuestion,focus?(enabled?quizText("Bật tập trung"):quizText("Tắt tập trung")):
+          (enabled?quizText("Đánh dấu câu "):quizText("Bỏ đánh dấu câu "))+(token.index+1));
       }
-      case "auto":return action(()=>setAutoAdvanceSetting(a.value),a.value==="off"?"Tắt tự chuyển câu":"Tự chuyển câu sau "+a.value+" giây");
+      case "auto":return action(()=>setAutoAdvanceSetting(a.value),a.value==="off"?quizText("Tắt tự chuyển câu"):quizText("Tự chuyển câu sau ")+a.value+quizText(" giây"));
       case "review":return action(click(one('[data-review-filter="'+(a.filter||"ALL")+'"]')),
-        {WRONG:"Xem câu sai",CORRECT:"Xem câu đúng",ALL:"Xem tất cả câu"}[a.filter||"ALL"]);
+        {WRONG:quizText("Xem câu sai"),CORRECT:quizText("Xem câu đúng"),ALL:quizText("Xem tất cả câu")}[a.filter||"ALL"]);
       default:{
         const el=by(buttons[name]);
         // Library menu entries are normally hidden until the user opens that menu.
         if(["backup","restore","deleteAll","help","keys","home"].includes(name)) {
           need(el && !el.disabled);
-          return action(()=>el.click(),name==="home"?"Về thư viện và rời màn hình hiện tại":def.label);
+          return action(()=>el.click(),name==="home"?quizText("Về thư viện và rời màn hình hiện tại"):quizText(def.label));
         }
         return action(click(el));
       }
@@ -329,19 +329,19 @@ const QuizActions = (() => {
     const runner=["runner","result"].includes(token.screen);
     const edit=token.screen==="edit-quiz";
     const rewrite=/^(sua|viet lai|chinh sua)$/.test(match[1]);
-    need(!runner || !rewrite,"Hãy mở trình sửa đề để thay đổi câu hỏi.");
+    need(!runner || !rewrite,quizText("Hãy mở trình sửa đề để thay đổi câu hỏi."));
     if(!runner) need(edit?editRawSnapshot===null:one('[data-tab="tab-manual-builder"].active'),
-      "Chuyển sang chế độ soạn từng câu rồi thử lại.");
+      quizText("Chuyển sang chế độ soạn từng câu rồi thử lại."));
     const questions=runner?token.session.questions:edit?editQuizQuestionsList:manualQuestionsList;
     const selectedCard=lastCard?.deref();
     const focused=selectedCard?.isConnected?[...document.querySelectorAll(edit?".edit-question-card":"#manual-questions-container .preview-question-card")].indexOf(selectedCard):-1;
     const i=Number.isInteger(+match[2])?+match[2]-1:token.screen==="runner"?token.index:questions.length===1?0:focused;
-    need(QuizLanguage.agrees(text,{index:i+1}),"Hãy chọn một câu duy nhất.");
+    need(QuizLanguage.agrees(text,{index:i+1}),quizText("Hãy chọn một câu duy nhất."));
     const q=questions[i];
-    need(q && q.text.trim(),"Hãy nêu rõ số câu, ví dụ “Sửa câu 2 giúp tôi”.");
+    need(q && q.text.trim(),quizText("Hãy nêu rõ số câu, ví dụ “Sửa câu 2 giúp tôi”."));
     const body=[q.text,...q.options.map((option,k)=>String.fromCharCode(65+k)+". "+option)].join("\n");
     need(body.length<12000 && !PdcGuide.secret(body) && !/data:image|\[HINHANH:/i.test(body),
-      "Nội dung quá dài hoặc chứa dữ liệu nhạy cảm. Hãy kiểm tra lại.");
+      quizText("Nội dung quá dài hoặc chứa dữ liệu nhạy cảm. Hãy kiểm tra lại."));
     return {token,rewrite,body,number:i+1,apply:next=>{
       need(!runner && rewrite && (edit?editQuizQuestionsList:manualQuestionsList)[i]===q,stale);
       Object.assign(q,{text:next.text,options:[...next.options],correctIndex:next.correctIndex,
@@ -353,5 +353,5 @@ const QuizActions = (() => {
       card?.scrollIntoView({block:"center"});
     }};
   }
-  return {init,invalidate,screen,snapshot,current,resolve,questionContext,stale};
+  return {init,invalidate,screen,snapshot,current,resolve,questionContext,get stale(){return quizText(stale);}};
 })();

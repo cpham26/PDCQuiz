@@ -84,7 +84,7 @@ function checkScreenChanges() {
     targetQuizForSetup:null,libraryBusy:false,getQuizHistory:()=>[],
     MutationObserver:class {observe(){} takeRecords(){return changes.splice(0);}}
   };
-  const actions=vm.runInNewContext(fs.readFileSync(require.resolve("../src/chat-actions.js"),"utf8")+"\nQuizActions",context);
+  const actions=vm.runInNewContext(fs.readFileSync(require.resolve("../src/locale.js"),"utf8")+"\n"+fs.readFileSync(require.resolve("../src/chat-actions.js"),"utf8")+"\nQuizActions",context);
   actions.init();
   const before=actions.snapshot();
   assert.match(actions.resolve(local("Mở đề Ôn tập gần nhất","dashboard"),before).label,/Ôn tập · Ôn tập/);

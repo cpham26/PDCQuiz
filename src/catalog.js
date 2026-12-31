@@ -14,10 +14,10 @@ function createPublicCatalog(call, open) {
 
   function controls() {
     const searching = filtered() && AppState.activeFilter !== "CUSTOM";
-    status.textContent = error || (loading ? "Đang tải thêm đề…" :
-      cursor && searching && !budget ? "Vẫn còn đề chưa tìm. Bấm Tìm tiếp để xem thêm kết quả." : "");
+    status.textContent = quizText(error) || (loading ? quizText("Đang tải thêm đề…") :
+      cursor && searching && !budget ? quizText("Vẫn còn đề chưa tìm. Bấm Tìm tiếp để xem thêm kết quả.") : "");
     more.hidden = loading || (!error && (!cursor || AppState.activeFilter === "CUSTOM"));
-    more.textContent = error ? "Thử lại" : searching ? "Tìm tiếp" : "Xem thêm";
+    more.textContent = error ? quizText("Thử lại") : searching ? quizText("Tìm tiếp") : quizText("Xem thêm");
   }
 
   function update() {
@@ -53,7 +53,7 @@ function createPublicCatalog(call, open) {
       if (!next) rows.clear();
       for (const row of result.rows) {
         if (!/^[A-Za-z0-9_-]{22}$/.test(row.key) || removed.has(row.key) || owned.has(row.key)) continue;
-        rows.set(row.key,{key:row.key,title:row.title,count:row.count,category:row.category || "Chưa phân môn",
+        rows.set(row.key,{key:row.key,title:row.title,count:row.count,category:row.category || "",
           timeLimit:row.timeLimit});
       }
       cursor = result.cursor || null;
@@ -90,6 +90,7 @@ function createPublicCatalog(call, open) {
   function init() {
     if (enabled) return;
     enabled = true;
+    document.addEventListener("quiz-language",controls);
     if ("IntersectionObserver" in window) {
       observer = new IntersectionObserver(entries=>{
         if (entries.some(item=>item.isIntersecting) && !document.hidden && !more.hidden &&
