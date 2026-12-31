@@ -1,5 +1,11 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.1.2 · Chuyển mục và thông báo
+
+- Kéo thấu kính để chuyển giữa Thư viện, Câu sai và Thống kê ngay cả khi bảng đang mở. Có thể kéo ngược, hủy bằng Esc hoặc dùng Tab và Enter. Giữ vùng chọn và viền tiêu điểm, bỏ gạch dưới nhãn.
+- Thông báo tạm hiện ở góc dưới bên phải trong 3,6 giây. Cảnh báo và lỗi hiện trong 6 giây. Thẻ không nhận thao tác và không đẩy nội dung.
+- Kiểm tra ngoại tuyến bằng `node tests/navigation-toast.cjs` với chuột, cảm ứng mô phỏng, bàn phím, hai ngôn ngữ và chế độ giảm chuyển động.
+
 ## 1.1.1 · Chuyển mục trên thanh điều hướng
 
 - Giữ kích thước gốc của thấu kính khi đổi liên tiếp giữa Thư viện, Câu sai và Thống kê. Thanh điều hướng vẫn khớp với nút khi đổi ngôn ngữ hoặc kích thước cửa sổ.

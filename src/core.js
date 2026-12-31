@@ -223,11 +223,8 @@ function showToast(message, type = "info") {
   while (container.childElementCount >= 3) container.firstElementChild.remove();
   container.appendChild(toast);
   setTimeout(() => {
-    toast.style.opacity = "0";
-    toast.style.transform = "translateY(10px)";
-    toast.style.transition = "opacity var(--release), transform var(--release)";
-    setTimeout(() => toast.remove(), 300);
-  }, type === "danger" ? 6200 : 3200);
+    toast.remove();
+  }, ["warning","danger","error"].includes(type) ? 6000 : 3600);
 }
 
 function escapeHtml(str) {

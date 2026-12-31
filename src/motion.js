@@ -202,8 +202,19 @@ const PdcUI = (() => {
       sync();
     }
     if (!group.matches(".palette-modes, .library-layout, .site-nav")) return;
+    let suppressClick = false;
+    group.addEventListener("click", e => {
+      // The pointer release can also produce a native click after capture.
+      // Keyboard and intentional .click() activation have detail zero.
+      if (suppressClick && e.detail) {
+        suppressClick = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
     group.addEventListener("pointerdown", e => {
       if (!e.isPrimary || e.button !== 0 || !e.target.closest("button")) return;
+      suppressClick = false;
       pointer = e.pointerId;
       start = e.clientX;
       if (running) stop();
@@ -215,13 +226,14 @@ const PdcUI = (() => {
     group.addEventListener("pointermove", e => {
       if (pointer !== e.pointerId || (!dragging && Math.abs(e.clientX - start) < 7)) return;
       if (!dragging) {
+        suppressClick = true;
         group.setPointerCapture(pointer);
         dragging = true;
         stop();
       }
       const pos = e.clientX - rail.left;
       x = Math.max(4, Math.min(rail.width - width - 4, pos - grab));
-      const center = x + width / 2;
+      const center = shape === "pill" ? pos : x + width / 2;
       let best = 0;
       for (let i = 1; i < centers.length; i++) {
         if (Math.abs(centers[i] - center) < Math.abs(centers[best] - center)) best = i;
@@ -232,9 +244,10 @@ const PdcUI = (() => {
     function end(e) {
       if (pointer !== e.pointerId) return;
       pointer = undefined;
-      const commit = dragging && e.type === "pointerup";
+      const commit = dragging && e.type === "pointerup" &&
+        e.clientY >= rail.top - 24 && e.clientY <= rail.bottom + 24;
       dragging = false;
-      if (commit) nearest.click();
+      if (commit && !nearest.classList.contains("chosen")) nearest.click();
       track();
     }
     group.addEventListener("pointerup", end);
@@ -245,13 +258,31 @@ const PdcUI = (() => {
     });
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
+    window.addEventListener("keydown", e => {
+      if (e.key !== "Escape" || pointer == null || !dragging) return;
+      e.preventDefault();
+      e.stopPropagation();
+      end({pointerId:pointer});
+    }, true);
     window.addEventListener("blur", () => {
       if (pointer != null) end({pointerId: pointer});
     });
   }
 
+  const navDialogs = "#modal-mistake-vault, #modal-analytics";
+  function navPanel() {
+    const top = stack.at(-1);
+    return top?.matches(navDialogs) && document.querySelector("#view-dashboard.active") ? top : null;
+  }
+
   function syncNav() {
     const nav = document.querySelector(".site-nav");
+    const top = navPanel();
+    nav.classList.toggle("over-panel", !!top);
+    if (top) {
+      top.querySelector(".modal-dialog").setAttribute("aria-owns", nav.id);
+      nav.style.zIndex = +top.style.zIndex + 1;
+    } else nav.style.removeProperty("z-index");
     const target = [...stack].reverse().find(m => m.id === "modal-mistake-vault" || m.id === "modal-analytics");
     const id = !target ? "btn-nav-library" : target.id.replace("modal-", "btn-open-");
     for (const button of nav.querySelectorAll("button")) {
@@ -287,9 +318,16 @@ const PdcUI = (() => {
         }
       } else {
         stack.splice(stack.indexOf(backdrop), 1);
+        panel.removeAttribute("aria-owns");
         backdrop.inert = true;
         backdrop.classList.add("closing");
         dismiss(panel, () => backdrop.classList.remove("closing"));
+        // Switching between the two panels may notify the new observer first.
+        if (backdrop.matches(navDialogs) && document.querySelector("#modal-analytics.open, #modal-mistake-vault.open")) {
+          syncNav();
+          return;
+        }
+        if (backdrop.matches(navDialogs) && lastSource?.id === "btn-nav-library") opener = lastSource;
         if (opener?.isConnected && opener.offsetWidth && !opener.closest(".modal-backdrop:not(.open)")) {
           opener.focus({preventScroll: true});
         } else stack.at(-1)?.querySelector(".modal-dialog")?.focus({preventScroll: true});
@@ -323,6 +361,14 @@ const PdcUI = (() => {
       closeTop();
     } else if (e.key === "Tab") {
       const buttons = [...top.querySelectorAll(focusable)].filter(b => b.getClientRects().length);
+      if (navPanel()) {
+        buttons.push(...document.querySelectorAll(".site-nav button:enabled"));
+        const at = buttons.indexOf(document.activeElement);
+        e.preventDefault();
+        buttons[at < 0 ? (e.shiftKey ? buttons.length - 1 : 0) :
+          (at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus({preventScroll:true});
+        return;
+      }
       const current = buttons.indexOf(document.activeElement);
       if (current < 0 || (e.shiftKey ? current === 0 : current === buttons.length - 1)) {
         e.preventDefault();
@@ -477,6 +523,18 @@ const PdcUI = (() => {
     }
     document.querySelectorAll(".modal-backdrop").forEach(observeDialog);
     if (window.ResizeObserver) document.querySelectorAll(".creator-tabs, .palette-modes, .site-nav, .library-layout").forEach(segment);
+    const nav = document.querySelector(".site-nav");
+    nav.addEventListener("click", e => {
+      const button = e.target.closest("button");
+      const current = navPanel();
+      if (!button || !current) return;
+      if (button.hasAttribute("aria-current")) {
+        e.stopPropagation();
+        current.querySelector(".modal-dialog").focus({preventScroll:true});
+        return;
+      }
+      current.classList.remove("open");
+    }, true);
     let clearSource;
     document.addEventListener("click", e => {
       const origin = e.target.closest("button, [role=button]");

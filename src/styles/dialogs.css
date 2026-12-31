@@ -473,20 +473,18 @@
 }
 
 .toast-container {
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  width: min(392px, calc(100% - 28px));
+  --toast-gap: 16px;
+  right: calc(var(--toast-gap) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--toast-gap) + env(safe-area-inset-bottom, 0px));
+  width: min(392px, calc(100% - 2 * var(--toast-gap) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  align-items: flex-end;
   gap: 9px;
 }
-/* Keep notifications clear of dialog actions, including two-row mobile footers. */
-body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-area-inset-bottom)); }
-@media (min-width: 1290px) {
-  body:has(.modal-backdrop.open) .toast-container {
-    width: min(370px, calc(50vw - 434px));
-    bottom: max(18px, env(safe-area-inset-bottom));
-  }
+@media (max-width: 700px) {
+  .toast-container { --toast-gap: 12px; }
 }
 .toast-container .toast {
+  max-width: 100%;
   min-width: 0;
   pointer-events: none;
   overflow-wrap: anywhere;
@@ -517,7 +515,6 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
 [data-palette="color"] .toast:is([data-type="danger"],[data-type="error"]) { --icon-fg: var(--danger); --icon-bg: var(--danger-light); }
 
 @media (max-width: 700px) {
-  body:has(.modal-backdrop.open) .toast-container { bottom: max(142px, env(safe-area-inset-bottom)); }
   .modal-backdrop .modal-footer,
   #modal-setup .modal-footer {
     display: grid !important;
@@ -583,7 +580,6 @@ body:has(.modal-backdrop.open) .toast-container { bottom: max(114px, env(safe-ar
   .modal-backdrop { --dialog-gap: 6px; }
   .modal-backdrop .modal-dialog { overflow-y: auto; overscroll-behavior: contain; }
   .modal-backdrop .modal-body { flex: none !important; overflow-y: visible !important; }
-  body:has(.modal-backdrop.open) .toast-container { top: 10px; bottom: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
