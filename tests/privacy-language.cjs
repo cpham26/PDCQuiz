@@ -20,7 +20,10 @@ const { serve } = require("../tools/serve.cjs");
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     const links = () => page.locator("a.privacy-link").evaluateAll(nodes => nodes.map(n => n.getAttribute("href")));
     assert.deepEqual(await links(), ["./privacy.html", "./privacy.html"]);
-    await page.click("#language-switch");
+    await page.click("#btn-palette-toggle");
+    await page.click("#appearance-panel #language-switch");
+    await page.click("#appearance-done");
+    await page.waitForSelector("#appearance-panel",{state:"hidden"});
     assert.deepEqual(await links(), ["./privacy.html#en", "./privacy.html#en"]);
     await page.context().setOffline(true);
     await page.goto(new URL((await links())[0], page.url()).href);
@@ -35,7 +38,7 @@ const { serve } = require("../tools/serve.cjs");
       }
     }
     await page.getByRole("link", { name: "Back to library" }).click();
-    await page.waitForSelector("html[lang=en] #language-switch");
+    await page.waitForSelector("html[lang=en] #btn-palette-toggle");
     console.log("Privacy OK · VI/EN links, 8 sections, script-free, offline, 320/390/1280 px");
   } finally {
     await browser?.close();

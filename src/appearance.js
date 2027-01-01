@@ -304,7 +304,10 @@ const Appearance = (() => {
     });
     open.addEventListener("click", () => {
       syncControls();
-      if (!panel.open) panel.showModal();
+      if (!panel.open) {
+        panel.showModal();
+        panel.scrollTop = 0;
+      }
       PdcUI.reveal(panel, open);
     });
     document.getElementById("appearance-reset").addEventListener("click", () => {

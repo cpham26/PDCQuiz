@@ -17,7 +17,7 @@ const QuizIntent = (() => {
     for(const view of allowed) for(const word of words) aliases.set(view+":"+fold(word),name);
   }
   add("account",main,"Tài khoản|đồng bộ|đồng bộ đề|đăng xuất|đổi tài khoản");
-  add("appearance",main,"Giao diện|bảng màu|chỉnh giao diện|đổi giao diện");
+  add("appearance",main,"Cài đặt|Giao diện|bảng màu|chỉnh giao diện|đổi giao diện");
   add("style",main,"Đổi màu và hiển thị","theme color palette transparency intensity solid motion");
   add("sound",main,"Đổi âm thanh","enabled");
   add("fullscreen",main,"Toàn màn hình|bật toàn màn hình|thoát toàn màn hình");

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="1.1.2">
+  <meta name="application-version" content="1.1.3">
   <meta name="application-name" content="PDC Quiz">
   <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
@@ -14,22 +14,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
-  <script src="src/appearance.js?v=1.1.2"></script>
+  <script src="src/appearance.js?v=1.1.3"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=1.1.2">
-  <link rel="stylesheet" href="src/styles/glass.css?v=1.1.2">
-  <link rel="stylesheet" href="src/styles/creator.css?v=1.1.2">
-  <link rel="stylesheet" href="src/styles/runner.css?v=1.1.2">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=1.1.2">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=1.1.2">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=1.1.2">
-  <link rel="stylesheet" href="src/styles/material.css?v=1.1.2">
-  <link rel="stylesheet" href="src/styles/office.css?v=1.1.2">
+  <link rel="stylesheet" href="src/styles/base.css?v=1.1.3">
+  <link rel="stylesheet" href="src/styles/glass.css?v=1.1.3">
+  <link rel="stylesheet" href="src/styles/creator.css?v=1.1.3">
+  <link rel="stylesheet" href="src/styles/runner.css?v=1.1.3">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=1.1.3">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=1.1.3">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=1.1.3">
+  <link rel="stylesheet" href="src/styles/material.css?v=1.1.3">
+  <link rel="stylesheet" href="src/styles/office.css?v=1.1.3">
 </head>
 <body>
 
@@ -104,10 +104,10 @@
         <button class="icon-control" id="btn-sound-toggle" title="Bật / tắt âm thanh (S)" aria-label="Âm thanh">
           <span id="sound-toggle-icon"><svg class="glyph" aria-hidden="true"><use href="#i-sound"/></svg></span>
         </button>
-        <button class="icon-control" id="btn-palette-toggle" type="button" aria-label="Giao diện" aria-haspopup="dialog" aria-controls="appearance-panel" title="Giao diện">
+        <button class="icon-control" id="btn-palette-toggle" type="button" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="appearance-panel" title="Cài đặt">
           <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2a10 10 0 1 0 0 20c1.8 0 2.5-1.8 1.6-3.2-1.1-1.8.2-3.8 2.1-3.8H18a4 4 0 0 0 4-4c0-5-5-9-10-9Z"/>
-            <path d="M6.7 12h.01M9 7.6h.01M14 6.8h.01M17.7 10h.01" stroke-width="2.8"/>
+            <path d="M10.4 2h3.2l.5 2.4 1.8.8L18 3.8 20.2 6l-1.4 2.1.8 1.8 2.4.5v3.2l-2.4.5-.8 1.8 1.4 2.1-2.2 2.2-2.1-1.4-1.8.8-.5 2.4h-3.2l-.5-2.4-1.8-.8L6 20.2 3.8 18l1.4-2.1-.8-1.8-2.4-.5v-3.2l2.4-.5.8-1.8L3.8 6 6 3.8l2.1 1.4 1.8-.8Z"/>
+            <circle cx="12" cy="12" r="3"/>
           </svg>
         </button>
         <button type="button" class="icon-control" id="sync-avatar" aria-label="Tài khoản · Đăng nhập Google" title="Tài khoản · Đăng nhập Google" aria-haspopup="dialog" aria-controls="sync-panel">
@@ -120,11 +120,16 @@
 
   <dialog id="appearance-panel" aria-labelledby="appearance-title">
     <div class="appearance-heading">
-      <h2 id="appearance-title">Giao diện</h2>
+      <h2 id="appearance-title">Cài đặt</h2>
       <button class="icon-control" id="appearance-close" aria-label="Đóng" type="button">
         <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
     </div>
+    <div class="appearance-row language-row" role="group" aria-labelledby="language-label">
+      <span id="language-label">Ngôn ngữ</span>
+      <button class="btn btn-secondary" id="language-switch" type="button" lang="en">English</button>
+    </div>
+    <p id="language-warning" role="alert" hidden></p>
     <div class="palette-modes" role="group" aria-label="Chế độ sáng tối">
       <button type="button" data-mode-theme="system">
         <svg class="glyph" aria-hidden="true"><use href="#i-device"/></svg>Hệ thống
@@ -257,7 +262,7 @@
       <p id="connection-hint" role="status" hidden>Đang ngoại tuyến. Bạn vẫn có thể ôn tập và nhập đề từ tệp. Tạo đề bằng AI cần kết nối mạng.</p>
       <div class="welcome">
         <div class="welcome-content">
-          <div class="welcome-date"><svg class="glyph" aria-hidden="true"><use href="#i-calendar"/></svg><time id="local-date"></time><button id="language-switch" type="button" lang="en">English</button></div>
+          <div class="welcome-date"><svg class="glyph" aria-hidden="true"><use href="#i-calendar"/></svg><time id="local-date"></time></div>
           <h1>Hôm nay bạn ôn gì?</h1>
           <p>Ôn theo từng câu, học với thẻ ghi nhớ hoặc thi thử.</p>
           <div class="welcome-actions">
@@ -2234,38 +2239,38 @@ B. [Đáp án đúng]
     </div>
   </dialog>
   <!-- scripts:start -->
-  <script src="src/locale.js?v=1.1.2"></script>
-  <script src="src/core.js?v=1.1.2"></script>
-  <script src="src/sync-schema.js?v=1.1.2"></script>
-  <script src="src/catalog.js?v=1.1.2"></script>
-  <script src="src/access.js?v=1.1.2"></script>
-  <script src="src/cloud.js?v=1.1.2"></script>
-  <script src="src/storage.js?v=1.1.2"></script>
-  <script src="src/parser.js?v=1.1.2"></script>
-  <script src="src/creator.js?v=1.1.2"></script>
-  <script src="src/ai.js?v=1.1.2"></script>
-  <script src="src/import.js?v=1.1.2"></script>
-  <script src="src/runner.js?v=1.1.2"></script>
-  <script src="src/recovery.js?v=1.1.2"></script>
-  <script src="src/results.js?v=1.1.2"></script>
-  <script src="src/export.js?v=1.1.2"></script>
-  <script src="src/platform.js?v=1.1.2"></script>
-  <script src="src/optics.js?v=1.1.2"></script>
-  <script src="src/motion.js?v=1.1.2"></script>
-  <script src="src/app.js?v=1.1.2"></script>
-  <script src="src/review.js?v=1.1.2"></script>
-  <script src="src/generator.js?v=1.1.2"></script>
-  <script src="src/interactions.js?v=1.1.2"></script>
-  <script src="src/share.js?v=1.1.2"></script>
-  <script src="src/guide.js?v=1.1.2"></script>
-  <script src="src/chat-files.js?v=1.1.2"></script>
-  <script src="src/chat-history.js?v=1.1.2"></script>
-  <script src="src/chat-intents.js?v=1.1.2"></script>
-  <script src="src/chat-language.js?v=1.1.2"></script>
-  <script src="src/chat-actions.js?v=1.1.2"></script>
-  <script src="src/chat-controls.js?v=1.1.2"></script>
-  <script src="src/chat.js?v=1.1.2"></script>
-  <script src="src/office.js?v=1.1.2"></script>
+  <script src="src/locale.js?v=1.1.3"></script>
+  <script src="src/core.js?v=1.1.3"></script>
+  <script src="src/sync-schema.js?v=1.1.3"></script>
+  <script src="src/catalog.js?v=1.1.3"></script>
+  <script src="src/access.js?v=1.1.3"></script>
+  <script src="src/cloud.js?v=1.1.3"></script>
+  <script src="src/storage.js?v=1.1.3"></script>
+  <script src="src/parser.js?v=1.1.3"></script>
+  <script src="src/creator.js?v=1.1.3"></script>
+  <script src="src/ai.js?v=1.1.3"></script>
+  <script src="src/import.js?v=1.1.3"></script>
+  <script src="src/runner.js?v=1.1.3"></script>
+  <script src="src/recovery.js?v=1.1.3"></script>
+  <script src="src/results.js?v=1.1.3"></script>
+  <script src="src/export.js?v=1.1.3"></script>
+  <script src="src/platform.js?v=1.1.3"></script>
+  <script src="src/optics.js?v=1.1.3"></script>
+  <script src="src/motion.js?v=1.1.3"></script>
+  <script src="src/app.js?v=1.1.3"></script>
+  <script src="src/review.js?v=1.1.3"></script>
+  <script src="src/generator.js?v=1.1.3"></script>
+  <script src="src/interactions.js?v=1.1.3"></script>
+  <script src="src/share.js?v=1.1.3"></script>
+  <script src="src/guide.js?v=1.1.3"></script>
+  <script src="src/chat-files.js?v=1.1.3"></script>
+  <script src="src/chat-history.js?v=1.1.3"></script>
+  <script src="src/chat-intents.js?v=1.1.3"></script>
+  <script src="src/chat-language.js?v=1.1.3"></script>
+  <script src="src/chat-actions.js?v=1.1.3"></script>
+  <script src="src/chat-controls.js?v=1.1.3"></script>
+  <script src="src/chat.js?v=1.1.3"></script>
+  <script src="src/office.js?v=1.1.3"></script>
   <!-- scripts:end -->
 </body>
 </html>

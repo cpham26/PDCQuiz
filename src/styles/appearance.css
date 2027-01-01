@@ -52,6 +52,9 @@
   background: linear-gradient(110deg,#191919 50%,white 50%);
 }
 [data-mode-palette="color"] span { background: conic-gradient(#f45865,#ffb73d,#38b776,#4cb6ff,#7749ef,#f45865); }
+.language-row { margin-top: var(--s3); gap: var(--s2); flex-wrap: wrap; }
+.language-row .btn { min-height: 44px; min-width: 110px; }
+#language-warning { margin-top: var(--s2); }
 .appearance-row { font-weight: 600; font-size: .87rem; }
 .accent-code {
   gap: 7px;

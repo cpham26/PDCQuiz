@@ -64,7 +64,10 @@ const {serve}=require("../tools/serve.cjs");
       assert(await page.evaluate(()=>!!document.activeElement.closest(".modal-dialog,.site-nav")));
       await page.keyboard.press("Escape");await selected(0);
       assert.equal(await page.evaluate(()=>document.activeElement.id),"btn-open-analytics");
-      await page.click("#language-switch");
+      await page.click("#btn-palette-toggle");
+      await page.click("#appearance-panel #language-switch");
+      await page.click("#appearance-done");
+      await page.waitForSelector("#appearance-panel",{state:"hidden"});
       console.log(width,motion,"OK");
     }
     const cdp=await page.context().newCDPSession(page);

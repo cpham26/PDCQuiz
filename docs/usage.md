@@ -77,7 +77,9 @@ Trợ lý, tạo đề, rà soát, đọc ảnh và giải thích câu sai đề
 
 Gõ tên đề hoặc môn học, có dấu hoặc không dấu. Dùng hai nút cạnh bộ lọc để đổi giữa **Dạng lưới** và **Danh sách**. Muốn làm lại các câu trả lời sai, chọn **Câu sai**. Để xem điểm và lịch sử, chọn **Thống kê**.
 
-Bấm biểu tượng bảng màu để mở **Giao diện**. Chọn **Hệ thống**, **Sáng** hoặc **Tối**, rồi chọn **Có màu** hoặc **Đen trắng**. Màu mặc định là nâu đồng. Ứng dụng giữ màu đã lưu khi nâng cấp trên cùng địa chỉ. Bạn có thể đổi màu chủ đạo, độ đậm, độ trong suốt và giảm chuyển động. **Đặt lại** khôi phục giao diện mặc định. Đóng bằng **Xong** hoặc Esc để lưu trên trình duyệt này.
+Bấm biểu tượng bánh răng để mở **Cài đặt**. Trong **Ngôn ngữ**, chọn **English** để chuyển sang tiếng Anh. Chọn **Settings → Language → Tiếng Việt** để đổi lại. Trình duyệt ghi nhớ lựa chọn ngay cả khi chưa đăng nhập và khi dùng ngoại tuyến.
+
+Chọn **Hệ thống**, **Sáng** hoặc **Tối**, rồi chọn **Có màu** hoặc **Đen trắng**. Màu mặc định là nâu đồng. Ứng dụng giữ màu đã lưu khi nâng cấp trên cùng địa chỉ. Bạn có thể đổi màu chủ đạo, độ đậm, độ trong suốt và giảm chuyển động. **Đặt lại** khôi phục giao diện mặc định. Đóng bằng **Xong** hoặc Esc để lưu trên trình duyệt này.
 
 ## Làm bài
 

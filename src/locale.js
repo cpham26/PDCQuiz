@@ -8,6 +8,7 @@ const QuizLocale = (() => {
   function text(vi) {return en && Object.hasOwn(english,vi)?english[vi]:vi;}
   function init() {
     const toggle=document.getElementById("language-switch");
+    const warning=document.getElementById("language-warning");
     function remember(node,field,value) {
       const vi=value.trim().replace(/\s+/g," ");
       if(!Object.hasOwn(english,vi)) return;
@@ -43,8 +44,13 @@ const QuizLocale = (() => {
     toggle.onclick=()=>{
       en=!en;
       display();
-      try {localStorage.setItem(key,en?"en":"vi");}
-      catch {showToast(text("Không lưu được ngôn ngữ. Lựa chọn này chỉ áp dụng cho trang đang mở."),"warning");}
+      try {
+        localStorage.setItem(key,en?"en":"vi");
+        warning.hidden=true;
+      } catch {
+        warning.textContent=text("Không lưu được ngôn ngữ. Lựa chọn này chỉ áp dụng cho trang đang mở.");
+        warning.hidden=false;
+      }
       document.dispatchEvent(new Event("quiz-language"));
     };
   }
@@ -55,6 +61,7 @@ const QuizLocale = (() => {
   "Thống kê": "Stats",
   "Trợ lý AI": "AI assistant",
   "Giao diện": "Appearance",
+  "Ngôn ngữ": "Language",
   "Hệ thống": "System",
   "Sáng": "Light",
   "Tối": "Dark",

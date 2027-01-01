@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.1.3 · Ngôn ngữ trong Cài đặt
+
+- Mở biểu tượng bánh răng để vào **Cài đặt → Ngôn ngữ**. Thư viện chỉ hiện ngày ở vị trí cũ. Giữ lựa chọn tiếng Việt hoặc tiếng Anh khi nâng cấp, kể cả khi chưa đăng nhập.
+- Khi trình duyệt chặn lưu, cảnh báo hiện ngay dưới nút đổi ngôn ngữ. Các tùy chọn giao diện vẫn nằm trong cùng bảng.
+
 ## 1.1.2 · Chuyển mục và thông báo
 
 - Kéo thấu kính để chuyển giữa Thư viện, Câu sai và Thống kê ngay cả khi bảng đang mở. Có thể kéo ngược, hủy bằng Esc hoặc dùng Tab và Enter. Giữ vùng chọn và viền tiêu điểm, bỏ gạch dưới nhãn.
