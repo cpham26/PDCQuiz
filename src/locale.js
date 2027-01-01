@@ -55,6 +55,19 @@ const QuizLocale = (() => {
     };
   }
   const english={
+  "Đồng bộ đề": "Quiz sync",
+  "Chọn đề để dùng trên các thiết bị khác.": "Choose quizzes to use on other devices.",
+  "Hỗ trợ học tập": "Study support",
+  "Đặt câu hỏi hoặc gửi tệp cho trợ lý.": "Ask a question or send a file to the assistant.",
+  "Không gian làm bài": "Workspace",
+  "Ẩn hoặc hiện thanh công cụ của trình duyệt.": "Show or hide the browser toolbar.",
+  "Bật hoặc tắt hiệu ứng âm thanh.": "Turn sound effects on or off.",
+  "Chọn sáng, tối hoặc theo thiết bị.": "Use light, dark or your device setting.",
+  "Trợ giúp": "Help",
+  "Cách tạo đề, làm bài và ôn tập.": "How to create quizzes, take tests and review answers.",
+  "Ngôn ngữ và giao diện": "Language and appearance",
+  "Tài khoản và trợ lý": "Account and assistant",
+  "Màu sắc và hiệu ứng": "Colors and effects",
   "PDC Quiz – Ôn tập và thi thử trắc nghiệm": "PDC Quiz – Study and practice tests",
   "Thư viện": "Library",
   "Câu sai": "Mistakes",

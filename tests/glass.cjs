@@ -21,7 +21,7 @@ async function checkFloatingBar(page) {
       check(Math.abs((nav.left + nav.right - bar.left - bar.right) / 2) < 1, "Uncentered rail");
       check(width <= 960 ? nav.top >= tools.bottom : nav.left > name.right && nav.right < tools.left, "Overlapping navigation");
       check(Math.abs(lens.left - selected.left) < 1 && Math.abs(lens.top - selected.top) < 1, "Lens detached");
-      check(one(".top-actions").childElementCount === 1 && one(".top-actions > #btn-palette-toggle"), "Expected only Settings on the right");
+      check(one(".top-actions").childElementCount === 0 && one(".site-nav > #btn-palette-toggle:last-of-type"), "Settings must end the rail");
       check(rect("#btn-palette-toggle").width >= (width <= 560 ? 44 : 38), "Small Settings button");
       check(one(".welcome-actions > #btn-open-create") && rect("#btn-open-create").width > 0, "Missing Create quiz");
       check(one(".quiz-art").naturalWidth > 0, "Missing offline illustration");
@@ -201,7 +201,7 @@ async function checkGlass(page) {
   assert.equal(await marker.evaluate(el => getComputedStyle(el).backdropFilter), "none");
   assert.ok(await page.evaluate(() => {
     const ctx = document.createElement("canvas").getContext("2d");
-    return [".site-nav", ".search-field", ".quiz-card", "#appearance-panel", "#library-menu"].every(selector => {
+    return [".site-nav", ".search-field", ".quiz-card", ".settings-group", "#appearance-panel", "#library-menu"].every(selector => {
       const el = document.querySelector(selector);
       if (!el) return selector === ".quiz-card";
       const style = getComputedStyle(el);

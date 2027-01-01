@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.1.5 · Cài đặt ở cuối thanh điều hướng
+
+- Bấm hoặc kéo đến Cài đặt để mở các nhóm tùy chọn. Khi soạn đề, làm bài và xem kết quả, mở bằng bánh răng ở góc phải.
+- Cuộn một cột để chỉnh giao diện, âm thanh và màu sắc. Trên màn hình hẹp, các lựa chọn dài nằm dưới nhãn. Hướng dẫn nằm ở cuối danh sách.
+
 ## 1.1.4 · Một nút Cài đặt trên thanh trên cùng
 
 - Mở bánh răng để vào Tài khoản, Trợ lý AI, Hướng dẫn, Toàn màn hình và Âm thanh. Giữ các tùy chọn ngôn ngữ, màu sắc và trợ năng.

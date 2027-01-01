@@ -1,4 +1,4 @@
-# PDC Quiz v1.1.4
+# PDC Quiz v1.1.5
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -94,7 +94,7 @@ Sau khi nộp bài, bạn có thể xem điểm trên thang 10, tỷ lệ đúng
 
 ## Giao diện
 
-PDC Quiz mặc định dùng tiếng Việt. Mở **Cài đặt** (biểu tượng bánh răng), vào **Ngôn ngữ** và chọn **English** để đổi sang tiếng Anh. Chọn **Settings → Language → Tiếng Việt** để đổi lại. Không cần đăng nhập. Trình duyệt ghi nhớ lựa chọn trên máy, kể cả khi dùng ngoại tuyến. Nếu trình duyệt chặn lưu, lựa chọn chỉ có hiệu lực trên trang đang mở.
+PDC Quiz mặc định dùng tiếng Việt. Bấm hoặc kéo đến **Cài đặt** ở cuối thanh điều hướng (bánh răng ở góc phải khi thanh này ẩn), vào **Ngôn ngữ** và chọn **English** để đổi sang tiếng Anh. Chọn **Settings → Language → Tiếng Việt** để đổi lại. Không cần đăng nhập. Trình duyệt ghi nhớ lựa chọn trên máy, kể cả khi dùng ngoại tuyến. Nếu trình duyệt chặn lưu, lựa chọn chỉ có hiệu lực trên trang đang mở.
 
 Ngôn ngữ hiển thị không thay đổi đề đã lưu, tên môn, đáp án, ghi chú, lịch sử hoặc tin nhắn. Mở **Quyền riêng tư** từ thư viện hoặc cửa sổ tài khoản để đọc chính sách theo ngôn ngữ đang dùng. [Xem ảnh và kết quả kiểm tra](docs/language-qa.md).
 
@@ -137,7 +137,7 @@ Trong **Cài đặt**, chọn **Hướng dẫn** để tra cứu cách dùng, **
 
 ## Phát triển và kiểm thử
 
-Xem [kiểm tra Cài đặt 1.1.4](docs/settings-1.1.4.md), [kiểm tra hai ngôn ngữ 1.1.3](docs/language-qa.md) và [kết quả rà soát 4.20.0](docs/quality-4.20.0.md) để biết các tình huống đã kiểm tra, số đo trên gói web và giới hạn thử nghiệm.
+Xem [kiểm tra Cài đặt 1.1.5](docs/settings-1.1.5.md), [kiểm tra hai ngôn ngữ 1.1.3](docs/language-qa.md) và [kết quả rà soát 4.20.0](docs/quality-4.20.0.md) để biết các tình huống đã kiểm tra, số đo trên gói web và giới hạn thử nghiệm.
 
 Cài Node.js từ 20, npm và Chrome. Có thể dùng Edge bằng cách đặt `$env:PDC_BROWSER = "msedge"` trong PowerShell. Tại thư mục dự án, chạy `npm ci --ignore-scripts` để chuẩn bị thư viện kiểm thử theo `package-lock.json`. Kiểm thử dùng dữ liệu giả và hồ sơ trình duyệt tạm, không cần khóa API.
 

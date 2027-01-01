@@ -140,7 +140,7 @@
     box-shadow: var(--glass-specular);
     border-color: var(--surface-border);
   }
-  .action-sheet, #appearance-panel, #sync-panel, .access-panel,
+  .action-sheet, .settings-group, #sync-panel, .access-panel,
   #view-runner :is(.focus-ambient-popover, .auto-advance-menu),
   .modal-backdrop .modal-dialog, .modal-backdrop.open .modal-dialog {
     background: var(--glint), linear-gradient(20deg, var(--edge-fade), transparent 35%), var(--floating);

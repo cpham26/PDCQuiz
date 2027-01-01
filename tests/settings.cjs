@@ -28,17 +28,25 @@ const { serve } = require("../tools/serve.cjs");
     const focus = () => page.evaluate(() => document.activeElement.id);
     for (const [width, height, english] of [[320,844,false], [844,390,true], [1280,842,false]]) {
       await page.setViewportSize({width,height});
-      assert.deepEqual(await page.locator(".top-actions button").evaluateAll(list => list.map(b => b.id)), ["btn-palette-toggle"]);
+      assert.deepEqual(await page.locator(".site-nav button").evaluateAll(list => list.map(b => b.id)),
+        ["btn-nav-library","btn-open-mistake-vault","btn-open-analytics","btn-palette-toggle"]);
       assert(await page.isVisible(".wordmark > span"));
       assert(await page.isVisible(".welcome-actions #btn-open-create"));
       await gear.press("Enter");
       if (english !== (await page.getAttribute("html","lang") === "en")) await page.click("#language-switch");
       assert.equal(await gear.getAttribute("aria-label"), english ? "Settings" : "Cài đặt");
-      const buttons = panel.locator(".settings-tools button:visible, #btn-sound-toggle");
+      const buttons = panel.locator(".settings-group .btn:visible");
       assert(await buttons.count() >= 4);
       assert(await buttons.evaluateAll(list => list.every(b =>
         b.offsetWidth >= 44 && b.offsetHeight >= 44 && b.scrollWidth <= b.clientWidth + 1)));
-      assert(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      assert.equal(await gear.getAttribute("aria-current"), "page");
+      assert.equal(await panel.locator(".settings-group").count(),4);
+      assert(await panel.locator(".settings-scroll").evaluate(el => {
+        const groups = [...el.querySelectorAll(".settings-group")].map(g=>g.getBoundingClientRect());
+        return el.scrollWidth <= el.clientWidth + 1 && groups.every((g,i)=>!i ||
+          (g.left === groups[0].left && g.top - groups[i-1].bottom === 16)) &&
+          [...el.querySelectorAll(".appearance-row, .palette-modes button")].every(row=>row.scrollWidth<=row.clientWidth+1);
+      }));
       const sound = page.locator("#btn-sound-toggle");
       assert.equal(await sound.getAttribute("aria-pressed"),"true");
       await sound.press("Space");
@@ -89,6 +97,10 @@ const { serve } = require("../tools/serve.cjs");
     await page.waitForSelector("#view-creator.active");
     assert(await page.isHidden(".site-nav"));
     assert(await gear.isVisible());
+    await gear.click();
+    await page.keyboard.press("Escape");
+    await panel.waitFor({state:"hidden"});
+    assert.equal(await focus(), "btn-palette-toggle");
     await page.click("#btn-back-from-creator");
     await page.waitForSelector("#view-dashboard.active");
     assert(await page.isVisible(".site-nav"));

@@ -275,20 +275,46 @@ const PdcUI = (() => {
     return top?.matches(navDialogs) && document.querySelector("#view-dashboard.active") ? top : null;
   }
 
+  // The native dialog makes everything outside it inert. Keep the same
+  // rail, drag handlers and focus targets available inside Settings.
   function syncNav() {
     const nav = document.querySelector(".site-nav");
+    const settings = document.getElementById("appearance-panel");
+    const actions = document.querySelector(".top-actions");
+    const home = !!document.querySelector("#view-dashboard.active");
+    const gear = document.getElementById("btn-palette-toggle");
+    const active = home && settings.open;
+    if (active && !settings.contains(nav)) settings.prepend(nav);
+    if (!active && settings.contains(nav)) actions.before(nav);
+    if (home !== nav.contains(gear)) {
+      gear.classList.toggle("icon-control", !home);
+      if (home) nav.insertBefore(gear, nav.querySelector(".selection"));
+      else actions.append(gear);
+    }
     const top = navPanel();
-    nav.classList.toggle("over-panel", !!top);
+    nav.classList.toggle("over-panel", !!top || active);
     if (top) {
       top.querySelector(".modal-dialog").setAttribute("aria-owns", nav.id);
       nav.style.zIndex = +top.style.zIndex + 1;
     } else nav.style.removeProperty("z-index");
     const target = [...stack].reverse().find(m => m.id === "modal-mistake-vault" || m.id === "modal-analytics");
-    const id = !target ? "btn-nav-library" : target.id.replace("modal-", "btn-open-");
+    const id = active ? gear.id : !target ? "btn-nav-library" : target.id.replace("modal-", "btn-open-");
     for (const button of nav.querySelectorAll("button")) {
       if (button.id === id) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     }
+  }
+
+  function closeSettings() {
+    const panel = document.getElementById("appearance-panel");
+    if (!panel.open) return;
+    // Put the opener back before closing so the browser can restore focus
+    // before a second dialog (account, assistant or help) takes it.
+    const rail = panel.querySelector(".site-nav");
+    if (rail) document.querySelector(".top-actions").before(rail);
+    panel.close();
+    document.getElementById("btn-palette-toggle").focus({preventScroll:true});
+    syncNav();
   }
 
   function observeDialog(backdrop) {
@@ -524,8 +550,20 @@ const PdcUI = (() => {
     document.querySelectorAll(".modal-backdrop").forEach(observeDialog);
     if (window.ResizeObserver) document.querySelectorAll(".creator-tabs, .palette-modes, .site-nav, .library-layout").forEach(segment);
     const nav = document.querySelector(".site-nav");
+    const settings = document.getElementById("appearance-panel");
+    const navigation = new MutationObserver(syncNav);
+    navigation.observe(settings, {attributes:true, attributeFilter:["open"]});
+    navigation.observe(document.getElementById("view-dashboard"), {attributes:true, attributeFilter:["class"]});
     nav.addEventListener("click", e => {
       const button = e.target.closest("button");
+      if (button && settings.open) {
+        if (button.id === "btn-palette-toggle") {
+          e.stopPropagation();
+          document.getElementById("appearance-close").focus();
+          return;
+        }
+        closeSettings();
+      }
       const current = navPanel();
       if (!button || !current) return;
       if (button.hasAttribute("aria-current")) {
@@ -575,5 +613,5 @@ const PdcUI = (() => {
       if (!canMove()) finishMotion();
     }).observe(root, { attributes: true, attributeFilter: ["data-reduce-motion", "data-system-reduce"] });
   }
-  return { init, reveal, dismiss, popup, enter, question, canMove, rearrange, snapshot };
+  return { init, reveal, dismiss, closeSettings, popup, enter, question, canMove, rearrange, snapshot };
 })();

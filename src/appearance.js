@@ -195,6 +195,7 @@ const Appearance = (() => {
   function init() {
     const panel = document.getElementById("appearance-panel");
     const open = document.getElementById("btn-palette-toggle");
+    const scroll = panel.querySelector(".settings-scroll");
     const picker = document.getElementById("accent-picker");
     const code = document.getElementById("accent-code");
     const colors = document.getElementById("accent-swatches");
@@ -304,31 +305,32 @@ const Appearance = (() => {
     });
     // Close before the next modal opens so the browser returns focus to Settings.
     panel.addEventListener("click", event => {
-      if (panel.open && event.target.closest("#sync-avatar, #help-open, #guide-open")) panel.close();
+      if (panel.open && event.target.closest("#sync-avatar, #help-open, #guide-open")) PdcUI.closeSettings();
     }, true);
     open.addEventListener("click", () => {
       syncControls();
       if (!panel.open) {
+        open.focus({preventScroll:true});
         panel.showModal();
-        panel.scrollTop = 0;
+        scroll.scrollTop = 0;
       }
-      PdcUI.reveal(panel, open);
+      PdcUI.reveal(scroll, open);
     });
     document.getElementById("appearance-reset").addEventListener("click", () => {
       theme = "system";
       change(defaults);
     });
     for (const id of ["appearance-close", "appearance-done"]) {
-      document.getElementById(id).addEventListener("click", () => PdcUI.dismiss(panel));
+      document.getElementById(id).addEventListener("click", () => PdcUI.dismiss(scroll, PdcUI.closeSettings));
     }
     panel.addEventListener("click", event => {
       if (event.target !== panel) return;
       const box = panel.getBoundingClientRect();
-      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) PdcUI.dismiss(panel);
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) PdcUI.dismiss(scroll, PdcUI.closeSettings);
     });
     panel.addEventListener("cancel", event => {
       event.preventDefault();
-      PdcUI.dismiss(panel);
+      PdcUI.dismiss(scroll, PdcUI.closeSettings);
     });
     const commit = () => {
       if (rangeFrame || glassPreview.length) {

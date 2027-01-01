@@ -40,7 +40,7 @@ Màu chủ đạo mặc định là `#A66236`. Độ đậm 50%, độ trong su�
 | Chữ phụ | `#6A6058` | `#C7BCB3` |
 | Đường phân cách | `#E7E1DA` | `#463E37` |
 
-1. Đặt logo gốc 36 px và tên PDC Quiz bên trái, điều hướng ở chính giữa, một nút Cài đặt hình bánh răng 40 px bên phải, tăng lên 44 px ở màn hình nhỏ. Tạo đề nằm cùng Tải đề lên và Tạo bằng AI trong Thư viện. Thanh trên cao 76 px. Đến 960 px, điều hướng xuống hàng riêng. Khi làm bài hoặc soạn đề, thu gọn phần điều hướng và minh họa.
+1. Đặt logo gốc 36 px và tên PDC Quiz bên trái, điều hướng ở chính giữa, Cài đặt là mục cuối, dùng chung thấu kính và thao tác kéo. Khi ẩn thanh điều hướng, giữ một nút bánh răng bên phải. Danh sách Cài đặt cuộn theo một cột, mỗi nhóm kính cách nhau 16 px. Giữa các hàng có đường phân cách mảnh. Đến 680 px, nhóm lựa chọn dài nằm dưới nhãn. Tạo đề nằm cùng Tải đề lên và Tạo bằng AI trong Thư viện. Thanh trên cao 76 px. Đến 960 px, điều hướng xuống hàng riêng. Khi làm bài hoặc soạn đề, thu gọn phần điều hướng và minh họa.
 2. Dùng cùng cảnh đồi, mặt nước, máy bay giấy và đường bay trong `assets/study-landscape.svg`. Đổi sắc cảnh theo giao diện sáng, tối và màu đã lưu. Không áp dụng bộ lọc lên ảnh trong đề.
 3. Dùng kính đậm ở vùng đọc và kính nhẹ ở thanh điều hướng. Độ phủ tăng khi giảm độ trong suốt. Chuyển sang nền đặc khi người dùng yêu cầu, cần tăng tương phản, thiết bị hạn chế hoặc trình duyệt không hỗ trợ làm mờ.
 

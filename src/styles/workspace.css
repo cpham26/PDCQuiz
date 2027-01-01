@@ -56,7 +56,6 @@
 .preference input:checked::before { background: var(--on-primary); transform: translateX(18px); }
 .appearance-range:has(:disabled) { color: var(--text-muted); opacity: .7; }
 .palette-modes button { white-space: nowrap; }
-#appearance-panel .appearance-footer { margin-top: var(--s2); padding-top: var(--s3); }
 @media (max-width: 380px) {
   .palette-modes button { font-size: .8rem; gap: 4px; }
   .palette-modes button .glyph { display: none; }
@@ -211,5 +210,5 @@ body:has(.site-nav.over-panel) :is(#modal-mistake-vault,#modal-analytics) .modal
 }
 @media (max-width: 960px) {
   .site-nav.over-panel { width: min(var(--page-width), 480px); }
-  .topbar:has(.site-nav.over-panel)::after { content: ""; grid-area: 2/1/3/-1; height: 54px; }
+  body:has(.site-nav.over-panel) .topbar::after { content: ""; grid-area: 2/1/3/-1; height: 54px; }
 }

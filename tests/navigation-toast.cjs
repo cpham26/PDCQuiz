@@ -39,7 +39,8 @@ const {serve}=require("../tools/serve.cjs");
         return b.matches('[aria-current="page"]') && Math.abs(m.left-r.left)<1 && Math.abs(m.width-r.width)<1 &&
           b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       },index);
-      assert.equal(await page.locator(".modal-backdrop.open").count(),index?1:0);
+      assert.equal(await page.locator(".modal-backdrop.open").count(),index===1||index===2?1:0);
+      assert.equal(await page.locator("#appearance-panel").isVisible(),index===3);
       assert.equal(await tabs.nth(index).evaluate(b=>getComputedStyle(b).textDecorationLine),"none");
     }
     for(const [width,height,motion] of [[1360,848,"no-preference"],[320,700,"reduce"],[844,390,"reduce"]]){
@@ -59,6 +60,11 @@ const {serve}=require("../tools/serve.cjs");
       await drag(1,0);await selected(0);
       assert.deepEqual(await page.evaluate(()=>window.testClicks),
         ["btn-open-mistake-vault","btn-open-analytics","btn-open-mistake-vault","btn-nav-library"]);
+      await drag(0,3);await selected(3);
+      await drag(3,2,true);await selected(3);
+      await drag(3,2);await selected(2);
+      await drag(2,3);await selected(3);
+      await drag(3,0);await selected(0);
       await tabs.nth(2).click();await selected(2);
       await page.keyboard.press("Tab");
       assert(await page.evaluate(()=>!!document.activeElement.closest(".modal-dialog,.site-nav")));

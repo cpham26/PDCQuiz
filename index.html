@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="1.1.4">
+  <meta name="application-version" content="1.1.5">
   <meta name="application-name" content="PDC Quiz">
   <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
@@ -14,22 +14,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
-  <script src="src/appearance.js?v=1.1.4"></script>
+  <script src="src/appearance.js?v=1.1.5"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=1.1.4">
-  <link rel="stylesheet" href="src/styles/glass.css?v=1.1.4">
-  <link rel="stylesheet" href="src/styles/creator.css?v=1.1.4">
-  <link rel="stylesheet" href="src/styles/runner.css?v=1.1.4">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=1.1.4">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=1.1.4">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=1.1.4">
-  <link rel="stylesheet" href="src/styles/material.css?v=1.1.4">
-  <link rel="stylesheet" href="src/styles/office.css?v=1.1.4">
+  <link rel="stylesheet" href="src/styles/base.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/glass.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/creator.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/runner.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/material.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/office.css?v=1.1.5">
 </head>
 <body>
 
@@ -95,90 +95,115 @@
         <button id="btn-nav-library" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-library"/></svg>Thư viện</button>
         <button id="btn-open-mistake-vault"><svg class="glyph" aria-hidden="true"><use href="#i-notebook"/></svg>Câu sai <span id="mistake-vault-count"></span></button>
         <button id="btn-open-analytics"><svg class="glyph" aria-hidden="true"><use href="#i-stats"/></svg>Thống kê</button>
-      </nav>
-      <div class="top-actions">
-        <button class="icon-control" id="btn-palette-toggle" type="button" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="appearance-panel" title="Cài đặt">
+        <button id="btn-palette-toggle" type="button" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="appearance-panel" title="Cài đặt">
           <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10.4 2h3.2l.5 2.4 1.8.8L18 3.8 20.2 6l-1.4 2.1.8 1.8 2.4.5v3.2l-2.4.5-.8 1.8 1.4 2.1-2.2 2.2-2.1-1.4-1.8.8-.5 2.4h-3.2l-.5-2.4-1.8-.8L6 20.2 3.8 18l1.4-2.1-.8-1.8-2.4-.5v-3.2l2.4-.5.8-1.8L3.8 6 6 3.8l2.1 1.4 1.8-.8Z"/>
             <circle cx="12" cy="12" r="3"/>
-          </svg>
+          </svg><span>Cài đặt</span>
         </button>
-      </div>
+      </nav>
+      <div class="top-actions"></div>
     </div>
   </header>
 
   <dialog id="appearance-panel" aria-labelledby="appearance-title">
-    <div class="appearance-heading">
-      <h2 id="appearance-title">Cài đặt</h2>
-      <button class="icon-control" id="appearance-close" aria-label="Đóng" type="button">
-        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-    <div class="appearance-row language-row" role="group" aria-labelledby="language-label">
-      <span id="language-label">Ngôn ngữ</span>
-      <button class="btn btn-secondary" id="language-switch" type="button" lang="en">English</button>
-    </div>
-    <p id="language-warning" role="alert" hidden></p>
-    <div class="settings-tools">
-        <button type="button" class="btn btn-secondary" id="sync-avatar" aria-label="Tài khoản · Đăng nhập Google" title="Tài khoản · Đăng nhập Google" aria-haspopup="dialog" aria-controls="sync-panel">
-          <span id="sync-avatar-icon" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20v-1.4c0-3.1 3.1-5 7.2-5s7.2 1.9 7.2 5V20"/></svg></span><span>Tài khoản</span>
+    <div class="settings-scroll">
+      <div class="appearance-heading">
+        <h2 id="appearance-title">Cài đặt</h2>
+        <button class="icon-control" id="appearance-close" autofocus aria-label="Đóng" type="button">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
-        <button type="button" id="help-open" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="help-chat" aria-label="Trợ lý AI · Đăng nhập để sử dụng" title="Trợ lý AI · Đăng nhập để sử dụng">
-          <svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg><span>Trợ lý AI</span>
-        </button>
-        <button type="button" class="btn btn-secondary" id="guide-open" aria-controls="guide-panel" aria-haspopup="dialog"><svg class="glyph" aria-hidden="true"><use href="#i-book"/></svg>Hướng dẫn</button>
-        <button class="btn btn-secondary" id="btn-fullscreen" type="button" hidden aria-label="Toàn màn hình" title="Toàn màn hình"></button>
-    </div>
-    <button type="button" class="btn btn-secondary" id="btn-sound-toggle" title="Bật / tắt âm thanh (S)" aria-label="Âm thanh">
-      <span id="sound-toggle-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true"><use href="#i-sound"/></svg></span>
-      <span>Âm thanh</span><span id="sound-toggle-value"></span>
-    </button>
-    <div class="palette-modes" role="group" aria-label="Chế độ sáng tối">
-      <button type="button" data-mode-theme="system">
-        <svg class="glyph" aria-hidden="true"><use href="#i-device"/></svg>Hệ thống
-      </button>
-      <button type="button" data-mode-theme="light">
-        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sáng
-      </button>
-      <button type="button" data-mode-theme="dark">
-        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>Tối
-      </button>
-    </div>
-    <div class="palette-modes" role="group" aria-label="Bảng màu">
-      <button type="button" data-mode-palette="color"><span aria-hidden="true"></span>Có màu</button>
-      <button type="button" data-mode-palette="mono"><span aria-hidden="true"></span>Đen trắng</button>
-    </div>
-    <div id="color-settings">
-      <div class="appearance-row">
-        <label for="accent-picker">Màu chủ đạo</label>
-        <div class="accent-code">
-          <input type="color" id="accent-picker" title="Chọn màu tùy ý">
-          <input type="text" id="accent-code" maxlength="7" aria-label="Mã màu HEX" spellcheck="false" autocomplete="off">
+      </div>
+      <section class="settings-group" aria-label="Tài khoản và trợ lý">
+        <div class="appearance-row">
+          <div>Đồng bộ đề<small>Chọn đề để dùng trên các thiết bị khác.</small></div>
+          <button type="button" class="btn btn-secondary" id="sync-avatar" aria-label="Tài khoản · Đăng nhập Google" title="Tài khoản · Đăng nhập Google" aria-haspopup="dialog" aria-controls="sync-panel">
+            <span id="sync-avatar-icon" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20v-1.4c0-3.1 3.1-5 7.2-5s7.2 1.9 7.2 5V20"/></svg></span><span>Tài khoản</span>
+          </button>
         </div>
+        <div class="appearance-row">
+          <div>Hỗ trợ học tập<small>Đặt câu hỏi hoặc gửi tệp cho trợ lý.</small></div>
+          <button type="button" id="help-open" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="help-chat" aria-label="Trợ lý AI · Đăng nhập để sử dụng" title="Trợ lý AI · Đăng nhập để sử dụng">
+            <svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg><span>Trợ lý AI</span>
+          </button>
+        </div>
+      </section>
+      <section class="settings-group" aria-label="Ngôn ngữ và giao diện">
+        <div class="appearance-row language-row" role="group" aria-labelledby="language-label">
+          <div><span id="language-label">Ngôn ngữ</span></div>
+          <button class="btn btn-secondary" id="language-switch" type="button" lang="en">English</button>
+        </div>
+        <p id="language-warning" role="alert" hidden></p>
+        <div class="appearance-row mode-row">
+          <div>Giao diện<small>Chọn sáng, tối hoặc theo thiết bị.</small></div>
+          <div class="palette-modes" role="group" aria-label="Chế độ sáng tối">
+            <button type="button" data-mode-theme="system">
+              <svg class="glyph" aria-hidden="true"><use href="#i-device"/></svg>Hệ thống
+            </button>
+            <button type="button" data-mode-theme="light">
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sáng
+            </button>
+            <button type="button" data-mode-theme="dark">
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>Tối
+            </button>
+          </div>
+        </div>
+        <div class="appearance-row fullscreen-row">
+          <div>Không gian làm bài<small>Ẩn hoặc hiện thanh công cụ của trình duyệt.</small></div>
+          <button class="btn btn-secondary" id="btn-fullscreen" type="button" hidden aria-label="Toàn màn hình" title="Toàn màn hình"></button>
+        </div>
+        <div class="appearance-row">
+          <div>Âm thanh<small>Bật hoặc tắt hiệu ứng âm thanh.</small></div>
+          <button type="button" class="btn btn-secondary" id="btn-sound-toggle" title="Bật / tắt âm thanh (S)" aria-label="Âm thanh">
+            <span id="sound-toggle-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true"><use href="#i-sound"/></svg></span>
+            <span id="sound-toggle-value"></span>
+          </button>
+        </div>
+      </section>
+      <section class="settings-group" aria-label="Màu sắc và hiệu ứng">
+        <div class="appearance-row mode-row">
+          <div>Bảng màu</div>
+          <div class="palette-modes" role="group" aria-label="Bảng màu">
+            <button type="button" data-mode-palette="color"><span aria-hidden="true"></span>Có màu</button>
+            <button type="button" data-mode-palette="mono"><span aria-hidden="true"></span>Đen trắng</button>
+          </div>
+        </div>
+        <div id="color-settings">
+          <div class="appearance-row">
+            <label for="accent-picker">Màu chủ đạo</label>
+            <div class="accent-code">
+              <input type="color" id="accent-picker" title="Chọn màu tùy ý">
+              <input type="text" id="accent-code" maxlength="7" aria-label="Mã màu HEX" spellcheck="false" autocomplete="off">
+            </div>
+          </div>
+          <div class="appearance-row mode-row">
+            <div>Màu có sẵn</div>
+            <div id="accent-swatches" role="group" aria-label="Màu có sẵn"></div>
+          </div>
+        </div>
+        <div class="appearance-row appearance-range">
+          <div><label for="accent-intensity">Độ đậm màu</label></div>
+          <div class="range-value"><input id="accent-intensity" type="range" min="0" max="100"><output for="accent-intensity"></output></div>
+        </div>
+        <div class="appearance-row appearance-range">
+          <div><label for="glass-transparency">Độ trong suốt</label></div>
+          <div class="range-value"><input id="glass-transparency" type="range" min="0" max="100"><output for="glass-transparency"></output></div>
+        </div>
+        <label class="appearance-row preference">Giảm độ trong suốt<input type="checkbox" role="switch" id="solid-controls"></label>
+        <label class="appearance-row preference">Giảm chuyển động<input type="checkbox" role="switch" id="reduce-motion"></label>
+      </section>
+      <section class="settings-group" aria-label="Trợ giúp">
+        <div class="appearance-row">
+          <div>Trợ giúp<small>Cách tạo đề, làm bài và ôn tập.</small></div>
+          <button type="button" class="btn btn-secondary" id="guide-open" aria-controls="guide-panel" aria-haspopup="dialog"><svg class="glyph" aria-hidden="true"><use href="#i-book"/></svg>Hướng dẫn</button>
+        </div>
+      </section>
+      <div class="appearance-footer">
+        <button type="button" class="btn btn-secondary" id="appearance-reset">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.5 7"/></svg>Đặt lại
+        </button>
+        <button type="button" class="btn btn-primary" id="appearance-done">Xong</button>
       </div>
-      <div id="accent-swatches" role="group" aria-label="Màu có sẵn"></div>
-    </div>
-    <div class="appearance-range">
-      <div class="appearance-row">
-        <label for="accent-intensity">Độ đậm màu</label>
-        <output for="accent-intensity"></output>
-      </div>
-      <input id="accent-intensity" type="range" min="0" max="100">
-    </div>
-    <div class="appearance-range">
-      <div class="appearance-row">
-        <label for="glass-transparency">Độ trong suốt</label>
-        <output for="glass-transparency"></output>
-      </div>
-      <input id="glass-transparency" type="range" min="0" max="100">
-    </div>
-    <label class="preference">Giảm độ trong suốt<input type="checkbox" role="switch" id="solid-controls"></label>
-    <label class="preference">Giảm chuyển động<input type="checkbox" role="switch" id="reduce-motion"></label>
-    <div class="appearance-footer">
-      <button type="button" class="btn btn-secondary" id="appearance-reset">
-        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.5 7"/></svg>Đặt lại
-      </button>
-      <button type="button" class="btn btn-primary" id="appearance-done">Xong</button>
     </div>
   </dialog>
 
@@ -2242,38 +2267,38 @@ B. [Đáp án đúng]
     </div>
   </dialog>
   <!-- scripts:start -->
-  <script src="src/locale.js?v=1.1.4"></script>
-  <script src="src/core.js?v=1.1.4"></script>
-  <script src="src/sync-schema.js?v=1.1.4"></script>
-  <script src="src/catalog.js?v=1.1.4"></script>
-  <script src="src/access.js?v=1.1.4"></script>
-  <script src="src/cloud.js?v=1.1.4"></script>
-  <script src="src/storage.js?v=1.1.4"></script>
-  <script src="src/parser.js?v=1.1.4"></script>
-  <script src="src/creator.js?v=1.1.4"></script>
-  <script src="src/ai.js?v=1.1.4"></script>
-  <script src="src/import.js?v=1.1.4"></script>
-  <script src="src/runner.js?v=1.1.4"></script>
-  <script src="src/recovery.js?v=1.1.4"></script>
-  <script src="src/results.js?v=1.1.4"></script>
-  <script src="src/export.js?v=1.1.4"></script>
-  <script src="src/platform.js?v=1.1.4"></script>
-  <script src="src/optics.js?v=1.1.4"></script>
-  <script src="src/motion.js?v=1.1.4"></script>
-  <script src="src/app.js?v=1.1.4"></script>
-  <script src="src/review.js?v=1.1.4"></script>
-  <script src="src/generator.js?v=1.1.4"></script>
-  <script src="src/interactions.js?v=1.1.4"></script>
-  <script src="src/share.js?v=1.1.4"></script>
-  <script src="src/guide.js?v=1.1.4"></script>
-  <script src="src/chat-files.js?v=1.1.4"></script>
-  <script src="src/chat-history.js?v=1.1.4"></script>
-  <script src="src/chat-intents.js?v=1.1.4"></script>
-  <script src="src/chat-language.js?v=1.1.4"></script>
-  <script src="src/chat-actions.js?v=1.1.4"></script>
-  <script src="src/chat-controls.js?v=1.1.4"></script>
-  <script src="src/chat.js?v=1.1.4"></script>
-  <script src="src/office.js?v=1.1.4"></script>
+  <script src="src/locale.js?v=1.1.5"></script>
+  <script src="src/core.js?v=1.1.5"></script>
+  <script src="src/sync-schema.js?v=1.1.5"></script>
+  <script src="src/catalog.js?v=1.1.5"></script>
+  <script src="src/access.js?v=1.1.5"></script>
+  <script src="src/cloud.js?v=1.1.5"></script>
+  <script src="src/storage.js?v=1.1.5"></script>
+  <script src="src/parser.js?v=1.1.5"></script>
+  <script src="src/creator.js?v=1.1.5"></script>
+  <script src="src/ai.js?v=1.1.5"></script>
+  <script src="src/import.js?v=1.1.5"></script>
+  <script src="src/runner.js?v=1.1.5"></script>
+  <script src="src/recovery.js?v=1.1.5"></script>
+  <script src="src/results.js?v=1.1.5"></script>
+  <script src="src/export.js?v=1.1.5"></script>
+  <script src="src/platform.js?v=1.1.5"></script>
+  <script src="src/optics.js?v=1.1.5"></script>
+  <script src="src/motion.js?v=1.1.5"></script>
+  <script src="src/app.js?v=1.1.5"></script>
+  <script src="src/review.js?v=1.1.5"></script>
+  <script src="src/generator.js?v=1.1.5"></script>
+  <script src="src/interactions.js?v=1.1.5"></script>
+  <script src="src/share.js?v=1.1.5"></script>
+  <script src="src/guide.js?v=1.1.5"></script>
+  <script src="src/chat-files.js?v=1.1.5"></script>
+  <script src="src/chat-history.js?v=1.1.5"></script>
+  <script src="src/chat-intents.js?v=1.1.5"></script>
+  <script src="src/chat-language.js?v=1.1.5"></script>
+  <script src="src/chat-actions.js?v=1.1.5"></script>
+  <script src="src/chat-controls.js?v=1.1.5"></script>
+  <script src="src/chat.js?v=1.1.5"></script>
+  <script src="src/office.js?v=1.1.5"></script>
   <!-- scripts:end -->
 </body>
 </html>
