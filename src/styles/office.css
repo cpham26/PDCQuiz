@@ -68,7 +68,6 @@
 #office-breakdown>div {padding:6px 0;border-bottom:1px solid var(--border-subtle)}
 /* The same entry stays in reach when the main navigation is hidden. */
 #help-open,.chat-mark,[data-assistant] {color:var(--primary)}
-#help-open {border-radius:999px;padding:0 14px;gap:7px;white-space:nowrap}
 #help-open:hover,[data-assistant]:hover {background:var(--primary-light)}
 #help-open .glyph,[data-assistant] .glyph {width:20px;height:20px}
 body:not(.focus-mode) #help-focus {display:none}
@@ -125,19 +124,6 @@ body:has(.modal-backdrop.open) #help-resume {visibility:hidden}
 .help-welcome span {font-size:.94rem;color:var(--text-main)}
 #help-context {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;color:var(--text-muted);font-size:.82rem}
 #help-context .btn {min-height:40px;color:var(--primary)}
-@media(max-width:1150px) {
-  #help-open {width:var(--btn-h);padding:0;flex:none}
-  #help-open span {display:none}
-}
-@media(max-width:440px) {
-  .wordmark {font-size:.97rem;gap:4px;line-height:1.04}
-  .wordmark>span {text-align:left}
-  .wordmark span span {display:block}
-}
-@media(max-width:368px) {
-  .topbar {width:calc(100% - 14px)}
-  .topbar:has(#btn-fullscreen:not([hidden])) .wordmark>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-}
 .help-copy {color:var(--text-muted);background:none;font-size:.8rem;border:0;padding:8px 12px;cursor:pointer}
 .help-copy:hover,#help-files summary:hover {color:var(--primary);text-decoration:underline}
 #help-examples {gap:6px;justify-content:center}

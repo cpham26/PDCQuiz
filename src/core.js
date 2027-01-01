@@ -102,6 +102,8 @@ function isSoundEnabled() {
 function updateSoundUI() {
   const enabled = isSoundEnabled();
   const iconHeader = document.getElementById("sound-toggle-icon");
+  const value = document.getElementById("sound-toggle-value");
+  if (value) value.textContent = enabled ? quizText("Bật") : quizText("Tắt");
   if (iconHeader) iconHeader.innerHTML = glyph(enabled ? "sound" : "muted");
   document.getElementById("btn-sound-toggle")?.setAttribute("aria-pressed", String(enabled));
 }
@@ -301,6 +303,7 @@ function initFullscreen() {
     button.title = active ? quizText("Thoát toàn màn hình") : quizText("Toàn màn hình");
     button.setAttribute("aria-label", button.title);
     button.innerHTML = glyph(active ? "restore" : "expand");
+    button.append(button.title);
   };
   button.hidden = false;
   sync();

@@ -2,7 +2,7 @@
 
 ## Đồng bộ đề giữa các thiết bị
 
-Chọn **biểu tượng tài khoản** trên thanh trên cùng để đăng nhập Google. Khi đã đăng nhập, chọn ảnh hoặc chữ cái tại cùng vị trí để đồng bộ và đăng xuất. Bạn vẫn có thể mở tài khoản qua menu **…** của Thư viện.
+Mở **Cài đặt → Tài khoản** để đăng nhập Google. Khi đã đăng nhập, chọn ảnh hoặc chữ cái tại cùng vị trí để đồng bộ và đăng xuất. Bạn vẫn có thể mở tài khoản qua menu **…** của Thư viện.
 
 Trình duyệt giữ đăng nhập khi tải lại trang hoặc mở lại trình duyệt. Việc mở ứng dụng không tự gửi đề. Trên máy dùng chung, hãy **Đăng xuất** khi có mạng và kiểm tra biểu tượng đã trở về hình người. Đóng tab không đăng xuất. Xóa cookie, sử dụng cửa sổ riêng tư, hết hạn hoặc thu hồi phiên có thể khiến bạn phải đăng nhập lại. Phiên cũ của bản 4.10.0 sẽ hết hạn như trước, bạn cần đăng nhập lại một lần để dùng phiên dài hạn.
 
@@ -50,7 +50,7 @@ Hạn mức dịch vụ dùng chung cho toàn dự án. Tài khoản mới cũng
 - **Thư viện đề thi** hiển thị đề của bạn trước, tiếp theo là đề công khai của mọi người. Đề trên máy và thư viện tài khoản vẫn tách riêng. Nếu bạn đã mở thư viện tài khoản, đề bạn công khai chỉ xuất hiện một lần. Đề khác cùng tên vẫn được giữ.
 - Chọn thẻ **Công khai** của người khác hoặc bấm **Xem đề** để xem câu hỏi, ảnh, đáp án, làm bài hoặc sao chép liên kết. Khách không cần đăng nhập. Những thẻ này chỉ xuất hiện khi có mạng, không tham gia sao lưu, đồng bộ hay thống kê cá nhân.
 - Số cạnh tiêu đề đếm các thẻ đã tải phù hợp với bộ lọc. Cuộn xuống cuối để nhận thêm đề hoặc bấm **Xem thêm**. Tìm kiếm và lọc môn tự kiểm tra thêm một số trang. Bấm **Tìm tiếp** nếu vẫn còn trang chưa kiểm tra. Khi mất mạng, bạn vẫn có thể học với đề trên máy.
-- Ảnh tròn hoặc chữ viết tắt trên thanh trên cùng mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
+- Trong **Cài đặt**, ảnh tròn hoặc chữ viết tắt mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
 - Khi gửi lại đề giống hệt, chọn **Công khai** và xác nhận để đăng đề. Lựa chọn mặc định giữ các liên kết đang có. Để thu hồi hoặc sao chép liên kết, mở **… → Quyền riêng tư và liên kết** trên thẻ đề trong thư viện tài khoản.
 - Đề công khai có thể được bất kỳ ai đọc và sao chép, gồm cả ảnh và đáp án. Chuyển lại thành riêng tư hoặc xóa để ngăn lượt mở mới. Đăng lại tạo liên kết khác. Các bản sao đã tải và liên kết nhúng từ thư viện trên máy không thể thu hồi.
 

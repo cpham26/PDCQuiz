@@ -56,7 +56,7 @@
 .preference input:checked::before { background: var(--on-primary); transform: translateX(18px); }
 .appearance-range:has(:disabled) { color: var(--text-muted); opacity: .7; }
 .palette-modes button { white-space: nowrap; }
-#appearance-panel .appearance-footer { margin-top: var(--s2); padding-top: var(--s4); }
+#appearance-panel .appearance-footer { margin-top: var(--s2); padding-top: var(--s3); }
 @media (max-width: 380px) {
   .palette-modes button { font-size: .8rem; gap: 4px; }
   .palette-modes button .glyph { display: none; }

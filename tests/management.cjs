@@ -224,6 +224,7 @@ async function check() {
     await page.waitForSelector("#office",{state:"hidden"});
     await page.setViewportSize({width:320,height:690});
     await page.evaluate(()=>document.documentElement.dataset.theme="dark");
+    await page.click("#btn-palette-toggle");
     await page.click("#sync-avatar");
     await page.click("#office-account");
     await page.waitForSelector("#office-home");
@@ -247,6 +248,7 @@ async function check() {
     await guest.waitForSelector("#sync-panel");
     assert(await guest.isHidden("#help-chat"));
     await guest.click("#sync-close");
+    await guest.click("#btn-palette-toggle");
     await guest.click("#guide-open");
     await guest.fill("#guide-search","tải đề");
     assert((await guest.textContent("#guide-topics")).includes("tệp Word"));
@@ -257,6 +259,7 @@ async function check() {
     assert(await mobile.isHidden("#office-open"));
     assert(await mobile.isHidden("#office"));
     assert.equal(await mobile.textContent("#office-notice"),"Hôm nay ôn tập.");
+    await mobile.click("#btn-palette-toggle");
     await mobile.click("#help-open");
     assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.querySelector("#help-chat").scrollWidth<=innerWidth));
     await mobile.setInputFiles("#help-input",{name:"on-tap.txt",mimeType:"text/plain",buffer:Buffer.from("Câu 1. Hai cộng hai? A. 4 B. 5")});
@@ -350,6 +353,7 @@ async function check() {
     assert.equal(JSON.parse(events.at(-1).input[0].content[0].text).batch.index,1);
     const large=await open(member,390,844);
     await large.waitForFunction(()=>!!QuizCloud.shared);
+    await large.click("#btn-palette-toggle");
     await large.click("#help-open");
     const original="Câu 1 nha "+"x".repeat(192000)+" xem phần cuối.";
     const startOfBatch=events.length;
@@ -391,6 +395,7 @@ async function check() {
     await large.close();
     const live=await open(other,1100,800);
     await live.waitForFunction(()=>!!QuizCloud.shared);
+    await live.click("#btn-palette-toggle");
     await live.click("#help-open");
     const baseline=events.length;
     await live.fill("#help-question","sample-slow");

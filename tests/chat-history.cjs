@@ -15,6 +15,7 @@ async function checkHistory({login,open,post,events,records,blob,admin}) {
   for(const action of ["chatList","chatRead","chatDelete","aiRun"]) assert.equal((await post({action})).status,401);
   const page=await open(first,390,844);
   await page.waitForFunction(()=>!!QuizCloud.shared);
+  await page.click("#btn-palette-toggle");
   await page.click("#help-open");
   const question="Dịch giúp <b>đoạn văn</b> này";
   await page.setInputFiles("#help-input",{name:"private.md",mimeType:"text/markdown",buffer:Buffer.from("ONLY_IN_ATTACHMENT")});
@@ -52,6 +53,7 @@ async function checkHistory({login,open,post,events,records,blob,admin}) {
   assert.deepEqual(JSON.parse(events.at(-1).input[0].content[0].text).previous,[]);
   await page.reload();
   await page.waitForFunction(()=>!!QuizCloud.shared);
+  await page.click("#btn-palette-toggle");
   await page.click("#help-open");
   await page.click("#help-history");
   await page.waitForSelector(".thread-open");

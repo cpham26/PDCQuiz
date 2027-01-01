@@ -279,7 +279,10 @@ async function run() {
           await tab.setViewportSize({width,height:810});
           for(const colorScheme of ["light","dark"]) {
             await tab.emulateMedia({colorScheme,reducedMotion:"reduce"});
+            await tab.click("#btn-palette-toggle");
             const box=await tab.locator(avatar).boundingBox();
+            await tab.click("#appearance-close");
+            await tab.waitForSelector("#appearance-panel",{state:"hidden"});
             assert.ok(box && box.width>=32 && box.x+box.width<=width);
             assert.ok(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
             boxes.push(box);
@@ -288,8 +291,9 @@ async function run() {
         return boxes;
       };
       const initial=await layouts(page);
-      await page.waitForSelector("#sync-avatar svg");
+      await page.waitForSelector("#sync-avatar svg",{state:"attached"});
       await persistent.setOffline(true);
+      await page.click("#btn-palette-toggle");
       await page.click(avatar);
       await page.waitForSelector("#sync-retry");
       assert.match(await page.innerText("#sync-message"),/ngoại tuyến/);
@@ -298,18 +302,19 @@ async function run() {
       await page.click("#Alice");
       await page.waitForSelector("#sync-actions:not([hidden])");
       await page.click("#sync-close");
-      assert.equal(await page.innerText(avatar),"A");
+      assert.equal(await page.textContent("#sync-avatar-icon"),"A");
       assert.deepEqual(await layouts(page),initial);
       const cookie=(await persistent.cookies()).find(c=>c.name==="__Host-pdc-session");
       assert.ok(cookie?.secure && cookie.httpOnly && cookie.sameSite==="Strict" && cookie.expires>realNow()/1000+360*86400);
       const reopened=await restart();
-      await reopened.waitForSelector("#sync-avatar[data-signed-in]");
+      await reopened.waitForSelector("#sync-avatar[data-signed-in]",{state:"attached"});
       assert.equal(googleLoads,1);
       assert.equal(await reopened.evaluate(()=>QuizCloud.active),false);
-      assert.equal(await reopened.innerText(avatar),"A");
+      assert.equal(await reopened.textContent("#sync-avatar-icon"),"A");
       await reopened.click("#btn-open-create");
       await reopened.waitForSelector("#view-creator.active");
       await reopened.evaluate(()=>document.querySelector("#input-quiz-title").value="Bản soạn chưa lưu");
+      await reopened.click("#btn-palette-toggle");
       await reopened.click(avatar);
       await reopened.waitForSelector("#sync-logout");
       for (const id of ["choose","pull","local"]) {
@@ -317,6 +322,7 @@ async function run() {
       }
       await reopened.click("#sync-close");
       await persistent.setOffline(true);
+      await reopened.click("#btn-palette-toggle");
       await reopened.click(avatar);
       await reopened.waitForSelector("#sync-retry");
       await persistent.setOffline(false);
@@ -325,7 +331,8 @@ async function run() {
       assert.equal(await reopened.evaluate(()=>QuizCloud.active),false);
       await reopened.click("#sync-close");
       await reopened.reload();
-      await reopened.waitForSelector("#sync-avatar[data-signed-in]");
+      await reopened.waitForSelector("#sync-avatar[data-signed-in]",{state:"attached"});
+      await reopened.click("#btn-palette-toggle");
       await reopened.click(avatar);
       await reopened.click("#sync-pull");
       await reopened.waitForSelector("html[data-cloud]",{state:"attached"});
@@ -338,17 +345,19 @@ async function run() {
       await persistent.setOffline(false);
       await reopened.waitForSelector("#sync-verify",{state:"hidden"});
       assert.equal(await reopened.inputValue("#input-quiz-title"),"Bản soạn tài khoản");
+      await reopened.click("#btn-palette-toggle");
       await reopened.click(avatar);
       await reopened.waitForSelector("#sync-logout");
       assert.ok(await reopened.locator("#sync-local").evaluate(el=>el.inert&&el.hidden));
       await reopened.click("#sync-close");
       const second=await persistent.newPage();
       await second.goto(origin);
-      await second.waitForSelector("#sync-avatar[data-signed-in]");
+      await second.waitForSelector("#sync-avatar[data-signed-in]",{state:"attached"});
+      await second.click("#btn-palette-toggle");
       await second.click(avatar);
       await Promise.all([reopened.waitForEvent("load"),second.waitForEvent("load"),second.click("#sync-logout")]);
       for (const tab of [reopened,second]) {
-        await tab.waitForSelector("#sync-avatar svg");
+        await tab.waitForSelector("#sync-avatar svg",{state:"attached"});
         await tab.waitForFunction(()=>!document.querySelector("#sync-open").hidden);
         assert.equal(await tab.evaluate(()=>QuizCloud.active),false);
         assert.ok(await tab.evaluate(()=>![localStorage,sessionStorage].some(s=>JSON.stringify(s).includes("Alice"))));
@@ -385,7 +394,7 @@ async function run() {
     const prior=Array.from(records.keys()).filter(k=>k.endsWith("/library")).length;
     await enter(desktop,"Alice");
     assert.equal(Array.from(records.keys()).filter(k=>k.endsWith("/library")).length,prior);
-    await desktop.waitForSelector("#sync-avatar img");
+    await desktop.waitForSelector("#sync-avatar img",{state:"attached"});
     assert.ok(!(await desktop.innerText(".topbar")).includes("@"));
     await desktop.click("#sync-choose summary");
     await desktop.check("#sync-list input");
@@ -447,6 +456,7 @@ async function run() {
     }));
     await phone.setViewportSize({width:320,height:760});
     assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await phone.click("#btn-palette-toggle");
     await phone.click("#sync-avatar");
     await Promise.all([phone.waitForEvent("load"),phone.click("#sync-logout")]);
     await phone.waitForFunction(()=>!document.querySelector("#sync-open").hidden);
@@ -494,7 +504,7 @@ async function run() {
       assert.equal(await page.innerText('.quiz-card[data-id="same"] .quiz-facts strong'),visible?"Công khai":"Riêng tư");
       return page.evaluate(()=>QuizCloud.link("same"));
     };
-    assert.equal(await phone.locator("#sync-avatar").innerText(),"B");
+    assert.equal(await phone.locator("#sync-avatar-icon").textContent(),"B");
     await phone.click("#sync-close");
     assert.ok(await phone.evaluate(async quiz=>{
       const saved=await saveQuizzes([{...quiz,title:"Bob secret",public:true}]);
@@ -615,6 +625,7 @@ async function run() {
     assert.deepEqual(await mix.locator(".quiz-facts strong").allTextContents(),["Công khai","Riêng tư"]);
     assert.equal((await catalog()).length,1);
     assert.equal((await readPublic(listed[0].key)).status,404);
+    await mix.click("#btn-palette-toggle");
     await mix.click("#sync-avatar");
     await Promise.all([mix.waitForEvent("load"),mix.click("#sync-local")]);
     await mix.waitForSelector(".quiz-card[data-public-key]");

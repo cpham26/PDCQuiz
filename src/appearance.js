@@ -302,6 +302,10 @@ const Appearance = (() => {
     code.addEventListener("keydown", event => {
       if (event.key === "Enter") code.blur();
     });
+    // Close before the next modal opens so the browser returns focus to Settings.
+    panel.addEventListener("click", event => {
+      if (panel.open && event.target.closest("#sync-avatar, #help-open, #guide-open")) panel.close();
+    }, true);
     open.addEventListener("click", () => {
       syncControls();
       if (!panel.open) {

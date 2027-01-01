@@ -518,6 +518,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Update initial sound icons
   updateSoundUI();
+  document.addEventListener("quiz-language", updateSoundUI);
 
   document.getElementById("btn-finish-quiz").addEventListener("click", handleFinishQuizRequest);
   document.getElementById("btn-cancel-submit").addEventListener("click", () => {

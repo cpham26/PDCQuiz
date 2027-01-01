@@ -21,7 +21,9 @@ async function checkFloatingBar(page) {
       check(Math.abs((nav.left + nav.right - bar.left - bar.right) / 2) < 1, "Uncentered rail");
       check(width <= 960 ? nav.top >= tools.bottom : nav.left > name.right && nav.right < tools.left, "Overlapping navigation");
       check(Math.abs(lens.left - selected.left) < 1 && Math.abs(lens.top - selected.top) < 1, "Lens detached");
-      check(rect("#sync-avatar").width >= (width <= 560 ? 44 : 38), "Small account button");
+      check(one(".top-actions").childElementCount === 1 && one(".top-actions > #btn-palette-toggle"), "Expected only Settings on the right");
+      check(rect("#btn-palette-toggle").width >= (width <= 560 ? 44 : 38), "Small Settings button");
+      check(one(".welcome-actions > #btn-open-create") && rect("#btn-open-create").width > 0, "Missing Create quiz");
       check(one(".quiz-art").naturalWidth > 0, "Missing offline illustration");
       check(one(".app-container").scrollWidth <= one(".app-container").clientWidth + 1, "Content extends past page");
       for (const group of [".top-actions", ".site-nav", ".welcome-actions", ".quiz-card .study-actions"]) {

@@ -4,7 +4,8 @@ function createQuizAccess(call, explain) {
   const panel = byId("access-panel");
   const browse = byId("browse-panel");
   const url = key => location.origin + "/#p=" + key;
-  const guestIcon = byId("sync-avatar").querySelector("svg");
+  const icon = byId("sync-avatar-icon");
+  const guestIcon = icon.querySelector("svg");
   let avatarRequest, request = 0;
   const catalog = createPublicCatalog(call,show);
 
@@ -18,13 +19,13 @@ function createQuizAccess(call, explain) {
     avatarRequest = null;
     avatarLabel(account);
     button.toggleAttribute("data-signed-in",!!account);
-    if (!account) { button.replaceChildren(guestIcon); return; }
-    button.textContent = account.initials || (account.account || "P").slice(0,1).toUpperCase();
+    if (!account) { icon.replaceChildren(guestIcon); return; }
+    icon.textContent = account.initials || (account.account || "P").slice(0,1).toUpperCase();
     if (!account?.picture || !/^https:\/\/lh3\.googleusercontent\.com\/[A-Za-z0-9_.=/-]+$/.test(account.picture)) return;
     const img = avatarRequest = new Image();
     img.alt = "";
     img.referrerPolicy = "no-referrer";
-    img.onload = () => { if (avatarRequest === img) button.replaceChildren(img); };
+    img.onload = () => { if (avatarRequest === img) icon.replaceChildren(img); };
     img.src = account.picture;
   }
   async function copy(key) {

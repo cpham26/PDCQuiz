@@ -4,7 +4,7 @@
 
 1. Giải nén toàn bộ ZIP. Mở `index.html` để sử dụng trực tiếp. Giữ nguyên các thư mục đi kèm. Nếu mở trực tiếp, hãy sao lưu đề trước khi chuyển tệp sang đường dẫn khác.
 2. Để cài như ứng dụng, truy cập bản do bạn tin cậy qua HTTPS hoặc máy chủ cục bộ tại `localhost`. Mở trang một lần khi có mạng, chờ tải xong rồi dùng mục **Cài đặt PDC Quiz** nếu trình duyệt hỗ trợ.
-3. Chọn nút **+** (Tạo đề) ở góc trên bên phải để gõ hoặc dán câu hỏi, hoặc **Tải đề lên** để đọc Word và PDF. Đánh dấu phương án đúng bằng dấu sao, chẳng hạn `*A.`. Kiểm tra từng mục **Cần kiểm tra** trước khi lưu.
+3. Chọn **Tạo đề** trong Thư viện để gõ hoặc dán câu hỏi, hoặc **Tải đề lên** để đọc Word và PDF. Đánh dấu phương án đúng bằng dấu sao, chẳng hạn `*A.`. Kiểm tra từng mục **Cần kiểm tra** trước khi lưu.
 4. Chọn **Ôn tập**, **Thi thử**, **Flashcard** hoặc **Sinh tồn** trên thẻ đề. Nhấn `?` để xem phím tắt.
 5. Chọn **… → Sao lưu thư viện** để giữ đề và hình ảnh trong JSON. Để nhập lại, chọn **… → Khôi phục từ JSON**.
 
@@ -18,7 +18,7 @@ Với **đề tài khoản hoặc đề công khai**, Quiz chỉ yêu cầu trì
 
 ## Trợ lý PDC Quiz
 
-Chọn **Trợ lý AI** trên thanh trên cùng, hoặc biểu tượng ngôi sao trên màn hình nhỏ. Nếu chưa đăng nhập, nút sẽ mở phần tài khoản. Sau khi đăng nhập, bạn có thể dùng trợ lý khi quản trị viên bật AI và trò chuyện. Mục **Hướng dẫn** dưới Thư viện vẫn dùng được khi chưa đăng nhập hoặc ngoại tuyến.
+Mở **Cài đặt → Trợ lý AI**. Nếu chưa đăng nhập, nút sẽ mở phần tài khoản. Sau khi đăng nhập, bạn có thể dùng trợ lý khi quản trị viên bật AI và trò chuyện. Mục **Hướng dẫn** dưới Thư viện vẫn dùng được khi chưa đăng nhập hoặc ngoại tuyến.
 
 Bạn có thể hỏi kiến thức, dịch, so sánh tài liệu, soạn câu hỏi, viết văn bản hoặc lập kế hoạch ôn tập. Chọn một gợi ý để điền vào ô nhập rồi sửa trước khi gửi. Khi làm bài, bấm **Đính kèm câu đang xem** để đưa phần chữ của câu hỏi và các phương án vào khung chat. Lời giải, đáp án đúng và lựa chọn của bạn không tự gửi kèm. Đồng hồ làm bài vẫn chạy. Bạn chủ động chọn nội dung gửi cho trợ lý. Hãy kiểm tra kết quả trước khi sử dụng.
 
@@ -77,7 +77,7 @@ Trợ lý, tạo đề, rà soát, đọc ảnh và giải thích câu sai đề
 
 Gõ tên đề hoặc môn học, có dấu hoặc không dấu. Dùng hai nút cạnh bộ lọc để đổi giữa **Dạng lưới** và **Danh sách**. Muốn làm lại các câu trả lời sai, chọn **Câu sai**. Để xem điểm và lịch sử, chọn **Thống kê**.
 
-Bấm biểu tượng bánh răng để mở **Cài đặt**. Trong **Ngôn ngữ**, chọn **English** để chuyển sang tiếng Anh. Chọn **Settings → Language → Tiếng Việt** để đổi lại. Trình duyệt ghi nhớ lựa chọn ngay cả khi chưa đăng nhập và khi dùng ngoại tuyến.
+Bấm bánh răng để mở **Cài đặt**. Tại đây bạn có thể mở **Hướng dẫn**, bật hoặc tắt **Âm thanh** và chọn **Toàn màn hình** nếu trình duyệt hỗ trợ. Trong **Ngôn ngữ**, chọn **English** để chuyển sang tiếng Anh. Chọn **Settings → Language → Tiếng Việt** để đổi lại. Trình duyệt ghi nhớ lựa chọn ngay cả khi chưa đăng nhập và khi dùng ngoại tuyến.
 
 Chọn **Hệ thống**, **Sáng** hoặc **Tối**, rồi chọn **Có màu** hoặc **Đen trắng**. Màu mặc định là nâu đồng. Ứng dụng giữ màu đã lưu khi nâng cấp trên cùng địa chỉ. Bạn có thể đổi màu chủ đạo, độ đậm, độ trong suốt và giảm chuyển động. **Đặt lại** khôi phục giao diện mặc định. Đóng bằng **Xong** hoặc Esc để lưu trên trình duyệt này.
 
@@ -109,7 +109,7 @@ Thông báo về thư viện bên thứ ba nằm trong `vendor/NOTICE.txt`.
 
 ## Đồng bộ đề giữa các thiết bị
 
-Chọn **biểu tượng tài khoản** trên thanh trên cùng để đăng nhập Google. Khi đã đăng nhập, chọn ảnh hoặc chữ cái tại cùng vị trí để đồng bộ và đăng xuất. Bạn vẫn có thể mở tài khoản qua menu **…** của Thư viện.
+Mở **Cài đặt → Tài khoản** để đăng nhập Google. Khi đã đăng nhập, chọn ảnh hoặc chữ cái tại cùng vị trí để đồng bộ và đăng xuất. Bạn vẫn có thể mở tài khoản qua menu **…** của Thư viện.
 
 Trình duyệt giữ đăng nhập khi tải lại trang hoặc mở lại trình duyệt. Việc mở ứng dụng không tự gửi đề. Trên máy dùng chung, hãy **Đăng xuất** khi có mạng và kiểm tra biểu tượng đã trở về hình người. Đóng tab không đăng xuất. Xóa cookie, sử dụng cửa sổ riêng tư, hết hạn hoặc thu hồi phiên có thể khiến bạn phải đăng nhập lại. Phiên cũ của bản 4.10.0 sẽ hết hạn như trước, bạn cần đăng nhập lại một lần để dùng phiên dài hạn.
 
@@ -127,6 +127,6 @@ Mỗi tài khoản có tối đa 500 đề, tổng cộng 24 MB sau nén và 80 
 - **Thư viện đề thi** hiển thị đề của bạn trước, tiếp theo là đề công khai của mọi người. Đề trên máy và thư viện tài khoản vẫn tách riêng. Nếu bạn đã mở thư viện tài khoản, đề bạn công khai chỉ xuất hiện một lần. Đề khác cùng tên vẫn được giữ.
 - Chọn thẻ **Công khai** của người khác hoặc bấm **Xem đề** để xem câu hỏi, ảnh, đáp án, làm bài hoặc sao chép liên kết. Khách không cần đăng nhập. Những thẻ này chỉ xuất hiện khi có mạng, không tham gia sao lưu, đồng bộ hay thống kê cá nhân.
 - Số cạnh tiêu đề đếm các thẻ đã tải phù hợp với bộ lọc. Cuộn xuống cuối để nhận thêm đề hoặc bấm **Xem thêm**. Tìm kiếm và lọc môn tự kiểm tra thêm một số trang. Bấm **Tìm tiếp** nếu vẫn còn trang chưa kiểm tra. Khi mất mạng, bạn vẫn có thể học với đề trên máy.
-- Ảnh tròn hoặc chữ viết tắt trên thanh trên cùng mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
+- Trong **Cài đặt**, ảnh tròn hoặc chữ viết tắt mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
 - Nếu gửi lại đề giống hệt, quyền đã có trong tài khoản được giữ nguyên. Để đổi, mở **… → Quyền riêng tư và liên kết** trên thẻ đề. Tại đây bạn cũng có thể sao chép liên kết công khai.
 - Đề công khai có thể được bất kỳ ai đọc và sao chép, gồm cả ảnh và đáp án. Chuyển lại thành riêng tư hoặc xóa để ngăn lượt mở mới. Đăng lại tạo liên kết khác. Các bản sao đã tải và liên kết nhúng từ thư viện trên máy không thể thu hồi.

@@ -1,4 +1,4 @@
-# PDC Quiz v1.1.3
+# PDC Quiz v1.1.4
 
 <img src="assets/branding/PDC%20Quiz.png" alt="PDC Quiz" width="104" height="104">
 
@@ -18,7 +18,7 @@ PDC Quiz giúp bạn tạo đề trắc nghiệm từ văn bản, Word hoặc PD
 
 ## Tài khoản
 
-Chọn **biểu tượng tài khoản** trên thanh trên cùng để đăng nhập Google. Khi đã đăng nhập, chọn ảnh hoặc chữ cái tại cùng vị trí để đồng bộ và đăng xuất. Bạn vẫn có thể mở tài khoản qua menu **…** của Thư viện.
+Mở **Cài đặt → Tài khoản** để đăng nhập Google. Khi đã đăng nhập, chọn ảnh hoặc chữ cái tại cùng vị trí để đồng bộ và đăng xuất. Bạn vẫn có thể mở tài khoản qua menu **…** của Thư viện.
 
 Trình duyệt giữ đăng nhập khi tải lại trang hoặc mở lại trình duyệt. Việc mở ứng dụng không tự gửi đề. Trên máy dùng chung, hãy **Đăng xuất** khi có mạng và kiểm tra biểu tượng đã trở về hình người. Đóng tab không đăng xuất. Xóa cookie, sử dụng cửa sổ riêng tư, hết hạn hoặc thu hồi phiên có thể khiến bạn phải đăng nhập lại. Phiên cũ của bản 4.10.0 sẽ hết hạn như trước, bạn cần đăng nhập lại một lần để dùng phiên dài hạn.
 
@@ -27,7 +27,7 @@ Trình duyệt giữ đăng nhập khi tải lại trang hoặc mở lại trìn
 - **Thư viện đề thi** hiển thị đề của bạn trước, tiếp theo là đề công khai của mọi người. Đề trên máy và thư viện tài khoản vẫn tách riêng. Nếu bạn đã mở thư viện tài khoản, đề bạn công khai chỉ xuất hiện một lần. Đề khác cùng tên vẫn được giữ.
 - Chọn thẻ **Công khai** của người khác hoặc bấm **Xem đề** để xem câu hỏi, ảnh, đáp án, làm bài hoặc sao chép liên kết. Khách không cần đăng nhập. Những thẻ này chỉ xuất hiện khi có mạng, không tham gia sao lưu, đồng bộ hay thống kê cá nhân.
 - Số cạnh tiêu đề đếm các thẻ đã tải phù hợp với bộ lọc. Cuộn xuống cuối để nhận thêm đề hoặc bấm **Xem thêm**. Tìm kiếm và lọc môn tự kiểm tra thêm một số trang. Bấm **Tìm tiếp** nếu vẫn còn trang chưa kiểm tra. Khi mất mạng, bạn vẫn có thể học với đề trên máy.
-- Ảnh tròn hoặc chữ viết tắt trên thanh trên cùng mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
+- Trong **Cài đặt**, ảnh tròn hoặc chữ viết tắt mở tài khoản. Khi gửi đề từ máy, đánh dấu từng đề rồi chọn **Riêng tư** hoặc **Công khai**. Khi lưu vào tài khoản, kiểm tra lại quyền trước khi xác nhận. Tối đa 12 đề công khai mỗi tài khoản. Đề cũ và đề mới mặc định riêng tư.
 - Khi gửi lại đề giống hệt, chọn **Công khai** và xác nhận để đăng đề. Lựa chọn mặc định giữ các liên kết đang có. Để thu hồi hoặc sao chép liên kết, mở **… → Quyền riêng tư và liên kết** trên thẻ đề trong thư viện tài khoản.
 - Đề công khai có thể được bất kỳ ai đọc và sao chép, gồm cả ảnh và đáp án. Chuyển lại thành riêng tư hoặc xóa để ngăn lượt mở mới. Đăng lại tạo liên kết khác. Các bản sao đã tải và liên kết nhúng từ thư viện trên máy không thể thu hồi.
 
@@ -55,7 +55,7 @@ Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ
 
 ## Tạo và kiểm tra đề
 
-1. Chọn nút **+** (Tạo đề) ở góc trên bên phải để soạn từng câu hoặc dán văn bản. Chọn **Tải đề lên** để nhập tệp Word (`.docx`) hoặc PDF (`.pdf`).
+1. Chọn **Tạo đề** trong Thư viện để soạn từng câu hoặc dán văn bản. Chọn **Tải đề lên** để nhập tệp Word (`.docx`) hoặc PDF (`.pdf`).
 2. Mở **Cần kiểm tra** để xem số câu, dòng và nguyên nhân lỗi. Bấm **Sửa** để đến đúng dòng trong ô nhập. Danh sách cập nhật khi bạn sửa nội dung.
 3. Kiểm tra mỗi câu có nội dung, ít nhất hai phương án và đúng một đáp án. Bạn có thể lưu từ cả hai thẻ chỉnh sửa. Nếu trình duyệt hết dung lượng, bản nháp vẫn ở trên màn hình. Chọn **Tải bản JSON** trước khi đóng thẻ. Xem [kiểm tra lưu đề và nhập Word](docs/storage-4.7.0.md).
 
@@ -69,7 +69,7 @@ Thư viện mới bắt đầu trống. Khi nâng cấp, ứng dụng chỉ gỡ
 
 **AI dùng chung** hỗ trợ tạo đề theo chủ đề, rà soát câu hỏi, đọc ảnh và giải thích câu sai. Tất cả tính năng AI dùng [cấu hình do quản trị viên đặt](docs/management.md), cần đăng nhập, có kết nối mạng và còn lượt sử dụng. Với đề nhập sẵn, bạn có thể xem lại và hoàn tác từng câu đã được bộ lọc sửa.
 
-**Trợ lý AI** mở từ thanh trên cùng ở mọi màn hình. Đăng nhập để hỏi đáp, dịch, tóm tắt tài liệu và tiếp tục hội thoại trên thiết bị khác. Dùng **Trò chuyện mới** để bắt đầu riêng, **Lịch sử** để mở hoặc xóa hội thoại, **Chat tạm** để không lưu phần hỏi đáp vào tài khoản. Tệp gốc chỉ ở trong trang. Khách có thể mở **Hướng dẫn** bên dưới Thư viện ngay cả khi ngoại tuyến. Xem [định dạng tệp và cách dùng](docs/usage.md#trợ-lý-pdc-quiz).
+Mở **Cài đặt → Trợ lý AI** từ mọi màn hình. Đăng nhập để hỏi đáp, dịch, tóm tắt tài liệu và tiếp tục hội thoại trên thiết bị khác. Dùng **Trò chuyện mới** để bắt đầu riêng, **Lịch sử** để mở hoặc xóa hội thoại, **Chat tạm** để không lưu phần hỏi đáp vào tài khoản. Tệp gốc chỉ ở trong trang. Khách có thể mở **Hướng dẫn** bên dưới Thư viện ngay cả khi ngoại tuyến. Xem [định dạng tệp và cách dùng](docs/usage.md#trợ-lý-pdc-quiz).
 
 Bật **Thao tác** trong trợ lý để tìm đề, chuẩn bị bài thi, tạo bản nháp từ tệp hoặc chỉnh câu hỏi. Ví dụ, nhập “Thi thử đề Đại số 45 phút, đảo câu và đáp án”. Xem [các lệnh theo màn hình và cách duyệt thao tác](docs/usage.md#điều-khiển-pdc-quiz).
 
@@ -104,7 +104,7 @@ Màu mặc định là nâu đồng (`#A66236`). Màu đã lưu được giữ k
 
 [Thanh nổi](docs/design-system.md) · [Giao diện tối](docs/images/compact.png) · [Làm bài](docs/images/runner.png) · [Xem bảng tùy chỉnh](docs/images/appearance.png) · [Thư viện trên điện thoại](docs/images/phone.png) · [Đen trắng](docs/images/mono.png)
 
-Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút âm thanh để vào hoặc thoát toàn màn hình.
+Trong **Cài đặt**, chọn **Hướng dẫn** để tra cứu cách dùng, **Âm thanh** để bật hoặc tắt hiệu ứng, **Toàn màn hình** để đổi chế độ trên trình duyệt có hỗ trợ.
 
 ## Phím tắt
 
@@ -137,7 +137,7 @@ Trên trình duyệt hỗ trợ, bấm biểu tượng bốn góc cạnh nút â
 
 ## Phát triển và kiểm thử
 
-Xem [kiểm tra hai ngôn ngữ 1.1.3](docs/language-qa.md) và [kết quả rà soát 4.20.0](docs/quality-4.20.0.md) để biết các tình huống đã kiểm tra, số đo trên gói web và giới hạn thử nghiệm.
+Xem [kiểm tra Cài đặt 1.1.4](docs/settings-1.1.4.md), [kiểm tra hai ngôn ngữ 1.1.3](docs/language-qa.md) và [kết quả rà soát 4.20.0](docs/quality-4.20.0.md) để biết các tình huống đã kiểm tra, số đo trên gói web và giới hạn thử nghiệm.
 
 Cài Node.js từ 20, npm và Chrome. Có thể dùng Edge bằng cách đặt `$env:PDC_BROWSER = "msedge"` trong PowerShell. Tại thư mục dự án, chạy `npm ci --ignore-scripts` để chuẩn bị thư viện kiểm thử theo `package-lock.json`. Kiểm thử dùng dữ liệu giả và hồ sơ trình duyệt tạm, không cần khóa API.
 

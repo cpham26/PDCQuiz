@@ -40,7 +40,7 @@ Màu chủ đạo mặc định là `#A66236`. Độ đậm 50%, độ trong su�
 | Chữ phụ | `#6A6058` | `#C7BCB3` |
 | Đường phân cách | `#E7E1DA` | `#463E37` |
 
-1. Đặt logo gốc 36 px và tên PDC Quiz bên trái, điều hướng ở chính giữa, các nút tròn 40 px bên phải. Thanh trên cao 76 px. Đến 960 px, điều hướng xuống hàng riêng. Khi làm bài hoặc soạn đề, thu gọn phần điều hướng và minh họa.
+1. Đặt logo gốc 36 px và tên PDC Quiz bên trái, điều hướng ở chính giữa, một nút Cài đặt hình bánh răng 40 px bên phải, tăng lên 44 px ở màn hình nhỏ. Tạo đề nằm cùng Tải đề lên và Tạo bằng AI trong Thư viện. Thanh trên cao 76 px. Đến 960 px, điều hướng xuống hàng riêng. Khi làm bài hoặc soạn đề, thu gọn phần điều hướng và minh họa.
 2. Dùng cùng cảnh đồi, mặt nước, máy bay giấy và đường bay trong `assets/study-landscape.svg`. Đổi sắc cảnh theo giao diện sáng, tối và màu đã lưu. Không áp dụng bộ lọc lên ảnh trong đề.
 3. Dùng kính đậm ở vùng đọc và kính nhẹ ở thanh điều hướng. Độ phủ tăng khi giảm độ trong suốt. Chuyển sang nền đặc khi người dùng yêu cầu, cần tăng tương phản, thiết bị hạn chế hoặc trình duyệt không hỗ trợ làm mờ.
 
@@ -78,7 +78,7 @@ Vùng chọn chuyển động theo vị trí và vận tốc hiện tại bằng
 | Điều khiển | Độ phủ 60% và 64%. Tăng độ phủ cho ô tìm kiếm và bộ lọc nằm trên hình. |
 | Soạn đề, câu hỏi và đáp án | Độ phủ 89% và 91%. Giữ nguyên màu trạng thái đáp án và đường viền lấy nét. |
 | Menu và hộp thoại | Độ phủ 88% và 92%, khuếch tán nền 22 px. Riêng menu thư viện dùng nền kính tĩnh phủ ít nhất 97% để giảm độ trễ lần mở đầu. Hộp tài khoản và quyền truy cập có lớp nền đặc dưới mép sáng để che nội dung bên dưới. |
-| Vùng chọn trượt và hai nút trên hình minh họa | Lấy mẫu nền bên dưới theo trường dịch chuyển. Dùng lại ba bản đồ cho dạng viên thuốc, chữ nhật bo góc và nút gọn. |
+| Vùng chọn trượt và ba nút trên hình minh họa | Lấy mẫu nền bên dưới theo trường dịch chuyển. Dùng lại ba bản đồ cho dạng viên thuốc, chữ nhật bo góc và nút gọn. |
 
 Khoảng cách đến đường biên xác định hướng pháp tuyến. Biên độ giảm dần trong dải 17% cạnh ngắn ở hình mẫu, có độ dốc đảo nhẹ gần phần phẳng. Độ dịch chuyển tối đa đặt ở 7,4% cạnh ngắn, giới hạn 3,4 px. Kích thước đầu vào của `feImage` dùng đơn vị CSS, được cập nhật khi đổi kích thước. Dải màu bù ở viền rộng dưới 1 px, chỉ dùng ở mức cao và chế độ có màu. Đây là phép xấp xỉ màu viền.
 

@@ -2,6 +2,8 @@
 
 ## Giao diện
 
+Ảnh minh họa dưới đây đã cập nhật theo [Cài đặt 1.1.4](settings-1.1.4.md). Kết quả đo ở cuối trang lưu theo phiên bản đã thử.
+
 Mở **Cài đặt → Ngôn ngữ → English** hoặc **Settings → Language → Tiếng Việt** từ biểu tượng bánh răng. Không cần đăng nhập. [Bảng Cài đặt trên máy tính](images/appearance.png) · [Settings ở 320 px](images/language-settings-320.png). Tiếng Việt là mặc định. Nút có thể dùng bằng bàn phím. Khi trình duyệt không cho ghi `pdcquiz_language`, trang vẫn chuyển ngôn ngữ và báo rằng lựa chọn chỉ áp dụng cho trang đang mở.
 
 | Giao diện | Tiếng Việt | English |

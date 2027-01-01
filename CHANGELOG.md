@@ -1,5 +1,10 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.1.4 · Một nút Cài đặt trên thanh trên cùng
+
+- Mở bánh răng để vào Tài khoản, Trợ lý AI, Hướng dẫn, Toàn màn hình và Âm thanh. Giữ các tùy chọn ngôn ngữ, màu sắc và trợ năng.
+- Chọn Tạo đề trong Thư viện, cạnh Tải đề lên và Tạo bằng AI. Trên điện thoại, tên PDC Quiz hiện đầy đủ bên cạnh logo.
+
 ## 1.1.3 · Ngôn ngữ trong Cài đặt
 
 - Mở biểu tượng bánh răng để vào **Cài đặt → Ngôn ngữ**. Thư viện chỉ hiện ngày ở vị trí cũ. Giữ lựa chọn tiếng Việt hoặc tiếng Anh khi nâng cấp, kể cả khi chưa đăng nhập.

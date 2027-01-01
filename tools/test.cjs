@@ -15,6 +15,7 @@ function tests() {
     ["tests/management.cjs"],
     ["tests/chat.cjs"],
     ["tests/chat-actions.cjs"],
+    ["tests/settings.cjs"],
     ["tests/language.cjs"],
     ["tests/privacy-language.cjs"]
   ]) {

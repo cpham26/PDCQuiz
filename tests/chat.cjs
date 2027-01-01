@@ -108,6 +108,7 @@ async function checkAccountChange(page) {
   assert.equal(await page.isVisible("#help-resume"),false);
   assert.equal(await page.locator("#help-messages > *, #help-files > *").count(),0);
   assert.equal(await page.inputValue("#help-question"),"");
+  await page.click("#btn-palette-toggle");
   await page.click("#help-open");
   assert.equal(await page.locator(".help-user, .help-copy, .help-preview, #help-files summary").count(),0);
   await page.fill("#help-question","Câu hỏi mới");
@@ -268,6 +269,7 @@ async function browserTest() {
       await page.evaluate(id=>{
         for(const view of document.querySelectorAll(".view")) view.classList.toggle("active",view.id===id);
       },id);
+      await page.click("#btn-palette-toggle");
       await page.click("#help-open");
       await page.waitForSelector("#help-chat");
       assert.equal(await page.isVisible("#help-current"),id==="view-runner");
@@ -290,6 +292,7 @@ async function browserTest() {
       document.querySelector("#view-runner").classList.remove("active");
       document.querySelector("#view-dashboard").classList.add("active");
     });
+    await page.click("#btn-palette-toggle");
     await page.click("#help-open");
     if(process.env.PDC_CAPTURE_CHAT) await page.screenshot({path:".artifacts/chat-desktop.png"});
     assert.deepEqual(errors,[]);

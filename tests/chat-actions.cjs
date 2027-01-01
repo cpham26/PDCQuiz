@@ -144,6 +144,7 @@ async function browserTest() {
       await page.waitForSelector("#help-chat[open]");
     };
     const state=()=>page.evaluate(()=>AppState.quizzes);
+    await click("#btn-palette-toggle");
     await click("#help-open");
     await command("Mở thống kê");
     await click(cancel);
@@ -372,11 +373,13 @@ async function browserTest() {
     await page.waitForSelector("#view-dashboard.active");
     await page.reload();
     await page.waitForFunction(()=>QuizCloud.signedIn);
+    await click("#btn-palette-toggle");
     await click("#sync-avatar");
     page.once("dialog",d=>d.accept());
     await click("#sync-pull");
     await page.waitForFunction(()=>QuizCloud.active);
     await click("#sync-close");
+    await click("#btn-palette-toggle");
     await click("#help-open");
     await click("#help-actions");
     await command("Công khai đề Toán cơ bản");

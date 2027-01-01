@@ -633,8 +633,8 @@
 #sync-panel #sync-actions [hidden], #sync-panel [hidden], #sync-open[hidden], #sync-banner[hidden] { display: none !important; }
 .privacy-link { display:flex; width:fit-content; align-items:center; min-height:44px; margin:12px auto 0; color:var(--text-muted); font-size:.9rem; text-decoration:underline; text-underline-offset:.22em; }
 #sync-panel .privacy-link { margin:0 0 6px; }
-#sync-avatar { position:relative; border-radius:50%; overflow:hidden; color:var(--primary); background:var(--primary-light); font-size:.82rem; font-weight:700; margin-left:4px }
-#sync-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+#sync-avatar-icon { display:grid; place-items:center; flex:none; width:24px; height:24px; position:relative; border-radius:50%; overflow:hidden; color:var(--primary); background:var(--primary-light); font-size:.82rem; font-weight:700 }
+#sync-avatar-icon img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
 #sync-verify[open] { visibility:visible }
 #sync-retry { width:100%; margin-top:10px }
 #sync-avatar .glyph { fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.8 }

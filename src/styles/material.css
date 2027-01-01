@@ -119,7 +119,7 @@
   .site-nav:not(.segmented) [aria-current], .site-nav.segmented button.chosen { color: var(--on-primary) !important; }
   .site-nav.segmented button:hover { background: transparent; }
   .site-nav.segmented button:not(.chosen) { color: var(--text-main); }
-  .top-actions .icon-control, .top-actions #sync-avatar, .library-controls > button,
+  .top-actions .icon-control, .library-controls > button,
   .btn.btn-secondary, .btn.btn-outline, #view-runner #btn-quit-quiz:not(:hover),
   .form-input, .form-select, .form-textarea, .appearance-heading #appearance-close {
     background: var(--glint), var(--control);
@@ -128,7 +128,6 @@
   }
   .top-actions .icon-control, .library-controls > button { color: var(--text-main); }
   .top-actions .icon-control { border-radius: 50%; }
-  .top-actions #sync-avatar { color: var(--primary); }
   .top-actions .icon-control:hover, .library-controls > button:hover { color: var(--primary); background: var(--bg-surface-elevated); }
   .btn:is(.btn-primary,.btn-success,.btn-danger,.btn-ai,.btn-ai-generator) { background-image: var(--key-light); }
   .search-field:focus-within, .subject-picker:focus-within,
