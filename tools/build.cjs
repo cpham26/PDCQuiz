@@ -53,7 +53,18 @@ function build(base = root) {
     writeBuild(base, dir, files);
     const hashes = Object.fromEntries([...files].map(([name, content]) => [name, sha256(content)]));
     clean(base, true);
-    fs.renameSync(inside(base, dir), inside(base, output));
+    // A Windows sync client may briefly hold a handle on the staged directory.
+    // Only retry a sharing error while the destination is still absent.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        fs.renameSync(inside(base, dir), inside(base, output));
+        break;
+      } catch (error) {
+        if (process.platform !== "win32" || !["EPERM", "EBUSY"].includes(error.code) ||
+            attempt >= 6 || fs.lstatSync(inside(base, output), { throwIfNoEntry: false })) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 * 2 ** attempt);
+      }
+    }
     put(base, receipt, JSON.stringify({ format: marker, version, files: hashes }, null, 2) + "\n");
     inspectBuild(base);
     if (base === root) console.log("PDC Quiz " + version + " · " + files.size + " files in " + output);

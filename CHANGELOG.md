@@ -1,5 +1,9 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.1.7 · 02/01/2027
+
+- Trên thanh điều hướng, tên thẻ nằm dưới biểu tượng cả trên máy tính và điện thoại.
+
 ## 1.1.6 · 02/01/2027
 
 - Mở Câu sai, Thống kê và Cài đặt ngay trong trang chính. Thanh điều hướng giữ nguyên vị trí khi đổi mục bằng chuột, bàn phím hoặc thao tác kéo.

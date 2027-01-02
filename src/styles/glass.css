@@ -587,11 +587,9 @@ body:not(:has(#view-dashboard.active)) .quiz-art { opacity: .25; }
   .welcome-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #btn-open-create { grid-column: 1/-1; }
 }
-@media (max-width: 460px) {
-  .site-nav button { flex-direction: column; gap: 1px; line-height: 1.15; }
-  .site-nav #btn-open-mistake-vault { position: relative; }
-  #mistake-vault-count { position: absolute; top: 0; left: 57%; padding: 1px 3px; font-size: .65rem; }
-}
+.site-nav button { flex-direction: column; gap: 1px; line-height: 1.15; min-height: 44px; }
+.site-nav #btn-open-mistake-vault { position: relative; }
+#mistake-vault-count { position: absolute; top: 0; left: 57%; padding: 1px 3px; font-size: .65rem; }
 @media (max-width: 385px) {
   .top-actions { gap: 0; }
   .site-nav button { padding: 0 2px; font-size: .76rem; }

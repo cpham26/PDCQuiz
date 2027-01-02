@@ -41,6 +41,14 @@ const {serve}=require("../tools/serve.cjs");
       },index);
       assert.equal(await page.locator(".modal-backdrop.open,dialog[open]").count(),0);
       assert.equal(await page.locator(".main-header .site-nav").count(),1);
+      assert(await tabs.evaluateAll(buttons => buttons.every(button => {
+        const icon=button.querySelector("svg").getBoundingClientRect();
+        const text=[...button.childNodes].find(n=>n.nodeType===3 && n.textContent.trim()) || button.querySelector("span");
+        const range=document.createRange();
+        range.selectNodeContents(text);
+        const label=range.getBoundingClientRect();
+        return icon.height>0 && label.height>0 && label.top >= icon.bottom-2;
+      })), "Tab captions must stay below icons");
       const panel = page.locator("#"+await tabs.nth(index).getAttribute("aria-controls"));
       assert(await panel.isVisible());
       assert.equal(await page.locator("main > section:visible").count(),1);
