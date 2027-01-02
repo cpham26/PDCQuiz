@@ -34,7 +34,7 @@ const QuizActions = (() => {
     for(const type of ["input","change","click"]) document.addEventListener(type,changed,true);
   }
   function screen() {
-    const modal=one("dialog[open]:not(#help-chat),.modal-backdrop.open");
+    const modal=one("dialog[open]:not(#help-chat),.modal-backdrop.open,.nav-page.open");
     const id=modal?(modal.id==="browse-panel"?"browse":modal.id.replace(/^modal-/,"")):
       one(".view.active")?.id.slice(5);
     return Object.hasOwn(screens,id)?id:"blocked";

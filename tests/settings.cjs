@@ -85,6 +85,8 @@ const { serve } = require("../tools/serve.cjs");
       console.log("Full screen OK");
     }
     await page.mouse.click(1,1);
+    assert(await panel.isVisible());
+    await page.click("#btn-nav-library");
     await panel.waitFor({state:"hidden"});
     await page.emulateMedia({reducedMotion:"no-preference"});
     for(let i=0; i<3; i++) {
@@ -97,10 +99,17 @@ const { serve } = require("../tools/serve.cjs");
     await page.waitForSelector("#view-creator.active");
     assert(await page.isHidden(".site-nav"));
     assert(await gear.isVisible());
+    const input=page.locator("#smart-text-input");
+    await input.evaluate(el=>{ el.value="Draft text"; el.dispatchEvent(new Event("input",{bubbles:true})); });
     await gear.click();
+    assert(await page.isHidden("#view-creator"));
+    assert.equal(await page.locator("dialog[open]").count(),0);
     await page.keyboard.press("Escape");
     await panel.waitFor({state:"hidden"});
     assert.equal(await focus(), "btn-palette-toggle");
+    assert(await page.isVisible("#view-creator"));
+    assert.equal(await input.inputValue(),"Draft text");
+    page.once("dialog",dialog=>dialog.accept());
     await page.click("#btn-back-from-creator");
     await page.waitForSelector("#view-dashboard.active");
     assert(await page.isVisible(".site-nav"));

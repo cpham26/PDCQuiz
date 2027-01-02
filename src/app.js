@@ -37,6 +37,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!confirm(quizText("Bạn chưa lưu thay đổi. Bỏ thay đổi và về thư viện?"))) return;
     }
     if (creating) resetCreatorForm();
+    if (document.querySelector("#view-dashboard.active") && document.querySelector(".nav-page.open")) {
+      PdcUI.showPage(null, false);
+      return;
+    }
     switchView("view-dashboard");
   }
   document.getElementById("btn-nav-home").addEventListener("click", returnHome);
@@ -571,7 +575,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 9. Keyboard Shortcuts for power users
   window.addEventListener("keydown", (e) => {
-    if (document.body.inert || document.querySelector(".storage-warning[open], #sync-panel[open]") || document.getElementById("appearance-panel").open || document.querySelector(".modal-backdrop.open, .action-sheet:not([hidden]):not([inert]), #view-runner [aria-expanded=true][aria-controls]")) return;
+    if (document.body.inert || document.querySelector(".storage-warning[open], #sync-panel[open]") || document.querySelector(".nav-page.open") || document.querySelector(".modal-backdrop.open, .action-sheet:not([hidden]):not([inert]), #view-runner [aria-expanded=true][aria-controls]")) return;
     if (e.isComposing || (e.repeat && !["ArrowLeft", "ArrowRight"].includes(e.key))) return;
     // Ignore when typing in inputs/textareas/contenteditables
     if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.("input, textarea, select") || e.target.isContentEditable) return;

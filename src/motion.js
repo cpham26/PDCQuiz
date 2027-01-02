@@ -269,52 +269,50 @@ const PdcUI = (() => {
     });
   }
 
-  const navDialogs = "#modal-mistake-vault, #modal-analytics";
-  function navPanel() {
-    const top = stack.at(-1);
-    return top?.matches(navDialogs) && document.querySelector("#view-dashboard.active") ? top : null;
-  }
-
-  // The native dialog makes everything outside it inert. Keep the same
-  // rail, drag handlers and focus targets available inside Settings.
+  // Top-level pages keep the current quiz, draft and library scroll position alive.
+  const currentPage = () => document.querySelector(".nav-page.open");
+  let returnY = 0;
   function syncNav() {
     const nav = document.querySelector(".site-nav");
-    const settings = document.getElementById("appearance-panel");
-    const actions = document.querySelector(".top-actions");
     const home = !!document.querySelector("#view-dashboard.active");
     const gear = document.getElementById("btn-palette-toggle");
-    const active = home && settings.open;
-    if (active && !settings.contains(nav)) settings.prepend(nav);
-    if (!active && settings.contains(nav)) actions.before(nav);
     if (home !== nav.contains(gear)) {
       gear.classList.toggle("icon-control", !home);
       if (home) nav.insertBefore(gear, nav.querySelector(".selection"));
-      else actions.append(gear);
+      else document.querySelector(".top-actions").append(gear);
     }
-    const top = navPanel();
-    nav.classList.toggle("over-panel", !!top || active);
-    if (top) {
-      top.querySelector(".modal-dialog").setAttribute("aria-owns", nav.id);
-      nav.style.zIndex = +top.style.zIndex + 1;
-    } else nav.style.removeProperty("z-index");
-    const target = [...stack].reverse().find(m => m.id === "modal-mistake-vault" || m.id === "modal-analytics");
-    const id = active ? gear.id : !target ? "btn-nav-library" : target.id.replace("modal-", "btn-open-");
-    for (const button of nav.querySelectorAll("button")) {
-      if (button.id === id) button.setAttribute("aria-current", "page");
+    const target = currentPage()?.id || "view-dashboard";
+    for (const button of document.querySelectorAll(".site-nav button, #btn-palette-toggle")) {
+      if (button.getAttribute("aria-controls") === target) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     }
   }
 
-  function closeSettings() {
-    const panel = document.getElementById("appearance-panel");
-    if (!panel.open) return;
-    // Put the opener back before closing so the browser can restore focus
-    // before a second dialog (account, assistant or help) takes it.
-    const rail = panel.querySelector(".site-nav");
-    if (rail) document.querySelector(".top-actions").before(rail);
-    panel.close();
-    document.getElementById("btn-palette-toggle").focus({preventScroll:true});
+  function showPage(next, restoreFocus = true) {
+    const last = currentPage();
+    if (last === next) return;
+    if (!last) returnY = window.scrollY;
+    if (last) {
+      last.hidden = true;
+      last.classList.remove("open");
+      last.dispatchEvent(new Event("close"));
+    }
+    if (next) {
+      next.hidden = false;
+      next.classList.add("open");
+    }
+    document.querySelector(".view.active")?.toggleAttribute("hidden", !!next);
     syncNav();
+    window.scrollTo({top:next ? 0 : returnY, behavior:"instant"});
+    if (restoreFocus) document.getElementById((next || last).getAttribute("aria-labelledby")).focus({preventScroll:true});
+    pageAnimation?.cancel();
+    if (next && canMove()) pageAnimation = next.animate(
+      [{opacity:.65,transform:"translateY(7px)"},{opacity:1,transform:"none"}],
+      {duration:timing.page,easing:timing.ease});
+  }
+
+  function closeSettings() {
+    if (currentPage()?.id === "appearance-panel") showPage(null);
   }
 
   function observeDialog(backdrop) {
@@ -348,12 +346,6 @@ const PdcUI = (() => {
         backdrop.inert = true;
         backdrop.classList.add("closing");
         dismiss(panel, () => backdrop.classList.remove("closing"));
-        // Switching between the two panels may notify the new observer first.
-        if (backdrop.matches(navDialogs) && document.querySelector("#modal-analytics.open, #modal-mistake-vault.open")) {
-          syncNav();
-          return;
-        }
-        if (backdrop.matches(navDialogs) && lastSource?.id === "btn-nav-library") opener = lastSource;
         if (opener?.isConnected && opener.offsetWidth && !opener.closest(".modal-backdrop:not(.open)")) {
           opener.focus({preventScroll: true});
         } else stack.at(-1)?.querySelector(".modal-dialog")?.focus({preventScroll: true});
@@ -380,21 +372,20 @@ const PdcUI = (() => {
   function keydown(e) {
     if (document.querySelector("dialog[open], #image-zoom-overlay.open")) return;
     const top = stack.at(-1);
-    if (!top) return;
+    if (!top) {
+      if (e.key === "Escape" && currentPage() && !e.defaultPrevented && !e.isComposing && !document.querySelector(".action-sheet:not([hidden]):not([inert])")) {
+        e.preventDefault();
+        e.stopPropagation();
+        showPage(null);
+      }
+      return;
+    }
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
       closeTop();
     } else if (e.key === "Tab") {
       const buttons = [...top.querySelectorAll(focusable)].filter(b => b.getClientRects().length);
-      if (navPanel()) {
-        buttons.push(...document.querySelectorAll(".site-nav button:enabled"));
-        const at = buttons.indexOf(document.activeElement);
-        e.preventDefault();
-        buttons[at < 0 ? (e.shiftKey ? buttons.length - 1 : 0) :
-          (at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus({preventScroll:true});
-        return;
-      }
       const current = buttons.indexOf(document.activeElement);
       if (current < 0 || (e.shiftKey ? current === 0 : current === buttons.length - 1)) {
         e.preventDefault();
@@ -549,30 +540,8 @@ const PdcUI = (() => {
     }
     document.querySelectorAll(".modal-backdrop").forEach(observeDialog);
     if (window.ResizeObserver) document.querySelectorAll(".creator-tabs, .palette-modes, .site-nav, .library-layout").forEach(segment);
-    const nav = document.querySelector(".site-nav");
-    const settings = document.getElementById("appearance-panel");
-    const navigation = new MutationObserver(syncNav);
-    navigation.observe(settings, {attributes:true, attributeFilter:["open"]});
-    navigation.observe(document.getElementById("view-dashboard"), {attributes:true, attributeFilter:["class"]});
-    nav.addEventListener("click", e => {
-      const button = e.target.closest("button");
-      if (button && settings.open) {
-        if (button.id === "btn-palette-toggle") {
-          e.stopPropagation();
-          document.getElementById("appearance-close").focus();
-          return;
-        }
-        closeSettings();
-      }
-      const current = navPanel();
-      if (!button || !current) return;
-      if (button.hasAttribute("aria-current")) {
-        e.stopPropagation();
-        current.querySelector(".modal-dialog").focus({preventScroll:true});
-        return;
-      }
-      current.classList.remove("open");
-    }, true);
+    new MutationObserver(syncNav).observe(document.getElementById("view-dashboard"), {attributes:true, attributeFilter:["class"]});
+    syncNav();
     let clearSource;
     document.addEventListener("click", e => {
       const origin = e.target.closest("button, [role=button]");
@@ -613,5 +582,5 @@ const PdcUI = (() => {
       if (!canMove()) finishMotion();
     }).observe(root, { attributes: true, attributeFilter: ["data-reduce-motion", "data-system-reduce"] });
   }
-  return { init, reveal, dismiss, closeSettings, popup, enter, question, canMove, rearrange, snapshot };
+  return { init, reveal, dismiss, showPage, closeSettings, popup, enter, question, canMove, rearrange, snapshot };
 })();

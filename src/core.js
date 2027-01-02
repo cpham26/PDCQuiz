@@ -324,6 +324,7 @@ function initFullscreen() {
 // =============================================================================
 
 function switchView(viewId) {
+  if (typeof PdcUI !== "undefined" && document.querySelector(".nav-page.open")) PdcUI.showPage(null, false);
   const previousView = document.querySelector(".view.active");
   if (previousView && previousView.id !== viewId) {
     cancelDraftTask();

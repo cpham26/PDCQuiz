@@ -356,8 +356,7 @@ function startPracticeMistakeVault() {
     return;
   }
 
-  const modal = document.getElementById("modal-mistake-vault");
-  if (modal) modal.classList.remove("open");
+  PdcUI.showPage(null, false);
 
   initRunnerSession({
     quizId: "mistake_vault_quiz",
@@ -529,14 +528,14 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnOpenVault && modalVault) {
     btnOpenVault.addEventListener("click", () => {
       renderMistakeVaultModal();
-      modalVault.classList.add("open");
+      PdcUI.showPage(modalVault);
     });
   }
 
   const btnCloseVault = document.getElementById("btn-close-mistake-vault");
   const btnCancelVault = document.getElementById("btn-cancel-mistake-vault");
-  if (btnCloseVault && modalVault) btnCloseVault.addEventListener("click", () => modalVault.classList.remove("open"));
-  if (btnCancelVault && modalVault) btnCancelVault.addEventListener("click", () => modalVault.classList.remove("open"));
+  if (btnCloseVault && modalVault) btnCloseVault.addEventListener("click", () => PdcUI.showPage(null));
+  if (btnCancelVault && modalVault) btnCancelVault.addEventListener("click", () => PdcUI.showPage(null));
 
   const btnClearVault = document.getElementById("btn-clear-mistake-vault");
   if (btnClearVault) btnClearVault.addEventListener("click", clearMistakeVault);

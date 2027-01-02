@@ -296,13 +296,12 @@ function renderAnalyticsModal() {
 
 function openAnalyticsModal() {
   const modal = document.getElementById("modal-analytics");
-  if (modal) modal.classList.add("open");
+  PdcUI.showPage(modal);
   renderAnalyticsModal();
 }
 
 function closeAnalyticsModal() {
-  const modal = document.getElementById("modal-analytics");
-  if (modal) modal.classList.remove("open");
+  PdcUI.showPage(null);
 }
 
 function openShortcutsModal() {

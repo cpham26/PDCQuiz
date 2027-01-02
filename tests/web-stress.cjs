@@ -211,7 +211,7 @@ async function run() {
       slider.dispatchEvent(new Event("change", {bubbles: true}));
       const closing = performance.now();
       find("#appearance-done").click();
-      while (find("#appearance-panel").open) {
+      while (!find("#appearance-panel").hidden) {
         if (performance.now() - closing > 5000) throw new Error("Panel did not close");
         await frame();
       }

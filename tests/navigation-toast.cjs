@@ -39,7 +39,12 @@ const {serve}=require("../tools/serve.cjs");
         return b.matches('[aria-current="page"]') && Math.abs(m.left-r.left)<1 && Math.abs(m.width-r.width)<1 &&
           b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       },index);
-      assert.equal(await page.locator(".modal-backdrop.open").count(),index===1||index===2?1:0);
+      assert.equal(await page.locator(".modal-backdrop.open,dialog[open]").count(),0);
+      assert.equal(await page.locator(".main-header .site-nav").count(),1);
+      const panel = page.locator("#"+await tabs.nth(index).getAttribute("aria-controls"));
+      assert(await panel.isVisible());
+      assert.equal(await page.locator("main > section:visible").count(),1);
+      assert(!["absolute","fixed"].includes(await panel.evaluate(el=>getComputedStyle(el).position)));
       assert.equal(await page.locator("#appearance-panel").isVisible(),index===3);
       assert.equal(await tabs.nth(index).evaluate(b=>getComputedStyle(b).textDecorationLine),"none");
     }
@@ -67,7 +72,7 @@ const {serve}=require("../tools/serve.cjs");
       await drag(3,0);await selected(0);
       await tabs.nth(2).click();await selected(2);
       await page.keyboard.press("Tab");
-      assert(await page.evaluate(()=>!!document.activeElement.closest(".modal-dialog,.site-nav")));
+      assert(await page.evaluate(()=>!!document.activeElement.closest(".nav-page,.site-nav")));
       await page.keyboard.press("Escape");await selected(0);
       assert.equal(await page.evaluate(()=>document.activeElement.id),"btn-open-analytics");
       await page.click("#btn-palette-toggle");
@@ -95,8 +100,15 @@ const {serve}=require("../tools/serve.cjs");
     });
     assert(focused);
     const box=await page.locator(".toast-container").boundingBox();
-    // Measure against the fixed overlay, excluding the reserved scrollbar gutter.
-    const viewport=await page.locator(".modal-backdrop.open").boundingBox();
+    // Fixed positioning excludes the stable scrollbar gutter on desktop.
+    const viewport=await page.evaluate(()=>{
+      const probe=document.createElement("div");
+      probe.style.cssText="position:fixed;inset:0;visibility:hidden;pointer-events:none";
+      document.body.append(probe);
+      const rect=probe.getBoundingClientRect().toJSON();
+      probe.remove();
+      return rect;
+    });
     assert.equal(Math.round(viewport.x+viewport.width-box.x-box.width),16);
     assert.equal(Math.round(viewport.y+viewport.height-box.y-box.height),16);
     await page.setViewportSize({width:320,height:844});

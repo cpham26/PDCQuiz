@@ -1,39 +1,36 @@
-#appearance-panel {
-  position: fixed;
-  --settings-top: max(16px, env(safe-area-inset-top));
-  inset: var(--settings-top) 0 auto;
+.nav-page {
+  width: min(100%, 1080px);
   margin: 0 auto;
-  padding: 0;
-  border: none;
-  border-radius: 20px;
-  width: min(1120px, 100%);
-  max-width: none;
-  max-height: none;
-  overflow: visible;
   color: var(--text-main);
-  background: transparent;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
 }
-#appearance-panel:has(.site-nav) { --settings-top: calc(72px + env(safe-area-inset-top, 0px)); }
-#appearance-panel::backdrop {
-  background: color-mix(in srgb, var(--bg-app) 76%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+.nav-page[hidden], .app-container > .view[hidden] { display: none !important; }
+:root:is([data-solid],[data-system-solid],[data-economy]) :is(.nav-page,.nav-content > .modal-body,.settings-group) {
+  background:var(--bg-app);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
-:root:is([data-solid],[data-system-solid],[data-economy]) #appearance-panel,
-:root:is([data-solid],[data-system-solid],[data-economy]) #appearance-panel::backdrop {
-  background: var(--bg-app);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+.nav-content > .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 16px !important;
 }
+.nav-content > .modal-header .modal-title { font: 750 1.8rem/1.3 var(--font-display) !important; }
+.nav-content > .modal-header button { width: 44px !important; height: 44px !important; }
+.nav-content > .modal-body {
+  padding: clamp(12px, 2vw, 24px) !important;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass-bg);
+  overflow: visible !important;
+}
+.nav-content > .modal-footer { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px 0 0 !important; }
+.nav-content :is(#mistake-vault-list, #analytics-history-list) { max-height: none !important; overflow: visible !important; }
+.nav-content .analytics-history-row { display: flex; flex-wrap: wrap; min-width: 0; }
+.nav-content .analytics-history-row > * { min-width: 0; max-width: 100%; }
 @media (prefers-contrast: more), (forced-colors: active) {
-  #appearance-panel::backdrop { background: var(--bg-app); }
-  .settings-group { border-color: currentColor; }
-}
-.settings-scroll {
-  max-height: calc(100dvh - var(--settings-top) - env(safe-area-inset-bottom, 0px));
-  padding: 0 var(--gutter) 24px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  .settings-group, .nav-content > .modal-body { border-color: currentColor; }
 }
 .appearance-heading, .settings-group .appearance-row, #accent-swatches, .accent-code, .range-value {
   display: flex;

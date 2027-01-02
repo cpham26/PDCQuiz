@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PDC Quiz – Ôn tập và thi thử trắc nghiệm</title>
-  <meta name="application-version" content="1.1.5">
+  <meta name="application-version" content="1.1.6">
   <meta name="application-name" content="PDC Quiz">
   <meta name="apple-mobile-web-app-title" content="PDC Quiz">
   <meta name="description" content="Soạn đề, ôn tập bằng thẻ ghi nhớ và thi thử tính giờ. Lưu đề trên thiết bị để học ngoại tuyến.">
@@ -14,22 +14,22 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/branding/PDC%20Quiz.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/PDC%20Quiz%20Touch.png">
-  <script src="src/appearance.js?v=1.1.5"></script>
+  <script src="src/appearance.js?v=1.1.6"></script>
 
   <!-- Math Formula Support (KaTeX) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" crossorigin="anonymous" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" crossorigin="anonymous" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" crossorigin="anonymous" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz"></script>
 
-  <link rel="stylesheet" href="src/styles/base.css?v=1.1.5">
-  <link rel="stylesheet" href="src/styles/glass.css?v=1.1.5">
-  <link rel="stylesheet" href="src/styles/creator.css?v=1.1.5">
-  <link rel="stylesheet" href="src/styles/runner.css?v=1.1.5">
-  <link rel="stylesheet" href="src/styles/dialogs.css?v=1.1.5">
-  <link rel="stylesheet" href="src/styles/appearance.css?v=1.1.5">
-  <link rel="stylesheet" href="src/styles/workspace.css?v=1.1.5">
-  <link rel="stylesheet" href="src/styles/material.css?v=1.1.5">
-  <link rel="stylesheet" href="src/styles/office.css?v=1.1.5">
+  <link rel="stylesheet" href="src/styles/base.css?v=1.1.6">
+  <link rel="stylesheet" href="src/styles/glass.css?v=1.1.6">
+  <link rel="stylesheet" href="src/styles/creator.css?v=1.1.6">
+  <link rel="stylesheet" href="src/styles/runner.css?v=1.1.6">
+  <link rel="stylesheet" href="src/styles/dialogs.css?v=1.1.6">
+  <link rel="stylesheet" href="src/styles/appearance.css?v=1.1.6">
+  <link rel="stylesheet" href="src/styles/workspace.css?v=1.1.6">
+  <link rel="stylesheet" href="src/styles/material.css?v=1.1.6">
+  <link rel="stylesheet" href="src/styles/office.css?v=1.1.6">
 </head>
 <body>
 
@@ -92,10 +92,10 @@
         <span><strong>PDC</strong> <span>Quiz</span></span>
       </button>
       <nav id="main-nav" class="site-nav" aria-label="Điều hướng chính">
-        <button id="btn-nav-library" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-library"/></svg>Thư viện</button>
-        <button id="btn-open-mistake-vault"><svg class="glyph" aria-hidden="true"><use href="#i-notebook"/></svg>Câu sai <span id="mistake-vault-count"></span></button>
-        <button id="btn-open-analytics"><svg class="glyph" aria-hidden="true"><use href="#i-stats"/></svg>Thống kê</button>
-        <button id="btn-palette-toggle" type="button" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="appearance-panel" title="Cài đặt">
+        <button id="btn-nav-library" aria-controls="view-dashboard" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#i-library"/></svg>Thư viện</button>
+        <button id="btn-open-mistake-vault" aria-controls="modal-mistake-vault"><svg class="glyph" aria-hidden="true"><use href="#i-notebook"/></svg>Câu sai <span id="mistake-vault-count"></span></button>
+        <button id="btn-open-analytics" aria-controls="modal-analytics"><svg class="glyph" aria-hidden="true"><use href="#i-stats"/></svg>Thống kê</button>
+        <button id="btn-palette-toggle" type="button" aria-label="Cài đặt" aria-controls="appearance-panel" title="Cài đặt">
           <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M10.4 2h3.2l.5 2.4 1.8.8L18 3.8 20.2 6l-1.4 2.1.8 1.8 2.4.5v3.2l-2.4.5-.8 1.8 1.4 2.1-2.2 2.2-2.1-1.4-1.8.8-.5 2.4h-3.2l-.5-2.4-1.8-.8L6 20.2 3.8 18l1.4-2.1-.8-1.8-2.4-.5v-3.2l2.4-.5.8-1.8L3.8 6 6 3.8l2.1 1.4 1.8-.8Z"/>
             <circle cx="12" cy="12" r="3"/>
@@ -106,106 +106,7 @@
     </div>
   </header>
 
-  <dialog id="appearance-panel" aria-labelledby="appearance-title">
-    <div class="settings-scroll">
-      <div class="appearance-heading">
-        <h2 id="appearance-title">Cài đặt</h2>
-        <button class="icon-control" id="appearance-close" autofocus aria-label="Đóng" type="button">
-          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-        </button>
-      </div>
-      <section class="settings-group" aria-label="Tài khoản và trợ lý">
-        <div class="appearance-row">
-          <div>Đồng bộ đề<small>Chọn đề để dùng trên các thiết bị khác.</small></div>
-          <button type="button" class="btn btn-secondary" id="sync-avatar" aria-label="Tài khoản · Đăng nhập Google" title="Tài khoản · Đăng nhập Google" aria-haspopup="dialog" aria-controls="sync-panel">
-            <span id="sync-avatar-icon" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20v-1.4c0-3.1 3.1-5 7.2-5s7.2 1.9 7.2 5V20"/></svg></span><span>Tài khoản</span>
-          </button>
-        </div>
-        <div class="appearance-row">
-          <div>Hỗ trợ học tập<small>Đặt câu hỏi hoặc gửi tệp cho trợ lý.</small></div>
-          <button type="button" id="help-open" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="help-chat" aria-label="Trợ lý AI · Đăng nhập để sử dụng" title="Trợ lý AI · Đăng nhập để sử dụng">
-            <svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg><span>Trợ lý AI</span>
-          </button>
-        </div>
-      </section>
-      <section class="settings-group" aria-label="Ngôn ngữ và giao diện">
-        <div class="appearance-row language-row" role="group" aria-labelledby="language-label">
-          <div><span id="language-label">Ngôn ngữ</span></div>
-          <button class="btn btn-secondary" id="language-switch" type="button" lang="en">English</button>
-        </div>
-        <p id="language-warning" role="alert" hidden></p>
-        <div class="appearance-row mode-row">
-          <div>Giao diện<small>Chọn sáng, tối hoặc theo thiết bị.</small></div>
-          <div class="palette-modes" role="group" aria-label="Chế độ sáng tối">
-            <button type="button" data-mode-theme="system">
-              <svg class="glyph" aria-hidden="true"><use href="#i-device"/></svg>Hệ thống
-            </button>
-            <button type="button" data-mode-theme="light">
-              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sáng
-            </button>
-            <button type="button" data-mode-theme="dark">
-              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>Tối
-            </button>
-          </div>
-        </div>
-        <div class="appearance-row fullscreen-row">
-          <div>Không gian làm bài<small>Ẩn hoặc hiện thanh công cụ của trình duyệt.</small></div>
-          <button class="btn btn-secondary" id="btn-fullscreen" type="button" hidden aria-label="Toàn màn hình" title="Toàn màn hình"></button>
-        </div>
-        <div class="appearance-row">
-          <div>Âm thanh<small>Bật hoặc tắt hiệu ứng âm thanh.</small></div>
-          <button type="button" class="btn btn-secondary" id="btn-sound-toggle" title="Bật / tắt âm thanh (S)" aria-label="Âm thanh">
-            <span id="sound-toggle-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true"><use href="#i-sound"/></svg></span>
-            <span id="sound-toggle-value"></span>
-          </button>
-        </div>
-      </section>
-      <section class="settings-group" aria-label="Màu sắc và hiệu ứng">
-        <div class="appearance-row mode-row">
-          <div>Bảng màu</div>
-          <div class="palette-modes" role="group" aria-label="Bảng màu">
-            <button type="button" data-mode-palette="color"><span aria-hidden="true"></span>Có màu</button>
-            <button type="button" data-mode-palette="mono"><span aria-hidden="true"></span>Đen trắng</button>
-          </div>
-        </div>
-        <div id="color-settings">
-          <div class="appearance-row">
-            <label for="accent-picker">Màu chủ đạo</label>
-            <div class="accent-code">
-              <input type="color" id="accent-picker" title="Chọn màu tùy ý">
-              <input type="text" id="accent-code" maxlength="7" aria-label="Mã màu HEX" spellcheck="false" autocomplete="off">
-            </div>
-          </div>
-          <div class="appearance-row mode-row">
-            <div>Màu có sẵn</div>
-            <div id="accent-swatches" role="group" aria-label="Màu có sẵn"></div>
-          </div>
-        </div>
-        <div class="appearance-row appearance-range">
-          <div><label for="accent-intensity">Độ đậm màu</label></div>
-          <div class="range-value"><input id="accent-intensity" type="range" min="0" max="100"><output for="accent-intensity"></output></div>
-        </div>
-        <div class="appearance-row appearance-range">
-          <div><label for="glass-transparency">Độ trong suốt</label></div>
-          <div class="range-value"><input id="glass-transparency" type="range" min="0" max="100"><output for="glass-transparency"></output></div>
-        </div>
-        <label class="appearance-row preference">Giảm độ trong suốt<input type="checkbox" role="switch" id="solid-controls"></label>
-        <label class="appearance-row preference">Giảm chuyển động<input type="checkbox" role="switch" id="reduce-motion"></label>
-      </section>
-      <section class="settings-group" aria-label="Trợ giúp">
-        <div class="appearance-row">
-          <div>Trợ giúp<small>Cách tạo đề, làm bài và ôn tập.</small></div>
-          <button type="button" class="btn btn-secondary" id="guide-open" aria-controls="guide-panel" aria-haspopup="dialog"><svg class="glyph" aria-hidden="true"><use href="#i-book"/></svg>Hướng dẫn</button>
-        </div>
-      </section>
-      <div class="appearance-footer">
-        <button type="button" class="btn btn-secondary" id="appearance-reset">
-          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.5 7"/></svg>Đặt lại
-        </button>
-        <button type="button" class="btn btn-primary" id="appearance-done">Xong</button>
-      </div>
-    </div>
-  </dialog>
+
 
   <dialog class="access-panel" id="access-panel" aria-labelledby="access-title">
     <form method="dialog">
@@ -1285,6 +1186,229 @@ B. [Đáp án đúng]
       </div>
     </section>
 
+    <section class="nav-page" id="appearance-panel" aria-labelledby="btn-palette-toggle" hidden>
+    <div class="settings-scroll">
+      <div class="appearance-heading">
+        <h2 id="appearance-title">Cài đặt</h2>
+        <button class="icon-control" id="appearance-close" aria-label="Đóng" type="button">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <section class="settings-group" aria-label="Tài khoản và trợ lý">
+        <div class="appearance-row">
+          <div>Đồng bộ đề<small>Chọn đề để dùng trên các thiết bị khác.</small></div>
+          <button type="button" class="btn btn-secondary" id="sync-avatar" aria-label="Tài khoản · Đăng nhập Google" title="Tài khoản · Đăng nhập Google" aria-haspopup="dialog" aria-controls="sync-panel">
+            <span id="sync-avatar-icon" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.8 20v-1.4c0-3.1 3.1-5 7.2-5s7.2 1.9 7.2 5V20"/></svg></span><span>Tài khoản</span>
+          </button>
+        </div>
+        <div class="appearance-row">
+          <div>Hỗ trợ học tập<small>Đặt câu hỏi hoặc gửi tệp cho trợ lý.</small></div>
+          <button type="button" id="help-open" class="btn btn-secondary" aria-haspopup="dialog" aria-controls="help-chat" aria-label="Trợ lý AI · Đăng nhập để sử dụng" title="Trợ lý AI · Đăng nhập để sử dụng">
+            <svg class="glyph" aria-hidden="true"><use href="#i-stars"/></svg><span>Trợ lý AI</span>
+          </button>
+        </div>
+      </section>
+      <section class="settings-group" aria-label="Ngôn ngữ và giao diện">
+        <div class="appearance-row language-row" role="group" aria-labelledby="language-label">
+          <div><span id="language-label">Ngôn ngữ</span></div>
+          <button class="btn btn-secondary" id="language-switch" type="button" lang="en">English</button>
+        </div>
+        <p id="language-warning" role="alert" hidden></p>
+        <div class="appearance-row mode-row">
+          <div>Giao diện<small>Chọn sáng, tối hoặc theo thiết bị.</small></div>
+          <div class="palette-modes" role="group" aria-label="Chế độ sáng tối">
+            <button type="button" data-mode-theme="system">
+              <svg class="glyph" aria-hidden="true"><use href="#i-device"/></svg>Hệ thống
+            </button>
+            <button type="button" data-mode-theme="light">
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sáng
+            </button>
+            <button type="button" data-mode-theme="dark">
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>Tối
+            </button>
+          </div>
+        </div>
+        <div class="appearance-row fullscreen-row">
+          <div>Không gian làm bài<small>Ẩn hoặc hiện thanh công cụ của trình duyệt.</small></div>
+          <button class="btn btn-secondary" id="btn-fullscreen" type="button" hidden aria-label="Toàn màn hình" title="Toàn màn hình"></button>
+        </div>
+        <div class="appearance-row">
+          <div>Âm thanh<small>Bật hoặc tắt hiệu ứng âm thanh.</small></div>
+          <button type="button" class="btn btn-secondary" id="btn-sound-toggle" title="Bật / tắt âm thanh (S)" aria-label="Âm thanh">
+            <span id="sound-toggle-icon" aria-hidden="true"><svg class="glyph" aria-hidden="true"><use href="#i-sound"/></svg></span>
+            <span id="sound-toggle-value"></span>
+          </button>
+        </div>
+      </section>
+      <section class="settings-group" aria-label="Màu sắc và hiệu ứng">
+        <div class="appearance-row mode-row">
+          <div>Bảng màu</div>
+          <div class="palette-modes" role="group" aria-label="Bảng màu">
+            <button type="button" data-mode-palette="color"><span aria-hidden="true"></span>Có màu</button>
+            <button type="button" data-mode-palette="mono"><span aria-hidden="true"></span>Đen trắng</button>
+          </div>
+        </div>
+        <div id="color-settings">
+          <div class="appearance-row">
+            <label for="accent-picker">Màu chủ đạo</label>
+            <div class="accent-code">
+              <input type="color" id="accent-picker" title="Chọn màu tùy ý">
+              <input type="text" id="accent-code" maxlength="7" aria-label="Mã màu HEX" spellcheck="false" autocomplete="off">
+            </div>
+          </div>
+          <div class="appearance-row mode-row">
+            <div>Màu có sẵn</div>
+            <div id="accent-swatches" role="group" aria-label="Màu có sẵn"></div>
+          </div>
+        </div>
+        <div class="appearance-row appearance-range">
+          <div><label for="accent-intensity">Độ đậm màu</label></div>
+          <div class="range-value"><input id="accent-intensity" type="range" min="0" max="100"><output for="accent-intensity"></output></div>
+        </div>
+        <div class="appearance-row appearance-range">
+          <div><label for="glass-transparency">Độ trong suốt</label></div>
+          <div class="range-value"><input id="glass-transparency" type="range" min="0" max="100"><output for="glass-transparency"></output></div>
+        </div>
+        <label class="appearance-row preference">Giảm độ trong suốt<input type="checkbox" role="switch" id="solid-controls"></label>
+        <label class="appearance-row preference">Giảm chuyển động<input type="checkbox" role="switch" id="reduce-motion"></label>
+      </section>
+      <section class="settings-group" aria-label="Trợ giúp">
+        <div class="appearance-row">
+          <div>Trợ giúp<small>Cách tạo đề, làm bài và ôn tập.</small></div>
+          <button type="button" class="btn btn-secondary" id="guide-open" aria-controls="guide-panel" aria-haspopup="dialog"><svg class="glyph" aria-hidden="true"><use href="#i-book"/></svg>Hướng dẫn</button>
+        </div>
+      </section>
+      <div class="appearance-footer">
+        <button type="button" class="btn btn-secondary" id="appearance-reset">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.5 7"/></svg>Đặt lại
+        </button>
+        <button type="button" class="btn btn-primary" id="appearance-done">Xong</button>
+      </div>
+    </div>
+    </section>
+
+    <section class="nav-page" id="modal-mistake-vault" aria-labelledby="btn-open-mistake-vault" hidden>
+    <div class="nav-content">
+      <div class="modal-header" style="padding: 1.25rem 1.75rem;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+          </div>
+          <div>
+            <h3 class="modal-title" style="font-size: 1.2rem;">Sổ tay câu sai</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted);">Các câu trả lời sai được lưu ở đây để bạn ôn lại.</p>
+          </div>
+        </div>
+        <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-mistake-vault" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body" style="padding: 1.25rem 1.75rem; overflow-y: auto; flex: 1;">
+        <div id="mistake-vault-empty" style="text-align: center; padding: 2.5rem 1rem; display: none;">
+          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">✓</div>
+          <div style="font-weight: 700; font-size: 1.1rem; color: var(--success);">Chưa có câu sai</div>
+
+        </div>
+
+        <div id="mistake-vault-content">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <span style="font-weight: 700; font-size: 0.95rem;">Danh sách <span id="mistake-vault-modal-count" style="color: var(--danger);">0</span> câu hỏi cần ôn lại:</span>
+            <button class="btn btn-outline-danger btn-sm" id="btn-clear-mistake-vault" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">
+              Xóa sổ tay
+            </button>
+          </div>
+          <div id="mistake-vault-list" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 48vh; overflow-y: auto; padding-right: 4px;">
+            <!-- Questions rendered by app.js -->
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: space-between; align-items: center;">
+        <button class="btn btn-secondary" id="btn-cancel-mistake-vault">Đóng</button>
+        <button class="btn btn-danger" id="btn-practice-mistake-vault">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+          Luyện câu sai
+        </button>
+      </div>
+    </div>
+    </section>
+
+    <section class="nav-page" id="modal-analytics" aria-labelledby="btn-open-analytics" hidden>
+    <div class="nav-content">
+      <div class="modal-header" style="padding: 1.25rem 1.75rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+          </div>
+          <div>
+            <h3 class="modal-title" style="font-size: 1.2rem;">Thống kê</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Lịch sử làm bài và điểm số.</p>
+          </div>
+        </div>
+        <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-analytics" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="modal-body" style="padding: 1.25rem 1.75rem; overflow-y: auto; flex: 1;">
+        <!-- KPI Cards Grid -->
+        <div class="analytics-kpi-grid">
+          <div class="analytics-kpi-card">
+            <div class="kpi-icon" aria-hidden="true"></div>
+            <div class="kpi-val" id="kpi-total-tests">0</div>
+            <div class="kpi-label">Tổng bài đã làm</div>
+          </div>
+          <div class="analytics-kpi-card">
+            <div class="kpi-icon" aria-hidden="true"></div>
+            <div class="kpi-val" id="kpi-avg-score" style="color: var(--primary);">0%</div>
+            <div class="kpi-label">Điểm trung bình</div>
+          </div>
+          <div class="analytics-kpi-card">
+            <div class="kpi-icon" aria-hidden="true"></div>
+            <div class="kpi-val" id="kpi-best-score" style="color: var(--success);">0%</div>
+            <div class="kpi-label">Điểm cao nhất</div>
+          </div>
+          <div class="analytics-kpi-card">
+            <div class="kpi-icon" aria-hidden="true"></div>
+            <div class="kpi-val" id="kpi-total-time" style="color: var(--warning);">0 phút</div>
+            <div class="kpi-label">Tổng thời gian ôn</div>
+          </div>
+        </div>
+
+        <!-- Canvas Chart Section -->
+        <div class="analytics-chart-section">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+            <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.4rem;">
+              Điểm số gần đây (thang 10)
+            </h4>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Tối đa 12 lượt gần nhất</span>
+          </div>
+          <div class="analytics-canvas-wrapper" style="position: relative; width: 100%; height: 210px; background: rgba(0,0,0,0.02); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: center;">
+            <canvas id="analytics-chart-canvas" width="650" height="210" style="width: 100%; height: 100%;" aria-label="Điểm theo từng lượt làm bài, thang 10"></canvas>
+            <div id="analytics-chart-empty" style="position: absolute; text-align: center; color: var(--text-muted); font-size: 0.85rem; display: none;">
+              Hoàn thành một bài để xem biểu đồ điểm.
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Attempts List -->
+        <div style="margin-top: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0;">Lịch sử làm bài</h4>
+            <button type="button" class="btn btn-outline-danger btn-xs" id="btn-clear-test-history">
+              Xóa lịch sử
+            </button>
+          </div>
+          <div id="analytics-history-list" class="analytics-history-list">
+            <!-- Dynamic history rows -->
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: flex-end;">
+        <button class="btn btn-secondary" id="btn-close-analytics-footer">Đóng</button>
+      </div>
+    </div>
+    </section>
   </main>
 
   <!-- ==================== SETUP / START QUIZ MODAL ==================== -->
@@ -1684,130 +1808,9 @@ B. [Đáp án đúng]
     </div>
   </div>
 
-  <!-- ==================== MISTAKE VAULT MODAL (SỔ TAY CÂU SAI) ==================== -->
-  <div class="modal-backdrop" id="modal-mistake-vault">
-    <div class="modal-dialog" style="max-width: 680px; max-height: 90vh; display: flex; flex-direction: column;">
-      <div class="modal-header" style="padding: 1.25rem 1.75rem;">
-        <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <div style="width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
-          </div>
-          <div>
-            <h3 class="modal-title" style="font-size: 1.2rem;">Sổ tay câu sai</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted);">Các câu trả lời sai được lưu ở đây để bạn ôn lại.</p>
-          </div>
-        </div>
-        <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-mistake-vault" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
 
-      <div class="modal-body" style="padding: 1.25rem 1.75rem; overflow-y: auto; flex: 1;">
-        <div id="mistake-vault-empty" style="text-align: center; padding: 2.5rem 1rem; display: none;">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">✓</div>
-          <div style="font-weight: 700; font-size: 1.1rem; color: var(--success);">Chưa có câu sai</div>
 
-        </div>
 
-        <div id="mistake-vault-content">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-            <span style="font-weight: 700; font-size: 0.95rem;">Danh sách <span id="mistake-vault-modal-count" style="color: var(--danger);">0</span> câu hỏi cần ôn lại:</span>
-            <button class="btn btn-outline-danger btn-sm" id="btn-clear-mistake-vault" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">
-              Xóa sổ tay
-            </button>
-          </div>
-          <div id="mistake-vault-list" style="display: flex; flex-direction: column; gap: 0.75rem; max-height: 48vh; overflow-y: auto; padding-right: 4px;">
-            <!-- Questions rendered by app.js -->
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: space-between; align-items: center;">
-        <button class="btn btn-secondary" id="btn-cancel-mistake-vault">Đóng</button>
-        <button class="btn btn-danger" id="btn-practice-mistake-vault">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-          Luyện câu sai
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== LEARNING ANALYTICS MODAL (TIẾN ĐỘ & THỐNG KÊ) ==================== -->
-  <div class="modal-backdrop" id="modal-analytics">
-    <div class="modal-dialog" style="max-width: 740px; max-height: 90vh; display: flex; flex-direction: column;">
-      <div class="modal-header" style="padding: 1.25rem 1.75rem;">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--primary-gradient); color: var(--on-gradient); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
-          </div>
-          <div>
-            <h3 class="modal-title" style="font-size: 1.2rem;">Thống kê</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.15rem 0 0 0;">Lịch sử làm bài và điểm số.</p>
-          </div>
-        </div>
-        <button class="btn-ghost btn-sm" aria-label="Đóng" id="btn-close-analytics" style="width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn);">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
-
-      <div class="modal-body" style="padding: 1.25rem 1.75rem; overflow-y: auto; flex: 1;">
-        <!-- KPI Cards Grid -->
-        <div class="analytics-kpi-grid">
-          <div class="analytics-kpi-card">
-            <div class="kpi-icon" aria-hidden="true"></div>
-            <div class="kpi-val" id="kpi-total-tests">0</div>
-            <div class="kpi-label">Tổng bài đã làm</div>
-          </div>
-          <div class="analytics-kpi-card">
-            <div class="kpi-icon" aria-hidden="true"></div>
-            <div class="kpi-val" id="kpi-avg-score" style="color: var(--primary);">0%</div>
-            <div class="kpi-label">Điểm trung bình</div>
-          </div>
-          <div class="analytics-kpi-card">
-            <div class="kpi-icon" aria-hidden="true"></div>
-            <div class="kpi-val" id="kpi-best-score" style="color: var(--success);">0%</div>
-            <div class="kpi-label">Điểm cao nhất</div>
-          </div>
-          <div class="analytics-kpi-card">
-            <div class="kpi-icon" aria-hidden="true"></div>
-            <div class="kpi-val" id="kpi-total-time" style="color: var(--warning);">0 phút</div>
-            <div class="kpi-label">Tổng thời gian ôn</div>
-          </div>
-        </div>
-
-        <!-- Canvas Chart Section -->
-        <div class="analytics-chart-section">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
-            <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.4rem;">
-              Điểm số gần đây (thang 10)
-            </h4>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">Tối đa 12 lượt gần nhất</span>
-          </div>
-          <div class="analytics-canvas-wrapper" style="position: relative; width: 100%; height: 210px; background: rgba(0,0,0,0.02); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: center;">
-            <canvas id="analytics-chart-canvas" width="650" height="210" style="width: 100%; height: 100%;" aria-label="Điểm theo từng lượt làm bài, thang 10"></canvas>
-            <div id="analytics-chart-empty" style="position: absolute; text-align: center; color: var(--text-muted); font-size: 0.85rem; display: none;">
-              Hoàn thành một bài để xem biểu đồ điểm.
-            </div>
-          </div>
-        </div>
-
-        <!-- Recent Attempts List -->
-        <div style="margin-top: 1.5rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-            <h4 style="font-size: 0.95rem; font-weight: 700; margin: 0;">Lịch sử làm bài</h4>
-            <button type="button" class="btn btn-outline-danger btn-xs" id="btn-clear-test-history">
-              Xóa lịch sử
-            </button>
-          </div>
-          <div id="analytics-history-list" class="analytics-history-list">
-            <!-- Dynamic history rows -->
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer" style="padding: 1rem 1.75rem; display: flex; justify-content: flex-end;">
-        <button class="btn btn-secondary" id="btn-close-analytics-footer">Đóng</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ==================== KEYBOARD SHORTCUTS MODAL ==================== -->
   <div class="modal-backdrop" id="modal-shortcuts">
@@ -2267,38 +2270,38 @@ B. [Đáp án đúng]
     </div>
   </dialog>
   <!-- scripts:start -->
-  <script src="src/locale.js?v=1.1.5"></script>
-  <script src="src/core.js?v=1.1.5"></script>
-  <script src="src/sync-schema.js?v=1.1.5"></script>
-  <script src="src/catalog.js?v=1.1.5"></script>
-  <script src="src/access.js?v=1.1.5"></script>
-  <script src="src/cloud.js?v=1.1.5"></script>
-  <script src="src/storage.js?v=1.1.5"></script>
-  <script src="src/parser.js?v=1.1.5"></script>
-  <script src="src/creator.js?v=1.1.5"></script>
-  <script src="src/ai.js?v=1.1.5"></script>
-  <script src="src/import.js?v=1.1.5"></script>
-  <script src="src/runner.js?v=1.1.5"></script>
-  <script src="src/recovery.js?v=1.1.5"></script>
-  <script src="src/results.js?v=1.1.5"></script>
-  <script src="src/export.js?v=1.1.5"></script>
-  <script src="src/platform.js?v=1.1.5"></script>
-  <script src="src/optics.js?v=1.1.5"></script>
-  <script src="src/motion.js?v=1.1.5"></script>
-  <script src="src/app.js?v=1.1.5"></script>
-  <script src="src/review.js?v=1.1.5"></script>
-  <script src="src/generator.js?v=1.1.5"></script>
-  <script src="src/interactions.js?v=1.1.5"></script>
-  <script src="src/share.js?v=1.1.5"></script>
-  <script src="src/guide.js?v=1.1.5"></script>
-  <script src="src/chat-files.js?v=1.1.5"></script>
-  <script src="src/chat-history.js?v=1.1.5"></script>
-  <script src="src/chat-intents.js?v=1.1.5"></script>
-  <script src="src/chat-language.js?v=1.1.5"></script>
-  <script src="src/chat-actions.js?v=1.1.5"></script>
-  <script src="src/chat-controls.js?v=1.1.5"></script>
-  <script src="src/chat.js?v=1.1.5"></script>
-  <script src="src/office.js?v=1.1.5"></script>
+  <script src="src/locale.js?v=1.1.6"></script>
+  <script src="src/core.js?v=1.1.6"></script>
+  <script src="src/sync-schema.js?v=1.1.6"></script>
+  <script src="src/catalog.js?v=1.1.6"></script>
+  <script src="src/access.js?v=1.1.6"></script>
+  <script src="src/cloud.js?v=1.1.6"></script>
+  <script src="src/storage.js?v=1.1.6"></script>
+  <script src="src/parser.js?v=1.1.6"></script>
+  <script src="src/creator.js?v=1.1.6"></script>
+  <script src="src/ai.js?v=1.1.6"></script>
+  <script src="src/import.js?v=1.1.6"></script>
+  <script src="src/runner.js?v=1.1.6"></script>
+  <script src="src/recovery.js?v=1.1.6"></script>
+  <script src="src/results.js?v=1.1.6"></script>
+  <script src="src/export.js?v=1.1.6"></script>
+  <script src="src/platform.js?v=1.1.6"></script>
+  <script src="src/optics.js?v=1.1.6"></script>
+  <script src="src/motion.js?v=1.1.6"></script>
+  <script src="src/app.js?v=1.1.6"></script>
+  <script src="src/review.js?v=1.1.6"></script>
+  <script src="src/generator.js?v=1.1.6"></script>
+  <script src="src/interactions.js?v=1.1.6"></script>
+  <script src="src/share.js?v=1.1.6"></script>
+  <script src="src/guide.js?v=1.1.6"></script>
+  <script src="src/chat-files.js?v=1.1.6"></script>
+  <script src="src/chat-history.js?v=1.1.6"></script>
+  <script src="src/chat-intents.js?v=1.1.6"></script>
+  <script src="src/chat-language.js?v=1.1.6"></script>
+  <script src="src/chat-actions.js?v=1.1.6"></script>
+  <script src="src/chat-controls.js?v=1.1.6"></script>
+  <script src="src/chat.js?v=1.1.6"></script>
+  <script src="src/office.js?v=1.1.6"></script>
   <!-- scripts:end -->
 </body>
 </html>

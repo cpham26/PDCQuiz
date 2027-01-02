@@ -1,5 +1,9 @@
 # Lịch sử thay đổi PDC Quiz
 
+## 1.1.6 · 02/01/2027
+
+- Mở Câu sai, Thống kê và Cài đặt ngay trong trang chính. Thanh điều hướng giữ nguyên vị trí khi đổi mục bằng chuột, bàn phím hoặc thao tác kéo.
+
 ## 1.1.5 · Cài đặt ở cuối thanh điều hướng
 
 - Bấm hoặc kéo đến Cài đặt để mở các nhóm tùy chọn. Khi soạn đề, làm bài và xem kết quả, mở bằng bánh răng ở góc phải.

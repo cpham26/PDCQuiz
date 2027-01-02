@@ -374,7 +374,7 @@
 }
 
 #modal-mistake-vault .mistake-item-card,
-.modal-dialog .analytics-history-row {
+.nav-content .analytics-history-row {
   background: var(--glass-bg);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
